@@ -10,6 +10,22 @@ base { archivesName = 'VroomKit' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
+repositories { mavenCentral() }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'com.google.code.gson:gson:2.15.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.file(modJar)
+    systemProperty 'vroomkit.jar', modJar.get().asFile.absolutePath
+    systemProperty 'vroomkit.version', project.mod_version
+}
+
 neoForge {
     version = project.neo_version
     runs {
