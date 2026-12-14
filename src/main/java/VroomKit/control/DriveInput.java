@@ -16,7 +16,8 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
 
     public static final int FORWARD = 1, REVERSE = 2, LEFT = 4, RIGHT = 8, BRAKE = 16, FAST = 32;
     public static final int CONFIRM = 64, EXIT = 128, PACK = 256, SUSPEND = 512;
-    private static final int MOTION = FORWARD | REVERSE | LEFT | RIGHT | BRAKE | FAST;
+    public static final int VIEW_EDGE = 1024, NO_VIEW = 2048;
+    private static final int MOTION = FORWARD | REVERSE | LEFT | RIGHT | BRAKE | FAST | VIEW_EDGE | NO_VIEW;
 
     private DriveInput(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readVarInt(), in.readVarInt());
@@ -39,7 +40,7 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
     }
 
     public boolean isMotion() {
-        return (keys & ~MOTION) == 0;
+        return (keys & ~MOTION) == 0 && (keys & (VIEW_EDGE | NO_VIEW)) != (VIEW_EDGE | NO_VIEW);
     }
 
     public ShortChassis.Input motion() {

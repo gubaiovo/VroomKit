@@ -130,7 +130,7 @@
   "vroomkit.drive.eyes": "Eyes",
   "vroomkit.drive.chase": "Chase",
   "vroomkit.drive.onboard": "Onboard",
-  "vroomkit.drive.meters": "%1$s b/s   %2$s blocks away",
+  "vroomkit.drive.meters": "%1$s b/s   %2$s / %3$s blocks",
   "vroomkit.drive.actions": "%1$s View    %2$s Exit    %3$s Pack",
   "vroomkit.drive.keys": "%1$s %2$s Drive   %3$s %4$s Steer   %5$s Brake   %6$s Boost",
   "vroomkit.drive.placement": "Place car    %1$s    Facing %2$s",
@@ -141,5 +141,10 @@
   "vroomkit.drive.west": "west",
   "vroomkit.drive.south": "south",
   "vroomkit.drive.north": "north",
-  "vroomkit.drive.neutral": "Braking. Release the driving keys to resume."
+  "vroomkit.drive.neutral": "Braking. Release the driving keys to resume.",
+  "vroomkit.drive.range": "Driving range set to %s blocks until you leave this world.",
+  "vroomkit.drive.weak": "Near the edge of the driving area. Slow down.",
+  "vroomkit.drive.limit": "Range limit. Press %s and walk closer.",
+  "vroomkit.drive.lost": "Route unavailable. Braking. Press %s to exit.",
+  "vroomkit.drive.closer": "Move closer to %s and wait for the area to load."
 }

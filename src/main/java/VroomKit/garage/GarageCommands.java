@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.control.DrivingRange;
 import VroomKit.room.ScaleSample;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -48,7 +49,20 @@ public final class GarageCommands {
                         a.dialogs.vehicle(car);
                     }))));
         }
+        var ranges = literal("range");
+        for (int blocks : new int[]{16, 24, 32}) {
+            ranges.then(literal(Integer.toString(blocks)).executes(action(false, (a, ctx) -> {
+                var player = ctx.getSource().getPlayerOrException();
+                if (a.garage.ownedBy(a.owner).stream().anyMatch(car -> car.state() == Vehicle.State.DEPLOYED)) {
+                    player.sendSystemMessage(CarKit.message("deployed"));
+                    return;
+                }
+                a.garage.setRange(new DrivingRange(blocks));
+                player.sendSystemMessage(CarKit.message("range", blocks));
+            })));
+        }
         return literal("garage")
+                .then(ranges)
                 .executes(action(false, (a, ctx) -> a.dialogs.cars(1)))
                 .then(literal("page").then(argument("page", integer(1))
                         .executes(action(false, (a, ctx) -> a.dialogs.cars(getInteger(ctx, "page"))))))

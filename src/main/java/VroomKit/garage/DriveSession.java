@@ -4,6 +4,8 @@ import VroomKit.control.ControlBuffer;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Mode;
+import VroomKit.control.DrivingRange;
+import VroomKit.control.DrivingRange.Signal;
 import VroomKit.motion.ShortChassis;
 import VroomKit.motion.ShortChassis.State;
 import java.util.UUID;
@@ -28,7 +30,8 @@ final class DriveSession {
     private Garage.Outing outing;
     private Mode mode = Mode.PREVIEW;
     private UUID token = UUID.randomUUID();
-    private int sequence, ticks;
+    private int sequence, ticks, visibility;
+    private Signal signal = Signal.CLEAR;
     private final ControlBuffer controls = new ControlBuffer();
 
     DriveSession(Garage garage, ServerPlayer owner, Garage.Key key, DrivingSurface surface,
@@ -59,7 +62,10 @@ final class DriveSession {
         if (packet.keys() == PACK && deployed()) end(true);
         else if (packet.keys() == CONFIRM) connect();
         else if (mode == Mode.DRIVE && packet.keys() == SUSPEND) controls.suspend();
-        else if (mode == Mode.DRIVE && packet.isMotion()) controls.offer(packet);
+        else if (mode == Mode.DRIVE && packet.isMotion()) {
+            visibility = packet.keys() & (NO_VIEW | VIEW_EDGE);
+            controls.offer(packet);
+        }
     }
 
     void connect() {
@@ -86,7 +92,28 @@ final class DriveSession {
             }
             display.setGlowingTag(false);
         }
-        if (deployed()) change(Mode.DRIVE);
+        if (!deployed()) return;
+        if (!garage.range().reconnect(owner.distanceTo(display)) || !tracked()
+                || !surface.ready(state.x(), state.z())) {
+            change(Mode.PARK);
+            owner.sendOverlayMessage(message("closer", display.blockPosition().toShortString()));
+            return;
+        }
+        change(Mode.DRIVE);
+    }
+
+    private boolean tracked() {
+        return surface.level().getChunkSource().chunkMap.getPlayersWatching(display).contains(owner);
+    }
+
+    private Signal signal(ShortChassis.Input input) {
+        if (signal.braking()) return signal;
+        double direction = Math.signum(state.speed() == 0 ? input.throttle() : state.speed());
+        boolean ready = visibility != NO_VIEW && tracked()
+                && surface.visibleAhead(owner, state, direction * DrivingRange.brakeAhead(state.speed()));
+        boolean ahead = ready && visibility != VIEW_EDGE
+                && surface.visibleAhead(owner, state, direction * DrivingRange.WARNING);
+        return garage.range().signal(owner.distanceTo(display), state.speed(), ready, ahead);
     }
 
     private boolean valid() {
@@ -121,7 +148,17 @@ final class DriveSession {
         }
         var input = mode == Mode.DRIVE ? controls.step() : STOP;
         if (controls.disconnected()) park();
-        state = ShortChassis.advance(state, input, boxes).state();
+        if (mode == Mode.DRIVE) {
+            signal = signal(input);
+            if (signal.braking()) input = STOP;
+        }
+        var next = ShortChassis.advance(state, input, boxes).state();
+        if (!surface.inside(next) || !surface.ready(next.x(), next.z())) {
+            // A chunk can leave simulation between ticks. Never move the entity into it.
+            end(true);
+            return;
+        }
+        state = next;
         display.moveTo(state);
         if (mode == Mode.DRIVE || ticks % 10 == 0) sync();
     }
@@ -135,13 +172,15 @@ final class DriveSession {
         mode = next;
         token = UUID.randomUUID();
         controls.reset();
+        visibility = 0;
+        signal = Signal.CLEAR;
         sequence = ticks = 0;
         sync();
     }
 
     void sync() {
         var status = new DriveStatus(token, display.getId(), mode, key.id().shortCode(), heading.getName(),
-                (float) state.speed(), owner.distanceTo(display), controls.needsNeutral());
+                (float) state.speed(), owner.distanceTo(display), controls.needsNeutral(), garage.range().blocks(), signal);
         PacketDistributor.sendToPlayer(owner, status);
     }
 

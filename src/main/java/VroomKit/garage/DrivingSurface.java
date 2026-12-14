@@ -53,6 +53,14 @@ record DrivingSurface(ServerLevel level) {
         return true;
     }
 
+    boolean visibleAhead(ServerPlayer player, State state, double distance) {
+        double x = state.x() + distance * Math.cos(state.yaw());
+        double z = state.z() + distance * Math.sin(state.yaw());
+        var map = level.getChunkSource().chunkMap;
+        return ready(x, z) && map.isChunkTracked(player, Mth.floor(x) >> 4, Mth.floor(z) >> 4)
+                && level.getWorldBorder().isWithinBounds(x, z, -Math.hypot(LENGTH, WIDTH) / 2);
+    }
+
     boolean inside(State s) {
         return level.getWorldBorder().isWithinBounds(bounds(s))
                 && level.isInsideBuildHeight(Mth.floor(s.y()))

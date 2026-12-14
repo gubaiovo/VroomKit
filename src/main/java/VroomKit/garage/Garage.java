@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.control.DrivingRange;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,16 @@ final class Garage {
 
     private final Map<UUID, Outing> outings = new LinkedHashMap<>();
     private final Runnable changed;
+    private DrivingRange range = DrivingRange.DEFAULT;
+
+    DrivingRange range() {
+        return range;
+    }
+
+    void setRange(DrivingRange next) {
+        if (!outings.isEmpty()) throw new IllegalArgumentException("Pack the car before changing range");
+        range = next;
+    }
 
     Garage(Snapshot snapshot, Runnable changed) {
         this.changed = Objects.requireNonNull(changed);

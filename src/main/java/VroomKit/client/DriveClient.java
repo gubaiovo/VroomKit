@@ -4,12 +4,15 @@ import VroomKit.VroomKitMod;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Mode;
+import VroomKit.control.DrivingRange;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -126,10 +129,27 @@ public final class DriveClient {
             released = token;
         } else if (driver != null) {
             if (cycle) view = view.next();
-            send(sample(game.options));
+            int keys = sample(game.options);
+            send(keys | sight(game, keys));
         } else if (confirm) {
             send(CONFIRM);
         }
+    }
+
+    private static int sight(Minecraft game, int keys) {
+        if (!(game.level.getEntity(status.display()) instanceof Display.ItemDisplay car)) return NO_VIEW;
+        double yaw = Math.toRadians(car.getYRot() - 180);
+        double sign = status.speed() < 0 || (status.speed() == 0 && (keys & REVERSE) != 0) ? -1 : 1;
+        if (!visible(game, car, yaw, 0) || !visible(game, car, yaw, sign * DrivingRange.brakeAhead(status.speed()))) {
+            return NO_VIEW;
+        }
+        return visible(game, car, yaw, sign * DrivingRange.WARNING) ? 0 : VIEW_EDGE;
+    }
+
+    private static boolean visible(Minecraft game, Display.ItemDisplay car, double yaw, double distance) {
+        int x = Mth.floor(car.getX() + Math.cos(yaw) * distance) >> 4;
+        int z = Mth.floor(car.getZ() + Math.sin(yaw) * distance) >> 4;
+        return game.level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false) != null;
     }
 
     private static void suspend() {

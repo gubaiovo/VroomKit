@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 
 /** HUD and camera binding only. The display's ordinary entity stream supplies its interpolated pose. */
 public record DriveStatus(UUID token, int display, Mode mode, String code, String heading, float speed, float distance,
-                          boolean needsNeutral)
+                          boolean needsNeutral, int range, DrivingRange.Signal signal)
         implements CustomPacketPayload {
     public enum Mode { PREVIEW, DRIVE, PARK, END }
 
@@ -19,7 +19,7 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
 
     private DriveStatus(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readVarInt(), in.readEnum(Mode.class), in.readUtf(8), in.readUtf(5),
-                in.readFloat(), in.readFloat(), in.readBoolean());
+                in.readFloat(), in.readFloat(), in.readBoolean(), in.readVarInt(), in.readEnum(DrivingRange.Signal.class));
     }
 
     private void write(RegistryFriendlyByteBuf out) {
@@ -31,6 +31,8 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
         out.writeFloat(speed);
         out.writeFloat(distance);
         out.writeBoolean(needsNeutral);
+        out.writeVarInt(range);
+        out.writeEnum(signal);
     }
 
     @Override

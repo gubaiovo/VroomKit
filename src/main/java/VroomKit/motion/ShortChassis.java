@@ -63,6 +63,11 @@ public final class ShortChassis {
 
     public record Frame(State state, Set<Contact> contacts, double distance, double lateralSlip, double rise) {}
 
+    /** Conservative level-ground stopping distance for the same brake used by drive(). */
+    public static double stoppingDistance(double speed) {
+        return speed * speed / (2 * BRAKING);
+    }
+
     public static boolean fits(State state, List<AABB> blocks) {
         return clear(Footprint.at(state.yaw), state.x, state.z, state.y, state.y + HEIGHT, blocks);
     }

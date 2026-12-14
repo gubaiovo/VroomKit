@@ -2,6 +2,7 @@ package VroomKit.client;
 
 import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Mode;
+import VroomKit.control.DrivingRange.Signal;
 import java.util.Locale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -21,7 +22,7 @@ final class DriveHud {
         String title, actions, hint = "";
         if (status.mode() == Mode.DRIVE) {
             title = text(view.name().toLowerCase(Locale.ROOT)) + "   " + status.code() + "     "
-                    + text("meters", decimal(status.speed()), decimal(status.distance()));
+                    + text("meters", decimal(status.speed()), decimal(status.distance()), status.range());
             actions = text("actions", key(VIEW), key(RELEASE), key(STORE));
             var o = game.options;
             hint = text("keys", key(o.keyUp), key(o.keyDown), key(o.keyLeft), key(o.keyRight),
@@ -34,9 +35,12 @@ final class DriveHud {
             actions = text("resume", key(CONNECT), key(STORE));
         }
         if (status.needsNeutral()) hint = text("neutral");
+        if (status.signal() == Signal.WEAK) hint = text("weak");
+        if (status.signal().braking()) hint = text(status.signal() == Signal.LIMIT ? "limit" : "lost", key(RELEASE));
         var font = game.font;
         int width = Math.max(font.width(title), Math.max(font.width(actions), font.width(hint))) + 17;
-        int color = status.mode() == Mode.DRIVE && !status.needsNeutral() ? MINT : GOLD;
+        int color = status.mode() == Mode.DRIVE && !status.needsNeutral() && status.signal() == Signal.CLEAR
+                ? MINT : GOLD;
         int bottom = hint.isEmpty() ? 40 : 53;
         g.fill(7, 7, 7 + width, bottom, 0xD7121C27);
         g.fill(7, 7, 9, bottom, color);

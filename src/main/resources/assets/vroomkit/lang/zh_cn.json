@@ -130,7 +130,7 @@
   "vroomkit.drive.eyes": "人眼",
   "vroomkit.drive.chase": "跟车",
   "vroomkit.drive.onboard": "车载",
-  "vroomkit.drive.meters": "%1$s 格/秒   距离 %2$s 格",
+  "vroomkit.drive.meters": "%1$s 格/秒   %2$s / %3$s 格",
   "vroomkit.drive.actions": "%1$s 换视角    %2$s 退出    %3$s 收车",
   "vroomkit.drive.keys": "%1$s %2$s 前后    %3$s %4$s 转向    %5$s 刹车    %6$s 加速",
   "vroomkit.drive.placement": "放车预览    %1$s    朝%2$s",
@@ -141,5 +141,10 @@
   "vroomkit.drive.west": "西",
   "vroomkit.drive.south": "南",
   "vroomkit.drive.north": "北",
-  "vroomkit.drive.neutral": "已制动，松开方向键后可继续"
+  "vroomkit.drive.neutral": "已制动，松开方向键后可继续",
+  "vroomkit.drive.range": "本次进档的遥控距离已设为 %s 格。",
+  "vroomkit.drive.weak": "即将到达遥控边缘，请减速或掉头",
+  "vroomkit.drive.limit": "距离保护已制动  ·  %s 退出后走近原车",
+  "vroomkit.drive.lost": "前方尚未就绪  ·  已制动，按 %s 退出",
+  "vroomkit.drive.closer": "请走近 %s，等周围区块就绪后再接管。"
 }

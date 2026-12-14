@@ -20,7 +20,8 @@ public final class ControlBuffer {
         if (!sample.isMotion()) throw new IllegalArgumentException("Expected a driving sample");
         silence = 0;
         if (neutralRequired) {
-            if ((sample.keys() & ~(DriveInput.BRAKE | DriveInput.FAST)) != 0) return;
+            int directions = DriveInput.FORWARD | DriveInput.REVERSE | DriveInput.LEFT | DriveInput.RIGHT;
+            if ((sample.keys() & directions) != 0) return;
             neutralRequired = false;
         }
         // A backlog is stale. Drop it rather than replaying a burst after a stall.
