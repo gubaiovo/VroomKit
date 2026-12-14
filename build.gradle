@@ -8,7 +8,13 @@ version = mod_version
 base { archivesName = 'VroomKit' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    doFirst {
+        def compiler = javaCompiler.get().metadata
+        logger.lifecycle("Java compiler: ${compiler.vendor} ${compiler.javaRuntimeVersion}")
+    }
+}
 
 repositories { mavenCentral() }
 dependencies {
@@ -16,6 +22,15 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'com.google.code.gson:gson:2.15.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// NeoForge selects native transports per OS. A Linux-only lock would break runClient on Windows.
+dependencyLocking {
+    ignoredDependencies.addAll('io.netty:netty-transport-native-epoll', 'io.netty:netty-transport-native-kqueue')
+}
+
+['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath'].each { classpath ->
+    configurations.named(classpath) { resolutionStrategy.activateDependencyLocking() }
 }
 
 tasks.named('test', Test) {
