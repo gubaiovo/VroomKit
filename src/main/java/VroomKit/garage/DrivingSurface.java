@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
@@ -53,18 +54,22 @@ record DrivingSurface(ServerLevel level) {
     }
 
     boolean inside(State s) {
-        return level.getWorldBorder().isWithinBounds(s.x(), s.z(), Math.max(s.halfX(), s.halfZ()))
+        return level.getWorldBorder().isWithinBounds(bounds(s))
                 && level.isInsideBuildHeight(Mth.floor(s.y()))
                 && level.isInsideBuildHeight(Mth.floor(s.y() + HEIGHT - 1e-7));
     }
 
     boolean free(State s, Entity except) {
         if (!inside(s) || !ready(s.x(), s.z()) || !ShortChassis.fits(s, nearby(s))) return false;
-        var bounds = new AABB(s.x() - s.halfX(), s.y(), s.z() - s.halfZ(),
-                s.x() + s.halfX(), s.y() + HEIGHT, s.z() + s.halfZ());
+        var bounds = bounds(s);
         return !level.containsAnyLiquid(bounds) && level.getEntities(except, bounds,
-                entity -> !entity.isSpectator() && (entity.isPickable() || entity instanceof net.minecraft.world.entity.Display))
+                entity -> !entity.isSpectator() && (entity.isPickable() || entity instanceof Display))
                 .isEmpty();
+    }
+
+    private static AABB bounds(State s) {
+        return new AABB(s.x() - s.halfX(), s.y(), s.z() - s.halfZ(),
+                s.x() + s.halfX(), s.y() + HEIGHT, s.z() + s.halfZ());
     }
 
     List<AABB> nearby(State s) {
