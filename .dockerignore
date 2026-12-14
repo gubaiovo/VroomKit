@@ -1,0 +1,8 @@
+**
+!gradlew
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+!gradle.properties
+!build.gradle
+!settings.gradle
+!src/**

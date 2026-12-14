@@ -1,0 +1,34 @@
+# VroomKit · 在家玩
+
+VroomKit 是一个 Minecraft Java 版玩具车模组。第一个目标是在单人世界里放下小车、遥控试驾、收回小车，重新读档后还能开出同一辆。
+
+**当前版本 `0.0.0-dev` 只有模组入口。** 可以验证构建和模组元数据，尚无可驾驶车辆、物品或配方。
+
+## 本地构建
+
+使用支持 BuildKit 和 Linux 容器的 Docker。在仓库根目录运行以下命令，无需在宿主机安装 JDK 或 Gradle。
+
+```sh
+docker build --output type=local,dest=dist .
+```
+
+首次构建会下载 JDK 镜像、Gradle 和游戏开发依赖。构建成功后，`dist/` 中的 `VroomKit-<版本>.jar` 是模组文件，`SHA256SUMS` 记录本次构建的文件名和校验值。换版本后请按清单选取对应文件。
+
+在 Windows PowerShell 中核对 SHA-256 时，比较下面两条命令输出的散列值，字母大小写不影响结果。
+
+```powershell
+Get-Content .\dist\SHA256SUMS
+Get-FileHash .\dist\VroomKit-0.0.0-dev.jar -Algorithm SHA256
+```
+
+在 Linux 中可以运行 `(cd dist && sha256sum -c SHA256SUMS)`。
+
+## 开发环境
+
+- 原型使用 Minecraft Java 26.4、NeoForge 26.4.0.31-beta、64 位 JDK 25、ModDevGradle 2.0.150 和 Gradle Wrapper 9.2.1。
+- [版本配置](gradle.properties)和[构建脚本](build.gradle)定义依赖。[公共入口](src/main/java/VroomKit/VroomKitMod.java)使用 Java 包名 `VroomKit`，模组标识和资源命名空间为 `vroomkit`。
+- Docker 构建在无图形环境中完成。需要调试游戏时，用 JDK 25 和项目 Wrapper 导入工程，在图形环境运行 `.\gradlew.bat runClient` 或 `./gradlew runClient`。使用独立测试档。验证安装时，另用干净实例加载生成的单个 JAR。
+
+## 第三方文件
+
+工程参考 [NeoForge 26.4 MDK](https://github.com/NeoForgeMDKs/MDK-26.4-ModDevGradle)。模板和 Wrapper 的授权见 [模板许可](TEMPLATE_LICENSE.txt)、[Gradle 许可](GRADLE-LICENSE.txt)和 [Gradle 声明](GRADLE-NOTICE.txt)。
