@@ -1,4 +1,4 @@
-# VroomKit · 在家玩
+# VroomKit
 
 VroomKit 是一个 Minecraft Java 版玩具车模组。第一个目标是在单人世界里放下小车、遥控试驾、收回小车，重新读档后还能开出同一辆。
 
@@ -34,6 +34,10 @@ Get-FileHash .\dist\VroomKit-0.0.0-dev.jar -Algorithm SHA256
 - 原型使用 Minecraft Java 26.4、NeoForge 26.4.0.31-beta、64 位 JDK 25、ModDevGradle 2.0.150 和 Gradle Wrapper 9.2.1。
 - [版本配置](gradle.properties)和[构建脚本](build.gradle)定义依赖。[公共入口](src/main/java/VroomKit/VroomKitMod.java)使用 Java 包名 `VroomKit`，模组标识和资源命名空间为 `vroomkit`。
 - Docker 构建在无图形环境中完成。需要调试游戏时，用 JDK 25 和项目 Wrapper 导入工程，在图形环境运行 `.\gradlew.bat runClient` 或 `./gradlew runClient`。使用独立测试档。验证安装时，另用干净实例加载生成的单个 JAR。
+
+## 开发约定
+
+每完成一项独立改动就提交一次。先用 `git diff` 和 `git diff --cached` 核对范围，排错时也先检查这两处差异。提交信息遵循 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)，例如 `feat(room): add a reproducible test course`。
 
 ## 第三方文件
 
