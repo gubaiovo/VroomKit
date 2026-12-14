@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +46,33 @@ class DistributionTest {
                 assertTrue(lang.get("neoforge.screen.mods.info.description.vroomkit")
                         .getAsString().contains("/vroomkit"));
                 lang.entrySet().forEach(e -> assertFalse(e.getValue().getAsString().isBlank(), e.getKey()));
+            }
+        }
+    }
+
+    @Test
+    void garageDialogsAndPaintVariantsShipInTheSameJar() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            var zh = language(jar, "zh_cn");
+            var en = language(jar, "en_us");
+            var arg = Pattern.compile("%(?:[0-9]+\\$)?s");
+            for (var key : zh.keySet()) {
+                assertEquals(arg.matcher(zh.get(key).getAsString()).results().map(m -> m.group()).sorted().toList(),
+                        arg.matcher(en.get(key).getAsString()).results().map(m -> m.group()).sorted().toList(), key);
+            }
+            for (String key : List.of("title", "blueprint", "error.unsupported", "error.damaged",
+                    "color.amber", "color.cyan", "color.red")) {
+                assertTrue(zh.has("vroomkit.garage." + key));
+            }
+            for (String color : List.of("cyan", "red")) {
+                String id = "short_" + color;
+                String root = "assets/vroomkit/";
+                var item = JsonParser.parseString(read(jar, root + "items/" + id + ".json")).getAsJsonObject();
+                assertEquals("vroomkit:item/" + id, item.getAsJsonObject("model").get("model").getAsString());
+                var model = JsonParser.parseString(read(jar, root + "models/item/" + id + ".json")).getAsJsonObject();
+                assertEquals("vroomkit:item/scale_sample", model.get("parent").getAsString());
+                assertEquals("minecraft:block/" + (color.equals("cyan") ? "light_blue" : "red") + "_concrete",
+                        model.getAsJsonObject("textures").get("amber").getAsString());
             }
         }
     }
