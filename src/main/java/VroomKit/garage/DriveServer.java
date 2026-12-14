@@ -24,7 +24,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("2")
                 .playToServer(DriveInput.TYPE, DriveInput.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         var session = current(player);
@@ -35,7 +35,7 @@ public final class DriveServer {
         events.addListener((ServerTickEvent.Post event) -> {
             var server = event.getServer();
             var session = SESSIONS.get(server);
-            if (session != null && !server.isPaused()) session.tick();
+            if (session != null && !server.isPaused() && server.tickRateManager().runsNormally()) session.tick();
         });
         events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> close(event.getEntity(), false));
         events.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> close(event.getEntity(), true));

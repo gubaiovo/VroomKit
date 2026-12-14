@@ -140,5 +140,6 @@
   "vroomkit.drive.east": "东",
   "vroomkit.drive.west": "西",
   "vroomkit.drive.south": "南",
-  "vroomkit.drive.north": "北"
+  "vroomkit.drive.north": "北",
+  "vroomkit.drive.neutral": "已制动，松开方向键后可继续"
 }

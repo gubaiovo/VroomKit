@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Display;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
@@ -20,10 +21,12 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import static VroomKit.client.DriveKeys.*;
 import static VroomKit.control.DriveInput.*;
@@ -36,6 +39,7 @@ public final class DriveClient {
     private static DriveStatus status;
     private static UUID released;
     private static int sequence, age;
+    private static boolean suspended;
     private static DriveCamera.View view = DriveCamera.View.EYES;
 
     public DriveClient(IEventBus bus) {
@@ -50,7 +54,15 @@ public final class DriveClient {
                 }));
         var events = NeoForge.EVENT_BUS;
         events.addListener((ClientTickEvent.Pre event) -> tick(Minecraft.getInstance()));
+        events.addListener((ScreenEvent.Opening event) -> suspend());
+        events.addListener((ClientPauseChangeEvent.Post event) -> {
+            if (event.isPaused()) suspend();
+        });
         events.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> reset());
+        events.addListener((ClientPlayerNetworkEvent.Clone event) -> reset());
+        events.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel().isClientSide()) reset();
+        });
         events.addListener((RenderHandEvent event) -> {
             if (driver != null) event.setCanceled(true);
         });
@@ -99,7 +111,11 @@ public final class DriveClient {
             reset();
             return;
         }
-        if (game.isPaused() || game.gui.screen() != null || game.gui.overlay() != null) return;
+        if (game.isPaused() || game.gui.screen() != null || game.gui.overlay() != null) {
+            suspend();
+            return;
+        }
+        suspended = false;
         age++;
         boolean releasing = exit && status.mode() != Mode.PARK;
         if (releasing || (pack && status.mode() != Mode.PREVIEW)) {
@@ -116,6 +132,12 @@ public final class DriveClient {
         }
     }
 
+    private static void suspend() {
+        if (driver == null || suspended || Minecraft.getInstance().getConnection() == null) return;
+        suspended = true;
+        send(SUSPEND);
+    }
+
     private static void send(int keys) {
         ClientPacketDistributor.sendToServer(new DriveInput(status.token(), ++sequence, keys));
     }
@@ -125,6 +147,7 @@ public final class DriveClient {
             if (driver.input == LOCKED) driver.input = previous;
             clear(Minecraft.getInstance().options);
         }
+        suspended = false;
         previous = null;
         driver = null;
         status = null;

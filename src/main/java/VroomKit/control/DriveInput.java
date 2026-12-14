@@ -15,7 +15,7 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
             StreamCodec.ofMember(DriveInput::write, DriveInput::new);
 
     public static final int FORWARD = 1, REVERSE = 2, LEFT = 4, RIGHT = 8, BRAKE = 16, FAST = 32;
-    public static final int CONFIRM = 64, EXIT = 128, PACK = 256;
+    public static final int CONFIRM = 64, EXIT = 128, PACK = 256, SUSPEND = 512;
     private static final int MOTION = FORWARD | REVERSE | LEFT | RIGHT | BRAKE | FAST;
 
     private DriveInput(RegistryFriendlyByteBuf in) {
@@ -34,7 +34,8 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
     }
 
     public boolean validAfter(UUID current, int last) {
-        return token.equals(current) && sequence > last && (isMotion() || keys == CONFIRM || keys == EXIT || keys == PACK);
+        return token.equals(current) && sequence > last && (isMotion()
+                || keys == CONFIRM || keys == EXIT || keys == PACK || keys == SUSPEND);
     }
 
     public boolean isMotion() {

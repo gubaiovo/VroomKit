@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.control.ControlBuffer;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Mode;
@@ -27,8 +28,8 @@ final class DriveSession {
     private Garage.Outing outing;
     private Mode mode = Mode.PREVIEW;
     private UUID token = UUID.randomUUID();
-    private int sequence, ticks, silence;
-    private ShortChassis.Input controls = STOP;
+    private int sequence, ticks;
+    private final ControlBuffer controls = new ControlBuffer();
 
     DriveSession(Garage garage, ServerPlayer owner, Garage.Key key, DrivingSurface surface,
                  BlockPos support, Direction heading, State state, CarDisplay display) {
@@ -57,10 +58,8 @@ final class DriveSession {
         if (!valid() || !held()) return;
         if (packet.keys() == PACK && deployed()) end(true);
         else if (packet.keys() == CONFIRM) connect();
-        else if (mode == Mode.DRIVE && packet.isMotion()) {
-            controls = packet.motion();
-            silence = 0;
-        }
+        else if (mode == Mode.DRIVE && packet.keys() == SUSPEND) controls.suspend();
+        else if (mode == Mode.DRIVE && packet.isMotion()) controls.offer(packet);
     }
 
     void connect() {
@@ -120,8 +119,9 @@ final class DriveSession {
             end(true);
             return;
         }
-        if (++silence > 4) controls = STOP;
-        state = ShortChassis.advance(state, controls, boxes).state();
+        var input = mode == Mode.DRIVE ? controls.step() : STOP;
+        if (controls.disconnected()) park();
+        state = ShortChassis.advance(state, input, boxes).state();
         display.moveTo(state);
         if (mode == Mode.DRIVE || ticks % 10 == 0) sync();
     }
@@ -134,14 +134,14 @@ final class DriveSession {
     private void change(Mode next) {
         mode = next;
         token = UUID.randomUUID();
-        controls = STOP;
-        sequence = ticks = silence = 0;
+        controls.reset();
+        sequence = ticks = 0;
         sync();
     }
 
     void sync() {
         var status = new DriveStatus(token, display.getId(), mode, key.id().shortCode(), heading.getName(),
-                (float) state.speed(), owner.distanceTo(display));
+                (float) state.speed(), owner.distanceTo(display), controls.needsNeutral());
         PacketDistributor.sendToPlayer(owner, status);
     }
 

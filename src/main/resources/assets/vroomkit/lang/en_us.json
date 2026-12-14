@@ -140,5 +140,6 @@
   "vroomkit.drive.east": "east",
   "vroomkit.drive.west": "west",
   "vroomkit.drive.south": "south",
-  "vroomkit.drive.north": "north"
+  "vroomkit.drive.north": "north",
+  "vroomkit.drive.neutral": "Braking. Release the driving keys to resume."
 }

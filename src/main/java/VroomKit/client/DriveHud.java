@@ -33,9 +33,10 @@ final class DriveHud {
             title = text("park", status.code(), decimal(status.distance()));
             actions = text("resume", key(CONNECT), key(STORE));
         }
+        if (status.needsNeutral()) hint = text("neutral");
         var font = game.font;
         int width = Math.max(font.width(title), Math.max(font.width(actions), font.width(hint))) + 17;
-        int color = status.mode() == Mode.DRIVE ? MINT : GOLD;
+        int color = status.mode() == Mode.DRIVE && !status.needsNeutral() ? MINT : GOLD;
         int bottom = hint.isEmpty() ? 40 : 53;
         g.fill(7, 7, 7 + width, bottom, 0xD7121C27);
         g.fill(7, 7, 9, bottom, color);
