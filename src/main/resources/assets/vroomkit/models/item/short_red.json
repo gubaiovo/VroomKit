@@ -1,0 +1,6 @@
+{
+  "parent": "vroomkit:item/scale_sample",
+  "textures": {
+    "amber": "minecraft:block/red_concrete"
+  }
+}

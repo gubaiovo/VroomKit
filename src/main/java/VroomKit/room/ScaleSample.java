@@ -3,10 +3,12 @@ package VroomKit.room;
 import VroomKit.VroomKitMod;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Objects;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -19,19 +21,33 @@ import static VroomKit.room.RoomSite.error;
 
 /** A temporary vanilla display. It has no inventory, hitbox or saved vehicle identity. */
 public final class ScaleSample extends Display.ItemDisplay {
-    private ScaleSample(ServerLevel level, Vec3 center) {
+    private ScaleSample(ServerLevel level, Vec3 center, ItemStackTemplate model) {
         super(EntityTypes.ITEM_DISPLAY, level);
-        Objects.requireNonNull(getSlot(0)).set(model().create());
+        Objects.requireNonNull(getSlot(0)).set(model.create());
         snapTo(center);
     }
 
     public static ItemStackTemplate model() {
-        var id = Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "scale_sample");
+        return model("scale_sample");
+    }
+
+    public static ItemStackTemplate model(String path) {
+        var id = Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, path);
         return new ItemStackTemplate(Items.PAPER,
                 DataComponentPatch.builder().set(DataComponents.ITEM_MODEL, id).build());
     }
 
     static double show(RoomSite site) throws CommandSyntaxException {
+        return show(site, model());
+    }
+
+    public static double preview(ServerPlayer player, BlockPos pos, ItemStackTemplate model) throws CommandSyntaxException {
+        var site = new RoomSite(player.level(), pos);
+        site.requireLoaded(player, true);
+        return show(site, model);
+    }
+
+    private static double show(RoomSite site, ItemStackTemplate model) throws CommandSyntaxException {
         var level = site.level();
         var pos = site.origin();
         if (level.getBlockState(pos).isAir() || !level.getFluidState(pos).isEmpty()
@@ -43,7 +59,7 @@ public final class ScaleSample extends Display.ItemDisplay {
         for (var old : level.getEntitiesOfClass(ScaleSample.class, new AABB(pos).inflate(1))) {
             if (old.distanceToSqr(center) < 0.01) old.discard();
         }
-        if (!level.addFreshEntity(new ScaleSample(level, center))) throw error("support");
+        if (!level.addFreshEntity(new ScaleSample(level, center, model))) throw error("support");
         return pos.getY() + height;
     }
 

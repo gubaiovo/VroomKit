@@ -106,17 +106,9 @@ final class Garage {
         selections.remove(actor);
     }
 
-    Vehicle rename(UUID actor, Vehicle.Id id, String name) {
-        var car = owned(actor, id);
-        return update(car, car.edited(name, car.spec()));
-    }
-
-    Vehicle paint(UUID actor, Vehicle.Id id, Vehicle.Paint color) {
-        var car = owned(actor, id);
-        return update(car, car.edited(car.name(), car.spec().painted(color)));
-    }
-
-    private Vehicle update(Vehicle current, Vehicle next) {
+    Vehicle edit(UUID actor, Vehicle.Id id, String name, Vehicle.Paint color) {
+        var current = owned(actor, id);
+        var next = current.edited(name, current.spec().painted(color));
         if (!current.equals(next)) {
             cars.put(next.id(), next);
             changed.run();

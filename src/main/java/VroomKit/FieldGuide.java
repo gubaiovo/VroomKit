@@ -1,5 +1,6 @@
 package VroomKit;
 
+import VroomKit.garage.GarageCommands;
 import VroomKit.room.RoomCommands;
 import VroomKit.room.ScaleSample;
 import com.mojang.brigadier.CommandDispatcher;
@@ -36,6 +37,7 @@ record FieldGuide(String name, String version) {
         dispatcher.register(literal(VroomKitMod.MOD_ID)
                 .executes(ctx -> open(ctx.getSource()))
                 .then(literal("help").executes(ctx -> open(ctx.getSource())))
+                .then(GarageCommands.create())
                 .then(RoomCommands.create())
                 .then(literal("version").executes(ctx -> {
                     ctx.getSource().sendSuccess(this::buildDetails, false);
@@ -60,7 +62,9 @@ record FieldGuide(String name, String version) {
                 message("vroomkit.guide.notes"),
                 message("vroomkit.guide.install"))), done());
         player.openDialog(Holder.direct(new MultiActionDialog(home,
-                List.of(link("vroomkit.guide.room", room), link("vroomkit.guide.changes", changes)),
+                List.of(command("vroomkit.garage.title", "/vroomkit garage"),
+                        command("vroomkit.garage.designs", "/vroomkit garage blueprints"),
+                        link("vroomkit.guide.room", room), link("vroomkit.guide.changes", changes)),
                 Optional.of(done()), 2)));
         return 1;
     }
@@ -86,6 +90,11 @@ record FieldGuide(String name, String version) {
 
     private static ActionButton link(String key, Dialog target) {
         var action = new StaticAction(new ClickEvent.ShowDialog(Holder.direct(target)));
+        return new ActionButton(new CommonButtonData(translatable(key), 112), Optional.of(action));
+    }
+
+    private static ActionButton command(String key, String command) {
+        var action = new StaticAction(new ClickEvent.RunCommand(command));
         return new ActionButton(new CommonButtonData(translatable(key), 112), Optional.of(action));
     }
 

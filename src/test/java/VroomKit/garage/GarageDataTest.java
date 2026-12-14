@@ -22,10 +22,10 @@ class GarageDataTest {
         var garage = new Garage(() -> {});
         var a = garage.create(owner, "甲");
         garage.create(owner, "甲");
-        garage.paint(owner, a.id(), Vehicle.Paint.CYAN);
+        garage.edit(owner, a.id(), a.name(), Vehicle.Paint.CYAN);
         var design = garage.saveDesign(owner, a.id());
         garage.rebuild(owner, design.key());
-        garage.rename(owner, a.id(), "山茶");
+        garage.edit(owner, a.id(), "山茶", Vehicle.Paint.CYAN);
         return garage;
     }
 
@@ -45,7 +45,7 @@ class GarageDataTest {
         var first = copy.ownedBy(owner).getFirst();
         copy.select(owner, first.id());
         assertFalse(data.isDirty());
-        copy.paint(owner, first.id(), Vehicle.Paint.RED);
+        copy.edit(owner, first.id(), first.name(), Vehicle.Paint.RED);
         assertTrue(data.isDirty());
         assertNotEquals(root, data.encode());
     }

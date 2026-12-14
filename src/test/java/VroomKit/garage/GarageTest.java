@@ -22,7 +22,7 @@ class GarageTest {
         assertEquals(a.spec(), b.spec());
         assertEquals(1, a.holderVersion());
         assertEquals(Vehicle.State.BOXED, a.state());
-        var repaint = garage.paint(owner, a.id(), Vehicle.Paint.CYAN);
+        var repaint = garage.edit(owner, a.id(), a.name(), Vehicle.Paint.CYAN);
         assertEquals(a.id(), repaint.id());
         var reloaded = new Garage(garage.snapshot(), writes::incrementAndGet);
         assertEquals(List.of(repaint, b), reloaded.ownedBy(owner));
@@ -43,8 +43,8 @@ class GarageTest {
         }
         assertThrows(IllegalArgumentException.class, () -> new Blueprint.Key(a.id().value(), 1));
         assertThrows(IllegalArgumentException.class, () -> garage.select(other, a.id()));
-        assertThrows(IllegalArgumentException.class, () -> garage.paint(other, a.id(), Vehicle.Paint.RED));
-        assertThrows(IllegalArgumentException.class, () -> garage.rename(other, a.id(), "mine"));
+        assertThrows(IllegalArgumentException.class, () -> garage.edit(other, a.id(), a.name(), Vehicle.Paint.RED));
+        assertThrows(IllegalArgumentException.class, () -> garage.edit(other, a.id(), "mine", a.spec().paint()));
         assertThrows(IllegalArgumentException.class, () -> garage.saveDesign(other, a.id()));
         assertEquals(before, garage.snapshot());
         assertEquals(3, writes.get());
@@ -53,13 +53,12 @@ class GarageTest {
     @Test
     void rebuildingUsesTheFrozenDesignAndCreatesNewOwnership() {
         var a = garage.create(owner, "云朵");
-        var cyan = garage.paint(owner, a.id(), Vehicle.Paint.CYAN);
+        var cyan = garage.edit(owner, a.id(), a.name(), Vehicle.Paint.CYAN);
         var saved = garage.saveDesign(owner, a.id());
         var next = garage.saveDesign(owner, a.id());
         assertNotEquals(saved.key(), next.key());
         assertEquals(1, saved.key().revision());
-        garage.rename(owner, a.id(), "草莓");
-        garage.paint(owner, a.id(), Vehicle.Paint.RED);
+        garage.edit(owner, a.id(), "草莓", Vehicle.Paint.RED);
         var rebuilt = garage.rebuild(other, saved.key());
         assertNotEquals(a.id(), rebuilt.id());
         assertEquals(other, rebuilt.owner());
@@ -107,10 +106,9 @@ class GarageTest {
         assertThrows(IllegalArgumentException.class, () -> new Garage(
                 new Garage.Snapshot(List.of(rebuilt), List.of()), writes::incrementAndGet));
         for (String name : List.of("", "  ", "a\nb", "ab§e", "x\u202Ey", "车".repeat(25))) {
-            assertThrows(IllegalArgumentException.class, () -> garage.rename(owner, a.id(), name));
+            assertThrows(IllegalArgumentException.class, () -> garage.edit(owner, a.id(), name, Vehicle.Paint.RED));
         }
-        garage.rename(owner, a.id(), "甲");
-        garage.paint(owner, a.id(), Vehicle.Paint.AMBER);
+        garage.edit(owner, a.id(), "甲", Vehicle.Paint.AMBER);
         assertEquals(3, writes.get());
         assertEquals(a, garage.owned(owner, a.id()));
     }
