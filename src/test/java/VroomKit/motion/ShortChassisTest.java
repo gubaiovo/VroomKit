@@ -140,9 +140,34 @@ class ShortChassisTest {
         var corner = run(side, FORWARD, 30, boxes);
         assertEquals(1 + corner.halfX(), corner.x(), 1e-7);
         assertEquals(1 + corner.halfZ(), corner.z(), 1e-7);
+        var stalled = advance(corner, FORWARD, boxes);
+        assertTrue(stalled.contacts().contains(WALL));
+        assertFalse(stalled.contacts().contains(SLIDE));
+        assertEquals(0, stalled.lateralSlip());
         var free = run(corner, REVERSE, 15, boxes);
         assertTrue(free.x() > 2 && free.z() > 2);
         assertEquals(corner, run(start, FORWARD, 48, boxes.reversed()));
+    }
+
+    @Test
+    void crossingAThinPanelDiagonallyStepsOnceAndLandsOnce() {
+        var panel = List.of(FLOOR, new AABB(1, 0, -1, 2, 3.0 / 16, 1));
+        var s = State.parked(0, 0, -0.75, 25);
+        int steps = 0, landings = 0;
+        for (int t = 0; t < 34; t++) {
+            var frame = advance(s, FAST, panel);
+            if (frame.contacts().contains(STEP)) {
+                steps++;
+                assertEquals(3.0 / 16, frame.rise());
+            }
+            if (frame.contacts().contains(LAND)) landings++;
+            assertFalse(frame.contacts().contains(WALL));
+            s = frame.state();
+            assertTrue(fits(s, panel));
+        }
+        assertEquals(1, steps);
+        assertEquals(1, landings);
+        assertEquals(0, s.y());
     }
 
     @Test

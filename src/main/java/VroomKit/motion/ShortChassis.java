@@ -135,7 +135,11 @@ public final class ShortChassis {
                 translate(cx * speed * DT, cz * speed * DT);
                 double dx = x - beforeX, dz = z - beforeZ;
                 distance += Math.hypot(dx, dz);
-                slip += Math.abs(dz * cx - dx * cz);
+                double lateral = Math.abs(dz * cx - dx * cz);
+                if (lateral > EPS) {
+                    slip += lateral;
+                    contacts.add(Contact.SLIDE);
+                }
                 if (Math.abs(dx) + Math.abs(dz) < EPS) speed = 0;
             }
             settle();
@@ -173,7 +177,6 @@ public final class ShortChassis {
                 dx -= normal * hit.normalX();
                 dz -= normal * hit.normalZ();
                 if (Math.abs(dx) + Math.abs(dz) < EPS) return;
-                contacts.add(Contact.SLIDE);
             }
         }
 
