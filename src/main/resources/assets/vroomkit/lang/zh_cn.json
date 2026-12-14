@@ -155,5 +155,6 @@
   "vroomkit.drive.obstacle": "原处被占用  ·  按 %s 回退或直接收车",
   "vroomkit.drive.tip_hint": "请在有足够净空的平地停稳后试翻。",
   "vroomkit.drive.no_point": "暂无可用安全点，仍可收车",
-  "vroomkit.drive.recovered": "已复位  ·  %s"
+  "vroomkit.drive.recovered": "已复位  ·  %s",
+  "vroomkit.drive.wrong_kit": "请先用主手拿起车盒 %s，再继续遥控或收车。"
 }

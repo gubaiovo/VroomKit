@@ -60,11 +60,17 @@ final class DriveSession {
             else if (mode == Mode.DRIVE) park();
             return;
         }
-        if (!valid() || !held()) return;
+        if (!valid()) return;
+        if (!held()) {
+            if (packet.keys() == PACK || packet.keys() == CONFIRM) {
+                owner.sendOverlayMessage(message("wrong_kit", key.id().shortCode()));
+            }
+            return;
+        }
         if (packet.keys() == PACK && deployed()) end(true);
         else if (packet.keys() == CONFIRM) connect();
         else if (mode == Mode.DRIVE && packet.keys() == SUSPEND) controls.suspend();
-        else if (mode == Mode.DRIVE && packet.keys() == TIP) recovery.tip(state);
+        else if (mode == Mode.DRIVE && packet.keys() == TIP && !signal.braking()) recovery.tip(state);
         else if (mode == Mode.DRIVE && packet.keys() == RECOVER && !signal.braking()) {
             controls.suspend();
             state = recovery.reset(state, garage.range().blocks());

@@ -126,9 +126,14 @@ public final class DriveClient {
         }
         suspended = false;
         age++;
-        boolean releasing = exit && status.mode() != Mode.PARK;
-        if (releasing || (pack && status.mode() != Mode.PREVIEW)) {
-            send(releasing ? EXIT : PACK);
+        if (status.mode() == Mode.PARK) {
+            // A parked driver may have selected the other kit. Keep the binding until the server accepts.
+            if (pack) send(PACK);
+            else if (confirm) send(CONFIRM);
+            return;
+        }
+        if (exit || (pack && status.mode() == Mode.DRIVE)) {
+            send(exit ? EXIT : PACK);
             // Give control back before waiting for the server's destination message.
             var token = status.token();
             reset();

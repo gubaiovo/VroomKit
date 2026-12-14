@@ -155,5 +155,6 @@
   "vroomkit.drive.obstacle": "Obstruction. Press %s to go back, or pack.",
   "vroomkit.drive.tip_hint": "Stop on level ground with room to roll.",
   "vroomkit.drive.no_point": "No safe point. You can still pack the car.",
-  "vroomkit.drive.recovered": "Recovered  ·  %s"
+  "vroomkit.drive.recovered": "Recovered  ·  %s",
+  "vroomkit.drive.wrong_kit": "Hold kit %s in your main hand to resume or pack."
 }
