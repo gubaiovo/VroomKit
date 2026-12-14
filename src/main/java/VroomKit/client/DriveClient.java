@@ -1,0 +1,142 @@
+package VroomKit.client;
+
+import VroomKit.VroomKitMod;
+import VroomKit.control.DriveInput;
+import VroomKit.control.DriveStatus;
+import VroomKit.control.DriveStatus.Mode;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Display;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+import static VroomKit.client.DriveKeys.*;
+import static VroomKit.control.DriveInput.*;
+
+@Mod(value = VroomKitMod.MOD_ID, dist = Dist.CLIENT)
+public final class DriveClient {
+    private static final ClientInput LOCKED = new ClientInput();
+    private static LocalPlayer driver;
+    private static ClientInput previous;
+    private static DriveStatus status;
+    private static UUID released;
+    private static int sequence, age;
+    private static DriveCamera.View view = DriveCamera.View.EYES;
+
+    public DriveClient(IEventBus bus) {
+        bus.addListener(DriveKeys::register);
+        bus.addListener((RegisterClientPayloadHandlersEvent event) ->
+                event.register(DriveStatus.TYPE, (packet, context) -> receive(packet)));
+        bus.addListener((RegisterHudLayersEvent event) ->
+                event.registerAboveAll(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driver"), graphics -> {
+                    if (status != null && (status.mode() != Mode.PARK || age < 100)) {
+                        DriveHud.render(graphics, status, view);
+                    }
+                }));
+        var events = NeoForge.EVENT_BUS;
+        events.addListener((ClientTickEvent.Pre event) -> tick(Minecraft.getInstance()));
+        events.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> reset());
+        events.addListener((RenderHandEvent event) -> {
+            if (driver != null) event.setCanceled(true);
+        });
+        events.addListener((ExtractBlockOutlineRenderStateEvent event) -> {
+            if (driver != null) event.setCanceled(true);
+        });
+        events.addListener((RenderHudLayerEvent.Pre event) -> {
+            if (driver != null && VanillaHudLayers.CROSSHAIR.equals(event.getName())) event.setCanceled(true);
+        });
+        events.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
+            if (driver != null) {
+                event.setSwingHand(false);
+                event.setCanceled(true);
+            }
+        });
+    }
+
+    private static void receive(DriveStatus next) {
+        var game = Minecraft.getInstance();
+        if (next.mode() == Mode.END) {
+            reset();
+            return;
+        }
+        if (next.token().equals(released) || game.player == null) return;
+        if (status == null || !next.token().equals(status.token())) {
+            reset();
+            if (next.mode() == Mode.DRIVE) {
+                driver = game.player;
+                previous = driver.input;
+                driver.input = LOCKED;
+                driver.setSprinting(false);
+                game.gameMode.stopDestroyBlock();
+                clear(game.options);
+            }
+        }
+        status = next;
+    }
+
+    private static void tick(Minecraft game) {
+        boolean exit = clicked(RELEASE);
+        boolean pack = clicked(STORE);
+        boolean confirm = clicked(CONNECT);
+        boolean cycle = clicked(VIEW);
+        if (status == null) return;
+        if (game.level == null || game.player == null || (driver != null && game.player != driver)) {
+            reset();
+            return;
+        }
+        if (game.isPaused() || game.gui.screen() != null || game.gui.overlay() != null) return;
+        age++;
+        boolean releasing = exit && status.mode() != Mode.PARK;
+        if (releasing || (pack && status.mode() != Mode.PREVIEW)) {
+            send(releasing ? EXIT : PACK);
+            // Give control back before waiting for the server's destination message.
+            var token = status.token();
+            reset();
+            released = token;
+        } else if (driver != null) {
+            if (cycle) view = view.next();
+            send(sample(game.options));
+        } else if (confirm) {
+            send(CONFIRM);
+        }
+    }
+
+    private static void send(int keys) {
+        ClientPacketDistributor.sendToServer(new DriveInput(status.token(), ++sequence, keys));
+    }
+
+    private static void reset() {
+        if (driver != null) {
+            if (driver.input == LOCKED) driver.input = previous;
+            clear(Minecraft.getInstance().options);
+        }
+        previous = null;
+        driver = null;
+        status = null;
+        released = null;
+        age = sequence = 0;
+        view = DriveCamera.View.EYES;
+    }
+
+    public static DriveCamera.Pose camera(float partialTick) {
+        var game = Minecraft.getInstance();
+        if (driver == null || driver != game.player || game.level == null) return null;
+        var entity = game.level.getEntity(status.display());
+        return DriveCamera.pose(view, driver, entity instanceof Display.ItemDisplay car ? car : null, partialTick);
+    }
+}

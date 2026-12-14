@@ -96,6 +96,39 @@ class DistributionTest {
         }
     }
 
+    @Test
+    void controllerAndCameraShipTogetherWithoutLinkingCommonClassesToTheClient() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            String root = "assets/vroomkit/";
+            var item = JsonParser.parseString(read(jar, root + "items/car_kit.json")).getAsJsonObject();
+            assertEquals("vroomkit:item/car_kit", item.getAsJsonObject("model").get("model").getAsString());
+            var model = JsonParser.parseString(read(jar, root + "models/item/car_kit.json")).getAsJsonObject();
+            assertFalse(model.getAsJsonArray("elements").isEmpty());
+            for (var locale : List.of("zh_cn", "en_us")) {
+                var lang = language(jar, locale);
+                for (String id : List.of("eyes", "chase", "onboard", "placement", "pack", "resume", "stale")) {
+                    assertTrue(lang.has("vroomkit.drive." + id) || lang.has("key.vroomkit." + id), id);
+                }
+            }
+            assertTrue(read(jar, "META-INF/neoforge.mods.toml").contains("vroomkit.mixins.json"));
+            var mixins = JsonParser.parseString(read(jar, "vroomkit.mixins.json")).getAsJsonObject();
+            assertEquals("CameraHook", mixins.getAsJsonArray("client").get(0).getAsString());
+            assertFalse(mixins.has("mixins"));
+            assertNotNull(jar.getEntry("VroomKit/client/mixin/CameraHook.class"));
+            for (var entry : jar.stream().filter(e -> e.getName().endsWith(".class")).toList()) {
+                var path = entry.getName();
+                try (var in = jar.getInputStream(entry)) {
+                    var pool = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+                    assertFalse(pool.contains("org/lwjgl/"), path);
+                    if (path.startsWith("VroomKit/client/")) continue;
+                    for (var ref : List.of("net/minecraft/client/", "net/neoforged/neoforge/client/", "VroomKit/client/")) {
+                        assertFalse(pool.contains(ref), path + " links to " + ref);
+                    }
+                }
+            }
+        }
+    }
+
     private void verifyDimensions(String id) throws IOException {
         try (var jar = new JarFile(artifact.toFile())) {
             String root = "assets/vroomkit/";

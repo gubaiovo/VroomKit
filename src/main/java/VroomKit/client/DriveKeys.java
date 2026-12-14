@@ -1,0 +1,55 @@
+package VroomKit.client;
+
+import VroomKit.VroomKitMod;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Options;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+
+import static VroomKit.control.DriveInput.*;
+
+final class DriveKeys {
+    private static final KeyMapping.Category CATEGORY =
+            new KeyMapping.Category(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driving"));
+    static final KeyMapping CONNECT = key("connect", InputConstants.KEY_K);
+    static final KeyMapping VIEW = key("view", InputConstants.KEY_V);
+    static final KeyMapping RELEASE = key("release", InputConstants.KEY_J);
+    static final KeyMapping STORE = key("pack", InputConstants.KEY_B);
+
+    private DriveKeys() {}
+
+    private static KeyMapping key(String name, int code) {
+        return new KeyMapping("key.vroomkit." + name, code, CATEGORY);
+    }
+
+    static void register(RegisterKeyMappingsEvent event) {
+        event.registerCategory(CATEGORY);
+        event.register(CONNECT);
+        event.register(VIEW);
+        event.register(RELEASE);
+        event.register(STORE);
+    }
+
+    static boolean clicked(KeyMapping mapping) {
+        boolean pressed = mapping.consumeClick();
+        while (mapping.consumeClick()) pressed = true;
+        return pressed;
+    }
+
+    static int sample(Options o) {
+        return (o.keyUp.isDown() ? FORWARD : 0) | (o.keyDown.isDown() ? REVERSE : 0)
+                | (o.keyLeft.isDown() ? LEFT : 0) | (o.keyRight.isDown() ? RIGHT : 0)
+                | (o.keySprint.isDown() ? FAST : 0) | (o.keyJump.isDown() ? BRAKE : 0);
+    }
+
+    static void clear(Options o) {
+        o.keyUp.setDown(false);
+        o.keyDown.setDown(false);
+        o.keyLeft.setDown(false);
+        o.keyRight.setDown(false);
+        o.keyJump.setDown(false);
+        o.keySprint.setDown(false);
+        o.keyShift.setDown(false);
+    }
+}

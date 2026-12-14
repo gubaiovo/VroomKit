@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "VroomKit.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CameraHook"],
+  "injectors": { "defaultRequire": 1 }
+}
