@@ -24,7 +24,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("2")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("3")
                 .playToServer(DriveInput.TYPE, DriveInput.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         var session = current(player);

@@ -1,6 +1,5 @@
 package VroomKit.garage;
 
-import VroomKit.motion.ShortChassis;
 import VroomKit.motion.ShortChassis.State;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +31,7 @@ record DrivingSurface(ServerLevel level) {
                 .mapToDouble(b -> b.maxY).max().orElse(0);
         if (top <= 0) return fail(player, pos, "support");
         var state = State.parked(x, pos.getY() + top, z, direction.toYRot() + 90.0);
-        if (!free(state, preview)) return fail(player, pos, "occupied");
+        if (!safe(player, state, preview)) return fail(player, pos, "occupied");
         return state;
     }
 
@@ -67,12 +66,27 @@ record DrivingSurface(ServerLevel level) {
                 && level.isInsideBuildHeight(Mth.floor(s.y() + HEIGHT - 1e-7));
     }
 
-    boolean free(State s, Entity except) {
-        if (!inside(s) || !ready(s.x(), s.z()) || !ShortChassis.fits(s, nearby(s))) return false;
+    boolean safe(ServerPlayer player, State s, Entity except) {
+        if (!inside(s) || !ready(s.x(), s.z()) || !stable(s, nearby(s))) return false;
         var bounds = bounds(s);
+        for (var cell : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, s.y() - 1e-6, bounds.minZ),
+                BlockPos.containing(bounds.maxX, bounds.maxY - 1e-6, bounds.maxZ))) {
+            if (!player.mayInteract(level, cell) || level.getBlockState(cell).hasBlockEntity()) return false;
+        }
         return !level.containsAnyLiquid(bounds) && level.getEntities(except, bounds,
                 entity -> !entity.isSpectator() && (entity.isPickable() || entity instanceof Display))
                 .isEmpty();
+    }
+
+    boolean canRoll(ServerPlayer player, State s, Entity car) {
+        if (!safe(player, s, car)) return false;
+        // A rotating rectangle sweeps the diagonal of its cross section.
+        double span = Math.hypot(WIDTH, HEIGHT);
+        double dx = Math.abs(Math.sin(s.yaw())) * (span - WIDTH) / 2;
+        double dz = Math.abs(Math.cos(s.yaw())) * (span - WIDTH) / 2;
+        var sweep = bounds(s).inflate(dx, 0, dz).expandTowards(0, span - HEIGHT, 0);
+        return level.getWorldBorder().isWithinBounds(sweep) && level.noCollision(car, sweep)
+                && !level.containsAnyLiquid(sweep);
     }
 
     private static AABB bounds(State s) {

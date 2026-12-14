@@ -3,6 +3,7 @@ package VroomKit.client;
 import VroomKit.VroomKitMod;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
+import VroomKit.control.DriveStatus.Condition;
 import VroomKit.control.DriveStatus.Mode;
 import VroomKit.control.DrivingRange;
 import java.util.UUID;
@@ -101,6 +102,9 @@ public final class DriveClient {
                 clear(game.options);
             }
         }
+        if (next.condition() == Condition.ROLLING && view == DriveCamera.View.ONBOARD) {
+            view = DriveCamera.View.CHASE;
+        }
         status = next;
     }
 
@@ -109,6 +113,8 @@ public final class DriveClient {
         boolean pack = clicked(STORE);
         boolean confirm = clicked(CONNECT);
         boolean cycle = clicked(VIEW);
+        boolean recover = clicked(RESET);
+        boolean tip = clicked(ROLL);
         if (status == null) return;
         if (game.level == null || game.player == null || (driver != null && game.player != driver)) {
             reset();
@@ -130,7 +136,9 @@ public final class DriveClient {
         } else if (driver != null) {
             if (cycle) view = view.next();
             int keys = sample(game.options);
-            send(keys | sight(game, keys));
+            if (recover) send(RECOVER);
+            else if (tip) send(TIP);
+            else send(keys | sight(game, keys));
         } else if (confirm) {
             send(CONFIRM);
         }

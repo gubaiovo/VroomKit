@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "短轴原厂车  ·  0.50 × 0.30 格\n在车库选择原车并配对车盒。主手拿车盒，右键地面开始试驾。",
   "vroomkit.guide.help": "输入 /vroomkit 打开指南。\n输入 /vroomkit version 核对版本。",
   "vroomkit.guide.changes": "本次更新",
-  "vroomkit.guide.notes": "配对车盒后可预览和放车。按屏幕提示切换人眼、跟车和车载视角。退出遥控会把车留在场上，收车会让原车回到盒中。",
+  "vroomkit.guide.notes": "高速急转可能翻车。停稳后也可以按提示试翻。复位会就地扶正或回到最近的可用安全点。收车重进后，原车和配对仍在。",
   "vroomkit.guide.close": "完成",
   "vroomkit.guide.install": "在 mods 文件夹中只保留一份 VroomKit。更新前请备份世界，用副本试装。",
   "vroomkit.guide.room": "试车房",
@@ -131,7 +131,7 @@
   "vroomkit.drive.chase": "跟车",
   "vroomkit.drive.onboard": "车载",
   "vroomkit.drive.meters": "%1$s 格/秒   %2$s / %3$s 格",
-  "vroomkit.drive.actions": "%1$s 换视角    %2$s 退出    %3$s 收车",
+  "vroomkit.drive.actions": "%1$s 换视角    %2$s 退出    %3$s 收车    %4$s 复位",
   "vroomkit.drive.keys": "%1$s %2$s 前后    %3$s %4$s 转向    %5$s 刹车    %6$s 加速",
   "vroomkit.drive.placement": "放车预览    %1$s    朝%2$s",
   "vroomkit.drive.confirm": "%1$s 放车并遥控    %2$s 取消",
@@ -146,5 +146,14 @@
   "vroomkit.drive.weak": "即将到达遥控边缘，请减速或掉头",
   "vroomkit.drive.limit": "距离保护已制动  ·  %s 退出后走近原车",
   "vroomkit.drive.lost": "前方尚未就绪  ·  已制动，按 %s 退出",
-  "vroomkit.drive.closer": "请走近 %s，等周围区块就绪后再接管。"
+  "vroomkit.drive.closer": "请走近 %s，等周围区块就绪后再接管。",
+  "key.vroomkit.recover": "扶正或回退到安全点",
+  "key.vroomkit.tip": "停车试翻",
+  "vroomkit.drive.tip": "%s 停车试翻",
+  "vroomkit.drive.safe": "最近安全点   %s",
+  "vroomkit.drive.flipped": "车辆翻覆  ·  按 %s 扶正或退回安全点",
+  "vroomkit.drive.obstacle": "原处被占用  ·  按 %s 回退或直接收车",
+  "vroomkit.drive.tip_hint": "请在有足够净空的平地停稳后试翻。",
+  "vroomkit.drive.no_point": "暂无可用安全点，仍可收车",
+  "vroomkit.drive.recovered": "已复位  ·  %s"
 }

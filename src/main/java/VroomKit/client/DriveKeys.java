@@ -16,6 +16,8 @@ final class DriveKeys {
     static final KeyMapping VIEW = key("view", InputConstants.KEY_V);
     static final KeyMapping RELEASE = key("release", InputConstants.KEY_J);
     static final KeyMapping STORE = key("pack", InputConstants.KEY_B);
+    static final KeyMapping RESET = key("recover", InputConstants.KEY_R);
+    static final KeyMapping ROLL = key("tip", InputConstants.KEY_N);
 
     private DriveKeys() {}
 
@@ -29,6 +31,8 @@ final class DriveKeys {
         event.register(VIEW);
         event.register(RELEASE);
         event.register(STORE);
+        event.register(RESET);
+        event.register(ROLL);
     }
 
     static boolean clicked(KeyMapping mapping) {
