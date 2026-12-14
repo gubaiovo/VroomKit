@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.control.DrivingRange;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,29 @@ class OutingTest {
         assertThrows(IllegalArgumentException.class, () -> garage.deploy(UUID.randomUUID(), current));
         assertThrows(IllegalArgumentException.class, () -> garage.deploy(player, new Garage.Key(second.id(), 1)));
         assertThrows(IllegalArgumentException.class, () -> new Garage(() -> {}).deploy(player, current));
+        assertEquals(before, writes.get());
+    }
+
+    @Test
+    void repeatedPacksAndReloadsKeepBothKitsAndResetTheTemporaryRange() {
+        var a = pair(first);
+        var b = pair(second);
+        var snapshot = garage.snapshot();
+        int before = writes.get();
+        var current = garage;
+        for (int i = 0; i < 8; i++) {
+            final var live = current;
+            assertEquals(DrivingRange.DEFAULT, live.range());
+            live.setRange(new DrivingRange(16));
+            var out = live.deploy(player, i % 2 == 0 ? a : b);
+            assertThrows(IllegalArgumentException.class, () -> live.setRange(new DrivingRange(32)));
+            assertEquals(snapshot, live.snapshot());
+            assertTrue(live.pack(out));
+            assertFalse(live.pack(out));
+            current = new Garage(GarageFormat.decode(GarageFormat.encode(live.snapshot())), writes::incrementAndGet);
+            assertFalse(current.pack(out));
+            assertEquals(snapshot, current.snapshot());
+        }
         assertEquals(before, writes.get());
     }
 

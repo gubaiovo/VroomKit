@@ -12,10 +12,13 @@ class DriveInputTest {
 
     @Test
     void onlyOneCurrentOrderedCommandOrDrivingSampleIsAccepted() {
-        assertTrue(new DriveInput(token, 4, CONFIRM).validAfter(token, 3));
-        assertTrue(new DriveInput(token, 4, EXIT).validAfter(token, 3));
-        assertTrue(new DriveInput(token, 4, PACK).validAfter(token, 3));
-        for (int keys : new int[]{-1, 1 << 16, EXIT | FORWARD, CONFIRM | PACK}) {
+        for (int action : new int[]{CONFIRM, EXIT, PACK, SUSPEND, TIP, RECOVER}) {
+            var packet = new DriveInput(token, 4, action);
+            assertTrue(packet.validAfter(token, 3));
+            assertFalse(packet.isMotion());
+            assertFalse(new DriveInput(token, 4, action | FORWARD).validAfter(token, 3));
+        }
+        for (int keys : new int[]{-1, 1 << 16, VIEW_EDGE | NO_VIEW, TIP | RECOVER, CONFIRM | PACK}) {
             var bad = new DriveInput(token, 4, keys);
             assertFalse(bad.validAfter(token, 3));
             assertThrows(IllegalStateException.class, bad::motion);
@@ -25,6 +28,16 @@ class DriveInputTest {
         assertFalse(move.validAfter(token, 4));
         assertFalse(move.validAfter(token, 5));
         assertFalse(move.validAfter(UUID.randomUUID(), 3));
+    }
+
+    @Test
+    void viewReportsNeverChangeThrottleOrSteering() {
+        var normal = new DriveInput(token, 1, FORWARD | LEFT);
+        for (int flag : new int[]{NO_VIEW, VIEW_EDGE}) {
+            var sample = new DriveInput(token, 1, FORWARD | LEFT | flag);
+            assertTrue(sample.isMotion());
+            assertEquals(normal.motion(), sample.motion());
+        }
     }
 
     @Test
