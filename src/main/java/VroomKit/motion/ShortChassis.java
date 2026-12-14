@@ -17,7 +17,7 @@ public final class ShortChassis {
 
     // Wheel centres in the short model are 4.70 model units apart (16 units per block).
     private static final double WHEELBASE = 4.70 / 16;
-    private static final double MAX_CURVATURE = Math.tan(Math.toRadians(22.5)) / WHEELBASE;
+    public static final double MIN_RADIUS = WHEELBASE / Math.tan(Math.toRadians(22.5));
     private static final double MAX_YAW_RATE = Math.toRadians(225);
     private static final double ACCELERATION = 6;
     private static final double BRAKING = 10;
@@ -114,7 +114,7 @@ public final class ShortChassis {
             double direction = yaw;
             if (grounded) {
                 speed = drive(speed, input);
-                double change = input.steering * Math.clamp(speed * MAX_CURVATURE, -MAX_YAW_RATE, MAX_YAW_RATE) * DT;
+                double change = input.steering * Math.clamp(speed / MIN_RADIUS, -MAX_YAW_RATE, MAX_YAW_RATE) * DT;
                 if (change != 0) {
                     var next = Footprint.at(yaw + change);
                     // Each substep rotates at most 1.41 degrees. Do not pivot through a wall.
