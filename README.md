@@ -23,6 +23,12 @@ Get-FileHash .\dist\VroomKit-0.0.0-dev.jar -Algorithm SHA256
 
 在 Linux 中可以运行 `(cd dist && sha256sum -c SHA256SUMS)`。
 
+## 云端构建
+
+向 `main` 推送代码或提交拉取请求时，[GitHub Actions](https://github.com/gubaiovo/VroomKit/actions/workflows/build.yml) 会用同一份 [Dockerfile](Dockerfile) 构建，并在运行摘要中列出 JAR 文件名和 SHA-256。比较同一提交的本地和云端校验值，就能确认两个文件是否一致。
+
+工作流默认只做验证。需要下载构建文件时，可手动运行并勾选保存选项。JAR 和校验文件会在公开仓库中保留 7 天。工作流不会创建 Release。
+
 ## 开发环境
 
 - 原型使用 Minecraft Java 26.4、NeoForge 26.4.0.31-beta、64 位 JDK 25、ModDevGradle 2.0.150 和 Gradle Wrapper 9.2.1。
