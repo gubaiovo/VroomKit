@@ -1,0 +1,304 @@
+{
+  "gui_light": "side",
+  "display": {
+    "gui": { "rotation": [26, 218, 0], "scale": [1.72, 1.72, 1.72] }
+  },
+  "textures": {
+    "particle": "#amber",
+    "amber": "minecraft:block/yellow_concrete",
+    "charcoal": "minecraft:block/gray_concrete",
+    "teal": "minecraft:block/cyan_concrete",
+    "cream": "minecraft:block/quartz_block_side",
+    "glass": "minecraft:block/blue_concrete",
+    "rubber": "minecraft:block/black_concrete",
+    "red": "minecraft:block/red_concrete"
+  },
+  "elements": [
+    {
+      "name": "Undertray", "from": [4.3, 6.5, 6.18], "to": [11.7, 7.05, 9.82],
+      "faces": {
+        "north": { "texture": "#charcoal" },
+        "east": { "texture": "#charcoal" },
+        "south": { "texture": "#charcoal" },
+        "west": { "texture": "#charcoal" },
+        "up": { "texture": "#charcoal" },
+        "down": { "texture": "#charcoal" }
+      }
+    },
+    {
+      "name": "Body", "from": [4.2, 7.05, 6.1], "to": [11.8, 8.26, 9.9],
+      "faces": {
+        "north": { "texture": "#amber" },
+        "east": { "texture": "#amber" },
+        "south": { "texture": "#amber" },
+        "west": { "texture": "#amber" },
+        "up": { "texture": "#amber" },
+        "down": { "texture": "#amber" }
+      }
+    },
+    {
+      "name": "Belt", "from": [4.16, 7.13, 6.05], "to": [11.84, 7.45, 9.95],
+      "faces": {
+        "north": { "texture": "#teal" },
+        "east": { "texture": "#teal" },
+        "south": { "texture": "#teal" },
+        "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" },
+        "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Front bumper", "from": [11.8, 6.86, 6.12], "to": [12, 7.21, 9.88],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Back bumper", "from": [4, 6.86, 6.12], "to": [4.2, 7.21, 9.88],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Grille", "from": [11.8, 7.36, 7.13], "to": [11.94, 7.98, 8.87],
+      "faces": {
+        "north": { "texture": "#charcoal" },
+        "east": { "texture": "#charcoal" },
+        "south": { "texture": "#charcoal" },
+        "west": { "texture": "#charcoal" },
+        "up": { "texture": "#charcoal" },
+        "down": { "texture": "#charcoal" }
+      }
+    },
+    {
+      "name": "Cabin", "from": [5.24, 8.26, 6.29], "to": [9.59, 9.67, 9.71],
+      "faces": {
+        "north": { "texture": "#glass" },
+        "east": { "texture": "#glass" },
+        "south": { "texture": "#glass" },
+        "west": { "texture": "#glass" },
+        "up": { "texture": "#glass" },
+        "down": { "texture": "#glass" }
+      }
+    },
+    {
+      "name": "Windshield", "from": [9.59, 8.26, 6.37], "to": [10.05, 9.06, 9.63],
+      "faces": {
+        "north": { "texture": "#glass" },
+        "east": { "texture": "#glass" },
+        "south": { "texture": "#glass" },
+        "west": { "texture": "#glass" },
+        "up": { "texture": "#glass" },
+        "down": { "texture": "#glass" }
+      }
+    },
+    {
+      "name": "Roof", "from": [5.15, 9.67, 6.19], "to": [9.68, 10, 9.81],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Hood stripe", "from": [10.05, 8.26, 7.59], "to": [11.8, 8.31, 8.41],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Left pillar", "from": [6.95, 8.26, 6.22], "to": [7.29, 9.67, 6.29],
+      "faces": {
+        "north": { "texture": "#amber" },
+        "east": { "texture": "#amber" },
+        "south": { "texture": "#amber" },
+        "west": { "texture": "#amber" },
+        "up": { "texture": "#amber" },
+        "down": { "texture": "#amber" }
+      }
+    },
+    {
+      "name": "Left rear pillar", "from": [5.19, 8.26, 6.21], "to": [5.55, 9.67, 6.37],
+      "faces": {
+        "north": { "texture": "#amber" },
+        "east": { "texture": "#amber" },
+        "south": { "texture": "#amber" },
+        "west": { "texture": "#amber" },
+        "up": { "texture": "#amber" },
+        "down": { "texture": "#amber" }
+      }
+    },
+    {
+      "name": "Left headlamp", "from": [11.8, 7.5, 6.3], "to": [11.96, 8.08, 6.98],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Left tail light", "from": [4.05, 7.54, 6.22], "to": [4.2, 8.17, 6.8],
+      "faces": {
+        "north": { "texture": "#red" },
+        "east": { "texture": "#red" },
+        "south": { "texture": "#red" },
+        "west": { "texture": "#red" },
+        "up": { "texture": "#red" },
+        "down": { "texture": "#red" }
+      }
+    },
+    {
+      "name": "Left rear tire", "from": [4.77, 6, 5.7], "to": [6.53, 7.76, 6.41],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Left rear hub", "from": [5.21, 6.44, 5.6], "to": [6.09, 7.32, 5.7],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Left front tire", "from": [9.47, 6, 5.7], "to": [11.23, 7.76, 6.41],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Left front hub", "from": [9.91, 6.44, 5.6], "to": [10.79, 7.32, 5.7],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Right pillar", "from": [6.95, 8.26, 9.71], "to": [7.29, 9.67, 9.78],
+      "faces": {
+        "north": { "texture": "#amber" },
+        "east": { "texture": "#amber" },
+        "south": { "texture": "#amber" },
+        "west": { "texture": "#amber" },
+        "up": { "texture": "#amber" },
+        "down": { "texture": "#amber" }
+      }
+    },
+    {
+      "name": "Right rear pillar", "from": [5.19, 8.26, 9.63], "to": [5.55, 9.67, 9.79],
+      "faces": {
+        "north": { "texture": "#amber" },
+        "east": { "texture": "#amber" },
+        "south": { "texture": "#amber" },
+        "west": { "texture": "#amber" },
+        "up": { "texture": "#amber" },
+        "down": { "texture": "#amber" }
+      }
+    },
+    {
+      "name": "Right headlamp", "from": [11.8, 7.5, 9.02], "to": [11.96, 8.08, 9.7],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Right tail light", "from": [4.05, 7.54, 9.2], "to": [4.2, 8.17, 9.78],
+      "faces": {
+        "north": { "texture": "#red" },
+        "east": { "texture": "#red" },
+        "south": { "texture": "#red" },
+        "west": { "texture": "#red" },
+        "up": { "texture": "#red" },
+        "down": { "texture": "#red" }
+      }
+    },
+    {
+      "name": "Right rear tire", "from": [4.77, 6, 9.59], "to": [6.53, 7.76, 10.3],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Right rear hub", "from": [5.21, 6.44, 10.3], "to": [6.09, 7.32, 10.4],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Right front tire", "from": [9.47, 6, 9.59], "to": [11.23, 7.76, 10.3],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Right front hub", "from": [9.91, 6.44, 10.3], "to": [10.79, 7.32, 10.4],
+      "faces": {
+        "north": { "texture": "#cream" },
+        "east": { "texture": "#cream" },
+        "south": { "texture": "#cream" },
+        "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" },
+        "down": { "texture": "#cream" }
+      }
+    }
+  ]
+}

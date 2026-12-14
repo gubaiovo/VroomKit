@@ -1,5 +1,7 @@
 package VroomKit;
 
+import VroomKit.room.RoomCommands;
+import VroomKit.room.ScaleSample;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
@@ -18,6 +20,7 @@ import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.NoticeDialog;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.DialogBody;
+import net.minecraft.server.dialog.body.ItemBody;
 import net.minecraft.server.dialog.body.PlainMessage;
 import net.neoforged.fml.ModList;
 
@@ -33,6 +36,7 @@ record FieldGuide(String name, String version) {
         dispatcher.register(literal(VroomKitMod.MOD_ID)
                 .executes(ctx -> open(ctx.getSource()))
                 .then(literal("help").executes(ctx -> open(ctx.getSource())))
+                .then(RoomCommands.create())
                 .then(literal("version").executes(ctx -> {
                     ctx.getSource().sendSuccess(this::buildDetails, false);
                     return 1;
@@ -43,14 +47,21 @@ record FieldGuide(String name, String version) {
         var player = source.getPlayerOrException();
         var home = page(title(), List.of(
                 new PlainMessage(translatable("vroomkit.guide.stage").withColor(AMBER), 240),
-                message("vroomkit.guide.intro"),
+                new ItemBody(ScaleSample.model(), Optional.of(new PlainMessage(
+                        translatable("vroomkit.guide.intro"), 202)), false, false, 20, 16),
                 message("vroomkit.guide.help")));
+        var room = new NoticeDialog(page(translatable("vroomkit.guide.room"), List.of(
+                new PlainMessage(translatable("vroomkit.guide.size").withColor(AMBER), 240),
+                message("vroomkit.guide.site"),
+                message("vroomkit.guide.route"),
+                message("vroomkit.guide.sample"))), done());
         var changes = new NoticeDialog(page(translatable("vroomkit.guide.changes"), List.of(
                 new PlainMessage(buildDetails(), 240),
                 message("vroomkit.guide.notes"),
                 message("vroomkit.guide.install"))), done());
         player.openDialog(Holder.direct(new MultiActionDialog(home,
-                List.of(link("vroomkit.guide.changes", changes)), Optional.of(done()), 1)));
+                List.of(link("vroomkit.guide.room", room), link("vroomkit.guide.changes", changes)),
+                Optional.of(done()), 2)));
         return 1;
     }
 
