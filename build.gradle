@@ -41,7 +41,10 @@ dependencyLocking {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
-    testLogging { events 'passed', 'skipped', 'failed' }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
     def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
     inputs.file(modJar)
     systemProperty 'vroomkit.jar', modJar.get().asFile.absolutePath

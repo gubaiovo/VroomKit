@@ -79,13 +79,31 @@ class DistributionTest {
 
     @Test
     void scaleSampleUsesLocalTexturesAndHasTheMeasuredDimensions() throws IOException {
+        verifyDimensions("scale_sample");
+    }
+
+    @Test
+    void testChassisMatchesTheCollisionBoundsAndShipsWithTheRouteMenu() throws IOException {
+        verifyDimensions("test_chassis");
+        try (var jar = new JarFile(artifact.toFile())) {
+            for (String locale : List.of("zh_cn", "en_us")) {
+                var lang = language(jar, locale);
+                for (String key : List.of("garden", "slant", "stairs", "drop", "corner", "seam", "turn",
+                        "custom", "choose", "help", "stop", "end", "contacts")) {
+                    assertTrue(lang.has("vroomkit.trial." + key), key);
+                }
+            }
+        }
+    }
+
+    private void verifyDimensions(String id) throws IOException {
         try (var jar = new JarFile(artifact.toFile())) {
             String root = "assets/vroomkit/";
-            var item = JsonParser.parseString(read(jar, root + "items/scale_sample.json"))
+            var item = JsonParser.parseString(read(jar, root + "items/" + id + ".json"))
                     .getAsJsonObject().getAsJsonObject("model");
             assertEquals("minecraft:model", item.get("type").getAsString());
-            assertEquals("vroomkit:item/scale_sample", item.get("model").getAsString());
-            var model = JsonParser.parseString(read(jar, root + "models/item/scale_sample.json")).getAsJsonObject();
+            assertEquals("vroomkit:item/" + id, item.get("model").getAsString());
+            var model = JsonParser.parseString(read(jar, root + "models/item/" + id + ".json")).getAsJsonObject();
             var textures = model.getAsJsonObject("textures");
             var min = new double[]{16, 16, 16};
             var max = new double[]{0, 0, 0};
