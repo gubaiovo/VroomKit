@@ -80,12 +80,18 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
         String id = car.id().value();
         var body = new ArrayList<DialogBody>();
         body.add(item(car.spec(), Component.literal(car.name()).withColor(GOLD)));
-        body.add(message(text("ownership", car.holderVersion())));
+        boolean boxed = car.state() == Vehicle.State.BOXED;
+        body.add(message(text(boxed ? "ownership" : "driving", car.holderVersion())));
         body.add(message(Component.literal(id).withColor(MINT)));
         car.source().ifPresent(key -> body.add(message(text("origin", key.shortCode(), key.revision()))));
-        body.add(message(text("preview")));
+        body.add(message(text(boxed ? "kit_hint" : "pack_hint")));
         var buttons = new ArrayList<ActionButton>();
-        if (editable) {
+        if (boxed) {
+            buttons.add(run(text(car.holderVersion() == 1 ? "pair" : "find"), "kit " + id));
+        } else {
+            buttons.add(run(text("pack"), "pack " + id));
+        }
+        if (editable && boxed) {
             buttons.add(click(text("edit"), new ClickEvent.ShowDialog(Holder.direct(editor(car)))));
             buttons.add(run(text("save"), "save " + id));
         }

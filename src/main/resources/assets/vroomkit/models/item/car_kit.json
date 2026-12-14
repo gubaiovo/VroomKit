@@ -1,0 +1,131 @@
+{
+  "gui_light": "side",
+  "display": {
+    "gui": { "rotation": [35, 205, 0], "scale": [1.04, 1.04, 1.04] },
+    "firstperson_righthand": { "rotation": [8, 175, 0], "translation": [0, 1, 0], "scale": [0.55, 0.55, 0.55] },
+    "thirdperson_righthand": { "rotation": [72, 180, 0], "translation": [0, 2.4, 1], "scale": [0.42, 0.42, 0.42] },
+    "ground": { "scale": [0.6, 0.6, 0.6] }
+  },
+  "textures": {
+    "particle": "#amber",
+    "amber": "minecraft:block/yellow_concrete",
+    "teal": "minecraft:block/cyan_concrete",
+    "cream": "minecraft:block/quartz_block_side",
+    "rubber": "minecraft:block/black_concrete",
+    "red": "minecraft:block/red_concrete"
+  },
+  "elements": [
+    {
+      "name": "Base", "from": [2, 5, 4.5], "to": [14, 7.5, 11.5],
+      "faces": {
+        "north": { "texture": "#rubber" }, "south": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }, "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" }, "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Band", "from": [1.9, 7.5, 4.4], "to": [14.1, 8, 11.6],
+      "faces": {
+        "north": { "texture": "#cream" }, "south": { "texture": "#cream" },
+        "east": { "texture": "#cream" }, "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" }, "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Shell", "from": [2, 8, 4.5], "to": [14, 9.4, 11.5],
+      "faces": {
+        "north": { "texture": "#amber" }, "south": { "texture": "#amber" },
+        "east": { "texture": "#amber" }, "west": { "texture": "#amber" },
+        "up": { "texture": "#amber" }, "down": { "texture": "#amber" }
+      }
+    },
+    {
+      "name": "Latch", "from": [7, 6.3, 4], "to": [9, 8.6, 4.4],
+      "faces": {
+        "north": { "texture": "#teal" }, "south": { "texture": "#teal" },
+        "east": { "texture": "#teal" }, "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" }, "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Display", "from": [6.5, 9.4, 6], "to": [9.5, 9.55, 8.3],
+      "faces": {
+        "north": { "texture": "#teal" }, "south": { "texture": "#teal" },
+        "east": { "texture": "#teal" }, "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" }, "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Led", "from": [7, 9.4, 9.5], "to": [9, 9.6, 10.1],
+      "faces": {
+        "north": { "texture": "#cream" }, "south": { "texture": "#cream" },
+        "east": { "texture": "#cream" }, "west": { "texture": "#cream" },
+        "up": { "texture": "#cream" }, "down": { "texture": "#cream" }
+      }
+    },
+    {
+      "name": "Antenna", "from": [11.2, 7.9, 11.5], "to": [12, 13, 12.3],
+      "faces": {
+        "north": { "texture": "#rubber" }, "south": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }, "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" }, "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Tip", "from": [11.1, 13, 11.4], "to": [12.1, 13.7, 12.4],
+      "faces": {
+        "north": { "texture": "#red" }, "south": { "texture": "#red" },
+        "east": { "texture": "#red" }, "west": { "texture": "#red" },
+        "up": { "texture": "#red" }, "down": { "texture": "#red" }
+      }
+    },
+    {
+      "name": "Dial", "from": [3.0000000000000004, 9.4, 6.8], "to": [5.800000000000001, 9.7, 9.6],
+      "faces": {
+        "north": { "texture": "#teal" }, "south": { "texture": "#teal" },
+        "east": { "texture": "#teal" }, "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" }, "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Stick", "from": [3.95, 9.7, 7.75], "to": [4.8500000000000005, 10.8, 8.65],
+      "faces": {
+        "north": { "texture": "#rubber" }, "south": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }, "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" }, "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Thumb pad", "from": [3.4000000000000004, 10.8, 7.2], "to": [5.4, 11.3, 9.2],
+      "faces": {
+        "north": { "texture": "#rubber" }, "south": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }, "west": { "texture": "#rubber" },
+        "up": { "texture": "#cream" }, "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Dial", "from": [10.2, 9.4, 6.8], "to": [13, 9.7, 9.6],
+      "faces": {
+        "north": { "texture": "#teal" }, "south": { "texture": "#teal" },
+        "east": { "texture": "#teal" }, "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" }, "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Stick", "from": [11.15, 9.7, 7.75], "to": [12.049999999999999, 10.8, 8.65],
+      "faces": {
+        "north": { "texture": "#rubber" }, "south": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }, "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" }, "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Thumb pad", "from": [10.6, 10.8, 7.2], "to": [12.6, 11.3, 9.2],
+      "faces": {
+        "north": { "texture": "#rubber" }, "south": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }, "west": { "texture": "#rubber" },
+        "up": { "texture": "#red" }, "down": { "texture": "#rubber" }
+      }
+    }
+  ]
+}

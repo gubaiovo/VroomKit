@@ -72,6 +72,10 @@ public final class GarageCommands {
                             ctx.getSource().sendSuccess(() -> Component.translatable("vroomkit.garage.previewed",
                                     car.name(), car.id().shortCode()), false);
                         }))))
+                .then(literal("kit").then(argument("car", word()).executes(action(false, (a, ctx) ->
+                        CarKit.give(ctx.getSource().getPlayerOrException(), a.garage, carId(ctx))))))
+                .then(literal("pack").then(argument("car", word()).executes(action(false, (a, ctx) ->
+                        DriveServer.recall(ctx.getSource().getPlayerOrException(), carId(ctx))))))
                 .then(literal("edit").then(edit))
                 .then(literal("save").then(argument("car", word()).executes(action(true, (a, ctx) ->
                         a.dialogs.blueprint(a.garage.saveDesign(a.owner, carId(ctx)))))))

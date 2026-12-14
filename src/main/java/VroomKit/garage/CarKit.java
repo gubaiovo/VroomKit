@@ -1,0 +1,115 @@
+package VroomKit.garage;
+
+import VroomKit.VroomKitMod;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** One inventory slot for the box and its controller. The authoritative car stays in Garage. */
+final class CarKit extends Item {
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(VroomKitMod.MOD_ID);
+    private static final DeferredItem<CarKit> KIT = ITEMS.registerItem("car_kit", CarKit::new, p -> p.stacksTo(1));
+
+    private CarKit(Properties properties) {
+        super(properties);
+    }
+
+    static void give(ServerPlayer player, Garage garage, Vehicle.Id id) {
+        var car = garage.owned(player.getUUID(), id);
+        if (car.state() != Vehicle.State.BOXED) {
+            player.sendSystemMessage(message("deployed"));
+            return;
+        }
+        var inventory = player.getInventory();
+        var key = new Garage.Key(id, car.holderVersion());
+        int slot = -1;
+        if (key.version() > 1) {
+            for (int i = 0; i < inventory.getNonEquipmentItems().size(); i++) {
+                if (key.equals(read(inventory.getItem(i)))) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot == -1 && key.equals(read(player.getOffhandItem()))) {
+                player.sendSystemMessage(message("offhand"));
+                return;
+            }
+        }
+        if (slot == -1) {
+            slot = inventory.getFreeSlot();
+            if (slot == -1) {
+                player.sendSystemMessage(message("full"));
+                return;
+            }
+            var paired = garage.pair(player.getUUID(), id);
+            var tag = new CompoundTag();
+            tag.putString("car_id", id.value());
+            tag.putLong("holder_version", paired.holderVersion());
+            var data = new CompoundTag();
+            data.put(VroomKitMod.MOD_ID, tag);
+            var stack = new ItemStack(KIT.get());
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+            stack.set(DataComponents.ITEM_NAME, message("name", id.shortCode()));
+            inventory.setItem(slot, stack);
+            player.inventoryMenu.broadcastChanges();
+        }
+        if (Inventory.isHotbarSlot(slot)) {
+            inventory.setSelectedSlot(slot);
+            player.connection.send(new ClientboundSetHeldSlotPacket(slot));
+            player.sendSystemMessage(message("ready", id.shortCode()));
+        } else {
+            player.sendSystemMessage(message("inventory", id.shortCode()));
+        }
+    }
+
+    static Garage.Key read(ItemStack stack) {
+        if (stack.getItem() != KIT.get()) return null;
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                .copyTag().getCompoundOrEmpty(VroomKitMod.MOD_ID);
+        long version = tag.getLongOr("holder_version", 0);
+        if (version < 2) return null;
+        try {
+            return new Garage.Key(new Vehicle.Id(tag.getStringOr("car_id", "")), version);
+        } catch (IllegalArgumentException malformed) {
+            return null;
+        }
+    }
+
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+        if (context.getPlayer() instanceof ServerPlayer player) {
+            if (context.getHand() == InteractionHand.MAIN_HAND) {
+                DriveServer.use(player, context.getClickedPos(), context.getClickedFace() == Direction.UP);
+            } else {
+                player.sendOverlayMessage(message("offhand"));
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (player instanceof ServerPlayer owner && hand == InteractionHand.MAIN_HAND) {
+            DriveServer.use(owner, null, false);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    static Component message(String id, Object... args) {
+        return Component.translatable("vroomkit.drive." + id, args);
+    }
+}

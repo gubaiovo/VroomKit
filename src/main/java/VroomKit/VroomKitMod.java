@@ -1,5 +1,7 @@
 package VroomKit;
 
+import VroomKit.garage.DriveServer;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -9,7 +11,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 public final class VroomKitMod {
     public static final String MOD_ID = "vroomkit";
 
-    public VroomKitMod(ModContainer container) {
+    public VroomKitMod(ModContainer container, IEventBus bus) {
+        DriveServer.register(bus);
         var info = container.getModInfo();
         var guide = new FieldGuide(info.getDisplayName(), info.getVersion().toString());
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> guide.register(event.getDispatcher()));

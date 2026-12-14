@@ -1,0 +1,79 @@
+package VroomKit.garage;
+
+import VroomKit.motion.ShortChassis;
+import VroomKit.motion.ShortChassis.State;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+
+import static VroomKit.motion.ShortChassis.*;
+
+/** Queries the existing world. Never requests a ticket, changes a block or spawns a platform. */
+record DrivingSurface(ServerLevel level) {
+    private static final double REACH = Math.hypot(LENGTH, WIDTH) / 2 + MAX_SPEED / TICKS_PER_SECOND + 0.01;
+
+    State placement(ServerPlayer player, BlockPos pos, Direction direction, Entity preview) {
+        double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
+        if (!player.isWithinBlockInteractionRange(pos, 0) || !ready(x, z)) return fail(player, pos, "unavailable");
+        if (!player.mayInteract(level, pos) || !player.mayInteract(level, pos.above())) {
+            return fail(player, pos, "protected");
+        }
+        var support = level.getBlockState(pos);
+        if (support.hasBlockEntity() || !support.getFluidState().isEmpty()) return fail(player, pos, "support");
+        double top = support.getCollisionShape(level, pos).toAabbs().stream()
+                .filter(b -> b.minX <= 0.5 && b.maxX >= 0.5 && b.minZ <= 0.5 && b.maxZ >= 0.5)
+                .mapToDouble(b -> b.maxY).max().orElse(0);
+        if (top <= 0) return fail(player, pos, "support");
+        var state = State.parked(x, pos.getY() + top, z, direction.toYRot() + 90.0);
+        if (!free(state, preview)) return fail(player, pos, "occupied");
+        return state;
+    }
+
+    private State fail(ServerPlayer player, BlockPos pos, String reason) {
+        player.sendOverlayMessage(CarKit.message(reason, pos.toShortString()));
+        return null;
+    }
+
+    boolean ready(double x, double z) {
+        // BlockCollisions also examines oversized shapes in adjacent cells.
+        double radius = REACH + 1.001;
+        for (int i = Mth.floor(x - radius) >> 4; i <= Mth.floor(x + radius) >> 4; i++) {
+            for (int j = Mth.floor(z - radius) >> 4; j <= Mth.floor(z + radius) >> 4; j++) {
+                if (level.getChunkSource().getChunkNow(i, j) == null
+                        || !level.isPositionEntityTicking(new BlockPos(i << 4, 0, j << 4))) return false;
+            }
+        }
+        return true;
+    }
+
+    boolean inside(State s) {
+        return level.getWorldBorder().isWithinBounds(s.x(), s.z(), Math.max(s.halfX(), s.halfZ()))
+                && level.isInsideBuildHeight(Mth.floor(s.y()))
+                && level.isInsideBuildHeight(Mth.floor(s.y() + HEIGHT - 1e-7));
+    }
+
+    boolean free(State s, Entity except) {
+        if (!inside(s) || !ready(s.x(), s.z()) || !ShortChassis.fits(s, nearby(s))) return false;
+        var bounds = new AABB(s.x() - s.halfX(), s.y(), s.z() - s.halfZ(),
+                s.x() + s.halfX(), s.y() + HEIGHT, s.z() + s.halfZ());
+        return !level.containsAnyLiquid(bounds) && level.getEntities(except, bounds,
+                entity -> !entity.isSpectator() && (entity.isPickable() || entity instanceof net.minecraft.world.entity.Display))
+                .isEmpty();
+    }
+
+    List<AABB> nearby(State s) {
+        var query = new AABB(s.x() - REACH, s.y() - 1, s.z() - REACH,
+                s.x() + REACH, s.y() + MAX_STEP + HEIGHT + 0.01, s.z() + REACH);
+        var boxes = new ArrayList<AABB>();
+        for (var shape : level.getBlockCollisions(null, query)) {
+            shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> boxes.add(new AABB(x1, y1, z1, x2, y2, z2)));
+        }
+        return boxes;
+    }
+}

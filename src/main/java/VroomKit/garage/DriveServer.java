@@ -1,0 +1,116 @@
+package VroomKit.garage;
+
+import VroomKit.control.DriveInput;
+import VroomKit.control.DriveStatus;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+import static VroomKit.garage.CarKit.message;
+
+/** One private world's host. Every entry point runs on the owning server thread. */
+public final class DriveServer {
+    private static final Map<MinecraftServer, DriveSession> SESSIONS = new IdentityHashMap<>();
+
+    private DriveServer() {}
+
+    public static void register(IEventBus modBus) {
+        CarKit.ITEMS.register(modBus);
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
+                .playToServer(DriveInput.TYPE, DriveInput.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        var session = current(player);
+                        if (session != null) session.input(packet);
+                    }
+                }).playToClient(DriveStatus.TYPE, DriveStatus.CODEC));
+        var events = NeoForge.EVENT_BUS;
+        events.addListener((ServerTickEvent.Post event) -> {
+            var server = event.getServer();
+            var session = SESSIONS.get(server);
+            if (session != null && !server.isPaused()) session.tick();
+        });
+        events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> close(event.getEntity(), false));
+        events.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> close(event.getEntity(), true));
+        events.addListener((ServerStoppedEvent event) -> SESSIONS.remove(event.getServer()));
+    }
+
+    static boolean allowed(ServerPlayer player) {
+        var server = player.level().getServer();
+        var host = server.getSingleplayerProfile();
+        return host != null && !server.isPublished() && host.id().equals(player.getUUID())
+                && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping();
+    }
+
+    static void use(ServerPlayer player, BlockPos pos, boolean onTop) {
+        if (!allowed(player)) {
+            player.sendOverlayMessage(message("local"));
+            return;
+        }
+        var key = CarKit.read(player.getMainHandItem());
+        if (key == null) {
+            player.sendOverlayMessage(message("stale"));
+            return;
+        }
+        var current = current(player);
+        if (current != null && current.deployed()) {
+            if (current.key.equals(key)) current.connect();
+            else player.sendOverlayMessage(message("deployed"));
+            return;
+        }
+        if (current != null) current.end(true);
+        if (!onTop || pos == null) {
+            player.sendOverlayMessage(message("aim"));
+            return;
+        }
+        try {
+            var server = player.level().getServer();
+            var garage = GarageData.open(server);
+            var car = garage.resolveKey(player.getUUID(), key);
+            var surface = new DrivingSurface(player.level());
+            var direction = player.getDirection();
+            var state = surface.placement(player, pos, direction, null);
+            if (state == null) return;
+            var display = new CarDisplay(player.level(), car, state);
+            if (!player.level().addFreshEntity(display)) {
+                player.sendOverlayMessage(message("unavailable", pos.toShortString()));
+                return;
+            }
+            var session = new DriveSession(garage, player, key, surface, pos.immutable(), direction, state, display);
+            SESSIONS.put(server, session);
+            session.sync();
+        } catch (GarageData.Unavailable | IllegalArgumentException invalid) {
+            player.sendOverlayMessage(message("stale"));
+        }
+    }
+
+    static void recall(ServerPlayer owner, Vehicle.Id id) {
+        var session = current(owner);
+        if (session == null || !session.key.id().equals(id) || !session.deployed()) {
+            owner.sendSystemMessage(message("stale"));
+            return;
+        }
+        session.end(true);
+    }
+
+    static void remove(MinecraftServer server, DriveSession session) {
+        SESSIONS.remove(server, session);
+    }
+
+    private static DriveSession current(ServerPlayer player) {
+        var session = SESSIONS.get(player.level().getServer());
+        return session != null && session.owner == player ? session : null;
+    }
+
+    private static void close(ServerPlayer player, boolean notify) {
+        var session = current(player);
+        if (session != null) session.end(notify);
+    }
+}
