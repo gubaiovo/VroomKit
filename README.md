@@ -6,6 +6,18 @@ VroomKit 是一个 Minecraft Java 版玩具车模组。第一个目标是在单�
 
 进入世界后输入 `/vroomkit` 或 `/vroomkit help`，可以查看随包指南和更新记录。输入 `/vroomkit version` 可核对版本、运行环境和 JAR 文件名。这些操作无需开启作弊。首次准备好游戏、加载器和正常登录所需的资源后，指南可离线使用。
 
+## 看看样车有多大
+
+在未对局域网开放的单人世界中，找一张上方留空的桌子。输入 `/vroomkit room sample x y z`，把最后三个参数换成桌面**方块**的坐标。短轴样车长 0.50 格、宽 0.30 格，展示约 30 秒后消失，不会留在存档中。
+
+要搭建标准试车房，请新建一个允许命令的创造测试档，站在平地上，确认东南方向有一片 17 × 13 格、高 5 格的空地。输入以下命令。
+
+```text
+/vroomkit room build ~2 ~ ~2
+```
+
+建好后按聊天提示执行 `/vroomkit room check`，带上提示中的三个坐标。它会核对布局并检查 13 个位置的方块碰撞。**建造会在世界中留下原版方块**，请使用测试档或备份副本。详见[试车房图纸和测量方法](docs/test-room.md)。
+
 ## 本地构建
 
 使用支持 BuildKit 和 Linux 容器的 Docker。在仓库根目录运行以下命令，无需在宿主机安装 JDK 或 Gradle。
@@ -35,6 +47,7 @@ Get-ChildItem -File .\dist\VroomKit-*.jar | Get-FileHash -Algorithm SHA256
 
 - 原型使用 Minecraft Java 26.4、NeoForge 26.4.0.31-beta、64 位 JDK 25、ModDevGradle 2.0.150 和 Gradle Wrapper 9.2.1。
 - [版本配置](gradle.properties)和[构建脚本](build.gradle)定义依赖。[公共入口](src/main/java/VroomKit/VroomKitMod.java)使用 Java 包名 `VroomKit`，模组标识和资源命名空间为 `vroomkit`。
+- [依赖锁](gradle.lockfile)记录主程序和测试的编译、运行依赖。NeoForge 按系统选择的 epoll 和 kqueue 原生库单独处理。更改依赖时运行 `docker build --target locks --output type=local,dest=. .`，检查锁文件差异后再执行常规构建。
 - Docker 构建在无图形环境中完成。需要调试游戏时，用 JDK 25 和项目 Wrapper 导入工程，在图形环境运行 `.\gradlew.bat runClient` 或 `./gradlew runClient`。使用独立测试档。验证安装时，另用干净实例加载生成的单个 JAR。
 
 ## 开发约定
