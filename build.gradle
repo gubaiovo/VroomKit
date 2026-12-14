@@ -20,6 +20,7 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    testLogging { events 'passed', 'skipped', 'failed' }
     def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
     inputs.file(modJar)
     systemProperty 'vroomkit.jar', modJar.get().asFile.absolutePath

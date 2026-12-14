@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 
@@ -38,10 +39,45 @@ class DistributionTest {
             assertEquals(en.keySet(), zh.keySet());
             for (var lang : new JsonObject[]{en, zh}) {
                 assertTrue(lang.has("vroomkit.guide.notes"));
+                assertTrue(lang.has("vroomkit.guide.room"));
+                assertEquals(13, lang.keySet().stream().filter(key -> key.startsWith("vroomkit.probe.")).count());
+                assertTrue(lang.get("vroomkit.room.built").getAsString().contains("/vroomkit room check %s"));
                 assertTrue(lang.get("neoforge.screen.mods.info.description.vroomkit")
                         .getAsString().contains("/vroomkit"));
                 lang.entrySet().forEach(e -> assertFalse(e.getValue().getAsString().isBlank(), e.getKey()));
             }
+        }
+    }
+
+    @Test
+    void scaleSampleUsesLocalTexturesAndHasTheMeasuredDimensions() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            String root = "assets/vroomkit/";
+            var item = JsonParser.parseString(read(jar, root + "items/scale_sample.json"))
+                    .getAsJsonObject().getAsJsonObject("model");
+            assertEquals("minecraft:model", item.get("type").getAsString());
+            assertEquals("vroomkit:item/scale_sample", item.get("model").getAsString());
+            var model = JsonParser.parseString(read(jar, root + "models/item/scale_sample.json")).getAsJsonObject();
+            var textures = model.getAsJsonObject("textures");
+            var min = new double[]{16, 16, 16};
+            var max = new double[]{0, 0, 0};
+            for (var element : model.getAsJsonArray("elements")) {
+                var box = element.getAsJsonObject();
+                for (int i = 0; i < 3; i++) {
+                    double from = box.getAsJsonArray("from").get(i).getAsDouble();
+                    double to = box.getAsJsonArray("to").get(i).getAsDouble();
+                    assertTrue(from < to);
+                    min[i] = Math.min(min[i], from);
+                    max[i] = Math.max(max[i], to);
+                }
+                for (String face : List.of("down", "up", "north", "south", "west", "east")) {
+                    var ref = box.getAsJsonObject("faces").getAsJsonObject(face).get("texture").getAsString();
+                    assertTrue(ref.startsWith("#") && textures.has(ref.substring(1)), ref);
+                    assertTrue(textures.get(ref.substring(1)).getAsString().startsWith("minecraft:block/"));
+                }
+            }
+            assertArrayEquals(new double[]{4, 6, 5.6}, min, 1.0e-6);
+            assertArrayEquals(new double[]{12, 10, 10.4}, max, 1.0e-6);
         }
     }
 
