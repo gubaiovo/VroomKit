@@ -22,6 +22,11 @@ final class Garage {
     private final Map<Vehicle.Id, Vehicle> cars = new LinkedHashMap<>();
     private final Map<Blueprint.Key, Blueprint> designs = new LinkedHashMap<>();
     private final Map<UUID, Handle> selections = new LinkedHashMap<>();
+    // A physical kit is just a reference. An outing also has a fresh, world-local token.
+    record Key(Vehicle.Id id, long version) {}
+    record Outing(UUID token, UUID owner, Key key) {}
+
+    private final Map<UUID, Outing> outings = new LinkedHashMap<>();
     private final Runnable changed;
 
     Garage(Snapshot snapshot, Runnable changed) {
@@ -32,6 +37,7 @@ final class Garage {
             }
         }
         for (var car : snapshot.cars()) {
+            if (car.state() != Vehicle.State.BOXED) throw new IllegalArgumentException("Unexpected saved outing");
             if (cars.putIfAbsent(car.id(), car) != null) throw new IllegalArgumentException("Duplicate vehicle ID");
             if (car.source().isPresent() && !designs.containsKey(car.source().get())) {
                 throw new IllegalArgumentException("Missing blueprint revision");
@@ -44,7 +50,10 @@ final class Garage {
     }
 
     Snapshot snapshot() {
-        return new Snapshot(List.copyOf(cars.values()), List.copyOf(designs.values()));
+        // Display entities and control sessions are never saved. Every complete save
+        // must be independently loadable even if it was taken in mid-air.
+        return new Snapshot(cars.values().stream().map(c -> c.in(Vehicle.State.BOXED)).toList(),
+                List.copyOf(designs.values()));
     }
 
     List<Vehicle> ownedBy(UUID owner) {
@@ -82,6 +91,45 @@ final class Garage {
         var car = cars.get(id);
         if (car == null || !car.owner().equals(actor)) throw new IllegalArgumentException("Vehicle unavailable");
         return car;
+    }
+
+    Vehicle pair(UUID actor, Vehicle.Id id) {
+        var updated = owned(actor, id).paired();
+        cars.put(id, updated);
+        select(actor, id);
+        changed.run();
+        return updated;
+    }
+
+    Vehicle resolveKey(UUID actor, Key key) {
+        var car = owned(actor, key.id());
+        if (key.version() < 2 || car.holderVersion() != key.version()) {
+            throw new IllegalArgumentException("Stale kit");
+        }
+        return car;
+    }
+
+    Outing deploy(UUID actor, Key key) {
+        var car = resolveKey(actor, key);
+        if (car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
+            throw new IllegalArgumentException("An outing is already active");
+        }
+        var outing = new Outing(UUID.randomUUID(), actor, key);
+        outings.put(actor, outing);
+        cars.put(car.id(), car.in(Vehicle.State.DEPLOYED));
+        return outing;
+    }
+
+    boolean active(Outing outing) {
+        return outing.equals(outings.get(outing.owner()));
+    }
+
+    boolean pack(Outing outing) {
+        if (!active(outing)) return false;
+        var car = resolveKey(outing.owner(), outing.key());
+        cars.put(car.id(), car.in(Vehicle.State.BOXED));
+        outings.remove(outing.owner());
+        return true;
     }
 
     Handle select(UUID actor, Vehicle.Id id) {

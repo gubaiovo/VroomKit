@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /** One physical car. Only the owning world's garage assigns its identity. */
 record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, Spec spec,
                Optional<Blueprint.Key> source) {
-    enum State { BOXED }
+    enum State { BOXED, DEPLOYED }
     enum Paint { AMBER, CYAN, RED }
 
     record Id(String value) {
@@ -63,7 +63,19 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         }
     }
 
+    Vehicle in(State next) {
+        return next == state ? this : new Vehicle(id, owner, holderVersion, next, name, spec, source);
+    }
+
+    Vehicle paired() {
+        if (state != State.BOXED || holderVersion == Long.MAX_VALUE) {
+            throw new IllegalArgumentException("Car cannot be paired");
+        }
+        return new Vehicle(id, owner, holderVersion + 1, state, name, spec, source);
+    }
+
     Vehicle edited(String label, Spec appearance) {
+        if (state != State.BOXED) throw new IllegalArgumentException("Pack the car before editing");
         return new Vehicle(id, owner, holderVersion, state, label, appearance, source);
     }
 }
