@@ -1,0 +1,297 @@
+{
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [26, 218, 0],
+      "scale": [1.72, 1.72, 1.72]
+    }
+  },
+  "textures": {
+    "particle": "minecraft:block/gray_concrete",
+    "rubber": "minecraft:block/black_concrete",
+    "graphite": "minecraft:block/gray_concrete",
+    "steel": "minecraft:block/light_gray_concrete",
+    "silver": "minecraft:block/quartz_block_side",
+    "red": "minecraft:block/red_concrete",
+    "teal": "minecraft:block/cyan_concrete",
+    "yellow": "minecraft:block/yellow_concrete",
+    "lamp": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {
+      "name": "Skid plate", "from": [4.25, 6.52, 6.31], "to": [11.75, 7.04, 9.69],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Frame", "from": [4.2, 7.04, 6.44], "to": [11.8, 7.8, 9.56],
+      "faces": {
+        "north": { "texture": "#steel" },
+        "east": { "texture": "#steel" },
+        "south": { "texture": "#steel" },
+        "west": { "texture": "#steel" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#steel" }
+      }
+    },
+    {
+      "name": "Tail guard", "from": [4, 6.92, 6.17], "to": [4.32, 7.58, 9.83],
+      "faces": {
+        "north": { "texture": "#red" },
+        "east": { "texture": "#red" },
+        "south": { "texture": "#red" },
+        "west": { "texture": "#red" },
+        "up": { "texture": "#red" },
+        "down": { "texture": "#red" }
+      }
+    },
+    {
+      "name": "Nose guard", "from": [11.68, 6.92, 6.17], "to": [12, 7.58, 9.83],
+      "faces": {
+        "north": { "texture": "#yellow" },
+        "east": { "texture": "#yellow" },
+        "south": { "texture": "#yellow" },
+        "west": { "texture": "#yellow" },
+        "up": { "texture": "#yellow" },
+        "down": { "texture": "#yellow" }
+      }
+    },
+    {
+      "name": "Front deck", "from": [8.65, 7.8, 6.62], "to": [11.71, 8.21, 9.38],
+      "faces": {
+        "north": { "texture": "#graphite" },
+        "east": { "texture": "#graphite" },
+        "south": { "texture": "#graphite" },
+        "west": { "texture": "#graphite" },
+        "up": { "texture": "#graphite" },
+        "down": { "texture": "#graphite" }
+      }
+    },
+    {
+      "name": "Power pack", "from": [5.3, 7.8, 6.82], "to": [8.54, 9.68, 9.18],
+      "faces": {
+        "north": { "texture": "#teal" },
+        "east": { "texture": "#teal" },
+        "south": { "texture": "#teal" },
+        "west": { "texture": "#teal" },
+        "up": { "texture": "#graphite" },
+        "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Front strap", "from": [7.55, 9.68, 6.82], "to": [8.15, 10, 9.18],
+      "faces": {
+        "north": { "texture": "#silver" },
+        "east": { "texture": "#silver" },
+        "south": { "texture": "#silver" },
+        "west": { "texture": "#silver" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#silver" }
+      }
+    },
+    {
+      "name": "Rear strap", "from": [5.76, 9.68, 6.82], "to": [6.36, 10, 9.18],
+      "faces": {
+        "north": { "texture": "#silver" },
+        "east": { "texture": "#silver" },
+        "south": { "texture": "#silver" },
+        "west": { "texture": "#silver" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#silver" }
+      }
+    },
+    {
+      "name": "Direction marker", "from": [8.98, 8.21, 7.75], "to": [11.5, 8.31, 8.25],
+      "faces": {
+        "north": { "texture": "#yellow" },
+        "east": { "texture": "#yellow" },
+        "south": { "texture": "#yellow" },
+        "west": { "texture": "#yellow" },
+        "up": { "texture": "#yellow" },
+        "down": { "texture": "#yellow" }
+      }
+    },
+    {
+      "name": "Left chevron edge", "from": [10.25, 8.21, 7.05], "to": [10.7, 8.31, 7.41],
+      "faces": {
+        "north": { "texture": "#yellow" },
+        "east": { "texture": "#yellow" },
+        "south": { "texture": "#yellow" },
+        "west": { "texture": "#yellow" },
+        "up": { "texture": "#yellow" },
+        "down": { "texture": "#yellow" }
+      }
+    },
+    {
+      "name": "Left chevron", "from": [10.66, 8.21, 7.41], "to": [11.1, 8.31, 7.75],
+      "faces": {
+        "north": { "texture": "#yellow" },
+        "east": { "texture": "#yellow" },
+        "south": { "texture": "#yellow" },
+        "west": { "texture": "#yellow" },
+        "up": { "texture": "#yellow" },
+        "down": { "texture": "#yellow" }
+      }
+    },
+    {
+      "name": "Left rail", "from": [5.06, 7.86, 6.1], "to": [10.92, 8.28, 6.46],
+      "faces": {
+        "north": { "texture": "#teal" },
+        "east": { "texture": "#teal" },
+        "south": { "texture": "#teal" },
+        "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" },
+        "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Left headlight", "from": [11.74, 7.58, 6.45], "to": [11.96, 7.97, 7.34],
+      "faces": {
+        "north": { "texture": "#lamp" },
+        "east": { "texture": "#lamp" },
+        "south": { "texture": "#lamp" },
+        "west": { "texture": "#lamp" },
+        "up": { "texture": "#lamp" },
+        "down": { "texture": "#lamp" }
+      }
+    },
+    {
+      "name": "Left rear tire", "from": [4.77, 6, 5.7], "to": [6.53, 7.76, 6.41],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Left rear hub", "from": [5.21, 6.44, 5.6], "to": [6.09, 7.32, 5.7],
+      "faces": {
+        "north": { "texture": "#silver" },
+        "east": { "texture": "#silver" },
+        "south": { "texture": "#silver" },
+        "west": { "texture": "#silver" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#silver" }
+      }
+    },
+    {
+      "name": "Left front tire", "from": [9.47, 6, 5.7], "to": [11.23, 7.76, 6.41],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Left front hub", "from": [9.91, 6.44, 5.6], "to": [10.79, 7.32, 5.7],
+      "faces": {
+        "north": { "texture": "#silver" },
+        "east": { "texture": "#silver" },
+        "south": { "texture": "#silver" },
+        "west": { "texture": "#silver" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#silver" }
+      }
+    },
+    {
+      "name": "Right chevron edge", "from": [10.25, 8.21, 8.59], "to": [10.7, 8.31, 8.95],
+      "faces": {
+        "north": { "texture": "#yellow" },
+        "east": { "texture": "#yellow" },
+        "south": { "texture": "#yellow" },
+        "west": { "texture": "#yellow" },
+        "up": { "texture": "#yellow" },
+        "down": { "texture": "#yellow" }
+      }
+    },
+    {
+      "name": "Right chevron", "from": [10.66, 8.21, 8.25], "to": [11.1, 8.31, 8.59],
+      "faces": {
+        "north": { "texture": "#yellow" },
+        "east": { "texture": "#yellow" },
+        "south": { "texture": "#yellow" },
+        "west": { "texture": "#yellow" },
+        "up": { "texture": "#yellow" },
+        "down": { "texture": "#yellow" }
+      }
+    },
+    {
+      "name": "Right rail", "from": [5.06, 7.86, 9.54], "to": [10.92, 8.28, 9.9],
+      "faces": {
+        "north": { "texture": "#teal" },
+        "east": { "texture": "#teal" },
+        "south": { "texture": "#teal" },
+        "west": { "texture": "#teal" },
+        "up": { "texture": "#teal" },
+        "down": { "texture": "#teal" }
+      }
+    },
+    {
+      "name": "Right headlight", "from": [11.74, 7.58, 8.66], "to": [11.96, 7.97, 9.55],
+      "faces": {
+        "north": { "texture": "#lamp" },
+        "east": { "texture": "#lamp" },
+        "south": { "texture": "#lamp" },
+        "west": { "texture": "#lamp" },
+        "up": { "texture": "#lamp" },
+        "down": { "texture": "#lamp" }
+      }
+    },
+    {
+      "name": "Right rear tire", "from": [4.77, 6, 9.59], "to": [6.53, 7.76, 10.3],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Right rear hub", "from": [5.21, 6.44, 10.3], "to": [6.09, 7.32, 10.4],
+      "faces": {
+        "north": { "texture": "#silver" },
+        "east": { "texture": "#silver" },
+        "south": { "texture": "#silver" },
+        "west": { "texture": "#silver" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#silver" }
+      }
+    },
+    {
+      "name": "Right front tire", "from": [9.47, 6, 9.59], "to": [11.23, 7.76, 10.3],
+      "faces": {
+        "north": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "down": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "Right front hub", "from": [9.91, 6.44, 10.3], "to": [10.79, 7.32, 10.4],
+      "faces": {
+        "north": { "texture": "#silver" },
+        "east": { "texture": "#silver" },
+        "south": { "texture": "#silver" },
+        "west": { "texture": "#silver" },
+        "up": { "texture": "#silver" },
+        "down": { "texture": "#silver" }
+      }
+    }
+  ]
+}

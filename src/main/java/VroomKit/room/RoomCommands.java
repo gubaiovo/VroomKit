@@ -3,15 +3,30 @@ package VroomKit.room;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.server.dialog.ActionButton;
+import net.minecraft.server.dialog.CommonButtonData;
+import net.minecraft.server.dialog.CommonDialogData;
+import net.minecraft.server.dialog.DialogAction;
+import net.minecraft.server.dialog.MultiActionDialog;
+import net.minecraft.server.dialog.action.StaticAction;
+import net.minecraft.server.dialog.body.PlainMessage;
 
 import static VroomKit.room.RoomSite.error;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
+import static net.minecraft.commands.arguments.StringArgument.getString;
+import static net.minecraft.commands.arguments.StringArgument.greedyString;
 import static net.minecraft.network.chat.Component.translatable;
 
 public final class RoomCommands {
@@ -24,6 +39,15 @@ public final class RoomCommands {
                         .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::build)))
                 .then(literal("check")
                         .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::check)))
+                .then(literal("routes")
+                        .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::routes)))
+                .then(runCommand())
+                .then(literal("stop").executes(ctx -> {
+                    int count = TrialCar.stop(ctx.getSource().getPlayerOrException());
+                    ctx.getSource().sendSuccess(() -> translatable(count > 0
+                            ? "vroomkit.trial.stopped" : "vroomkit.trial.idle"), false);
+                    return count;
+                }))
                 .then(literal("sample")
                         .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::sample)));
     }
@@ -43,8 +67,9 @@ public final class RoomCommands {
         var site = site(context, false);
         site.build(player);
         var pos = site.origin();
-        String coordinates = pos.getX() + " " + pos.getY() + " " + pos.getZ();
-        source.sendSuccess(() -> translatable("vroomkit.room.built", coordinates), false);
+        source.sendSuccess(() -> translatable("vroomkit.room.built", coordinates(pos))
+                .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(
+                        "/vroomkit room check " + coordinates(pos)))), false);
         return 1;
     }
 
@@ -58,7 +83,10 @@ public final class RoomCommands {
                         number(probe.expected()), number(probe.measured()));
             }
         }
-        context.getSource().sendSuccess(() -> translatable("vroomkit.room.checked", results.size()), false);
+        context.getSource().sendSuccess(() -> translatable("vroomkit.room.checked", results.size())
+                .append("\n").append(translatable("vroomkit.trial.choose").withColor(0x7DE8CA)
+                        .withStyle(style -> style.withUnderlined(true).withClickEvent(
+                                new ClickEvent.RunCommand("/vroomkit room routes " + coordinates(site.origin()))))), false);
         return results.size();
     }
 
@@ -66,6 +94,54 @@ public final class RoomCommands {
         double height = ScaleSample.show(site(context, true));
         context.getSource().sendSuccess(() -> translatable("vroomkit.room.sample", number(height)), false);
         return 1;
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> runCommand() {
+        var origin = argument("origin", BlockPosArgument.blockPos()).executes(ctx -> run(ctx, DriveCourse.GARDEN));
+        for (var course : DriveCourse.PRESETS) {
+            origin.then(literal(course.id()).executes(ctx -> run(ctx, course)));
+        }
+        origin.then(literal("custom").then(argument("sequence", greedyString()).executes(ctx -> {
+            DriveCourse course;
+            try {
+                course = DriveCourse.custom(getString(ctx, "sequence"));
+            } catch (IllegalArgumentException invalid) {
+                throw error("bad_input");
+            }
+            return run(ctx, course);
+        })));
+        return literal("run").then(origin);
+    }
+
+    private static int run(CommandContext<CommandSourceStack> ctx, DriveCourse course) throws CommandSyntaxException {
+        var site = site(ctx, false);
+        TrialCar.start(site, ctx.getSource().getPlayerOrException(), course);
+        return 1;
+    }
+
+    private static int routes(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var site = site(ctx, false);
+        site.checkLayout();
+        String prefix = "/vroomkit room run " + coordinates(site.origin()) + " ";
+        var buttons = new ArrayList<ActionButton>();
+        for (var course : DriveCourse.PRESETS) buttons.add(button(course.id(), prefix + course.id()));
+        buttons.add(button("stop", "/vroomkit room stop"));
+        var page = new CommonDialogData(translatable("vroomkit.trial.choose").withColor(0x7DE8CA),
+                Optional.empty(), true, false, DialogAction.CLOSE,
+                List.of(new PlainMessage(translatable("vroomkit.trial.help"), 255)), List.of());
+        var done = new ActionButton(new CommonButtonData(translatable("vroomkit.guide.close"), 150), Optional.empty());
+        ctx.getSource().getPlayerOrException().openDialog(Holder.direct(
+                new MultiActionDialog(page, buttons, Optional.of(done), 2)));
+        return 1;
+    }
+
+    private static ActionButton button(String label, String command) {
+        return new ActionButton(new CommonButtonData(translatable("vroomkit.trial." + label), 120),
+                Optional.of(new StaticAction(new ClickEvent.RunCommand(command))));
+    }
+
+    private static String coordinates(BlockPos pos) {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
     private static String number(double value) {
