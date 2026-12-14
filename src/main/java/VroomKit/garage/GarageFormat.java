@@ -1,0 +1,135 @@
+package VroomKit.garage;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+
+/** Strict, all-or-nothing NBT. A partial decode must never replace the original collection. */
+final class GarageFormat {
+    static final int SCHEMA = 1;
+
+    private GarageFormat() {}
+
+    static CompoundTag encode(Garage.Snapshot snapshot) {
+        var data = new CompoundTag();
+        data.putInt("schema", SCHEMA);
+        var cars = new ListTag();
+        for (var car : snapshot.cars()) {
+            var tag = new CompoundTag();
+            tag.putString("id", car.id().value());
+            tag.putString("owner", car.owner().toString());
+            tag.putLong("holder_version", car.holderVersion());
+            tag.putString("state", car.state().name().toLowerCase(Locale.ROOT));
+            tag.putString("name", car.name());
+            tag.put("spec", spec(car.spec()));
+            tag.put("source", car.source().map(GarageFormat::key).orElseGet(CompoundTag::new));
+            cars.add(tag);
+        }
+        var designs = new ListTag();
+        for (var design : snapshot.designs()) {
+            var tag = new CompoundTag();
+            tag.put("key", key(design.key()));
+            tag.putString("title", design.title());
+            tag.put("spec", spec(design.spec()));
+            designs.add(tag);
+        }
+        data.put("cars", cars);
+        data.put("designs", designs);
+        return data;
+    }
+
+    private static CompoundTag spec(Vehicle.Spec spec) {
+        var tag = new CompoundTag();
+        tag.putString("model", spec.model());
+        tag.putString("shell", spec.shell());
+        tag.putString("tires", spec.tires());
+        tag.putString("paint", spec.paint().name().toLowerCase(Locale.ROOT));
+        return tag;
+    }
+
+    private static CompoundTag key(Blueprint.Key key) {
+        var tag = new CompoundTag();
+        tag.putString("work_id", key.workId());
+        tag.putInt("revision", key.revision());
+        return tag;
+    }
+
+    static Garage.Snapshot decode(CompoundTag data) {
+        requireKeys(data, "schema", "cars", "designs");
+        if (required(data, "schema", IntTag.class).value() != SCHEMA) {
+            throw new IllegalArgumentException("Unsupported garage schema");
+        }
+        return new Garage.Snapshot(readList(data, "cars", GarageFormat::vehicle),
+                readList(data, "designs", GarageFormat::blueprint));
+    }
+
+    private static Vehicle vehicle(CompoundTag tag) {
+        requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source");
+        var rawOwner = text(tag, "owner");
+        var owner = UUID.fromString(rawOwner);
+        if (!owner.toString().equals(rawOwner)) throw new IllegalArgumentException("Invalid owner");
+        var source = required(tag, "source", CompoundTag.class);
+        return new Vehicle(new Vehicle.Id(text(tag, "id")), owner,
+                required(tag, "holder_version", LongTag.class).value(),
+                value(Vehicle.State.class, text(tag, "state")), text(tag, "name"),
+                readSpec(required(tag, "spec", CompoundTag.class)),
+                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)));
+    }
+
+    private static Blueprint blueprint(CompoundTag tag) {
+        requireKeys(tag, "key", "title", "spec");
+        return new Blueprint(readKey(required(tag, "key", CompoundTag.class)), text(tag, "title"),
+                readSpec(required(tag, "spec", CompoundTag.class)));
+    }
+
+    private static Blueprint.Key readKey(CompoundTag tag) {
+        requireKeys(tag, "work_id", "revision");
+        return new Blueprint.Key(text(tag, "work_id"), required(tag, "revision", IntTag.class).value());
+    }
+
+    private static Vehicle.Spec readSpec(CompoundTag tag) {
+        requireKeys(tag, "model", "shell", "tires", "paint");
+        return new Vehicle.Spec(text(tag, "model"), text(tag, "shell"), text(tag, "tires"),
+                value(Vehicle.Paint.class, text(tag, "paint")));
+    }
+
+    private static <T extends Enum<T>> T value(Class<T> type, String name) {
+        var result = Enum.valueOf(type, name.toUpperCase(Locale.ROOT));
+        if (!result.name().toLowerCase(Locale.ROOT).equals(name)) throw new IllegalArgumentException("Invalid value");
+        return result;
+    }
+
+    private static <T> List<T> readList(CompoundTag data, String name, Function<CompoundTag, T> read) {
+        var list = required(data, name, ListTag.class);
+        var result = new ArrayList<T>(list.size());
+        for (var entry : list) {
+            if (!(entry instanceof CompoundTag tag)) throw new IllegalArgumentException("Invalid " + name);
+            result.add(read.apply(tag));
+        }
+        return result;
+    }
+
+    private static void requireKeys(CompoundTag tag, String... keys) {
+        if (!tag.keySet().equals(Set.of(keys))) throw new IllegalArgumentException("Unexpected or missing fields");
+    }
+
+    private static String text(CompoundTag tag, String key) {
+        return required(tag, key, StringTag.class).value();
+    }
+
+    private static <T extends Tag> T required(CompoundTag tag, String key, Class<T> type) {
+        var value = tag.get(key);
+        if (!type.isInstance(value)) throw new IllegalArgumentException("Missing or invalid " + key);
+        return type.cast(value);
+    }
+}

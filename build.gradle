@@ -24,6 +24,12 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Exercise the same NBT classes used by Minecraft when loading world data.
+sourceSets.test {
+    compileClasspath += sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.runtimeClasspath
+}
+
 // NeoForge selects native transports per OS. A Linux-only lock would break runClient on Windows.
 dependencyLocking {
     ignoredDependencies.addAll('io.netty:netty-transport-native-epoll', 'io.netty:netty-transport-native-kqueue')
