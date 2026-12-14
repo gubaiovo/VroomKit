@@ -1,0 +1,54 @@
+package VroomKit.control;
+
+import VroomKit.VroomKitMod;
+import VroomKit.motion.ShortChassis;
+import java.util.UUID;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+/** One sample of the controls. Position, owner and vehicle identity are never client inputs. */
+public record DriveInput(UUID token, int sequence, int keys) implements CustomPacketPayload {
+    public static final Type<DriveInput> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "input"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, DriveInput> CODEC =
+            StreamCodec.ofMember(DriveInput::write, DriveInput::new);
+
+    public static final int FORWARD = 1, REVERSE = 2, LEFT = 4, RIGHT = 8, BRAKE = 16, FAST = 32;
+    public static final int CONFIRM = 64, EXIT = 128, PACK = 256;
+    private static final int MOTION = FORWARD | REVERSE | LEFT | RIGHT | BRAKE | FAST;
+
+    private DriveInput(RegistryFriendlyByteBuf in) {
+        this(in.readUUID(), in.readVarInt(), in.readVarInt());
+    }
+
+    private void write(RegistryFriendlyByteBuf out) {
+        out.writeUUID(token);
+        out.writeVarInt(sequence);
+        out.writeVarInt(keys);
+    }
+
+    @Override
+    public Type<DriveInput> type() {
+        return TYPE;
+    }
+
+    public boolean validAfter(UUID current, int last) {
+        return token.equals(current) && sequence > last && (isMotion() || keys == CONFIRM || keys == EXIT || keys == PACK);
+    }
+
+    public boolean isMotion() {
+        return (keys & ~MOTION) == 0;
+    }
+
+    public ShortChassis.Input motion() {
+        if (!isMotion()) throw new IllegalStateException("Expected a driving sample");
+        int drive = pressed(FORWARD) - pressed(REVERSE);
+        double speed = drive > 0 && pressed(FAST) == 0 ? ShortChassis.CRUISE / ShortChassis.MAX_SPEED : drive;
+        return new ShortChassis.Input(speed, pressed(RIGHT) - pressed(LEFT), pressed(BRAKE) == 1);
+    }
+
+    private int pressed(int key) {
+        return (keys & key) == 0 ? 0 : 1;
+    }
+}
