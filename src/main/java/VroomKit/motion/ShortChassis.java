@@ -72,6 +72,29 @@ public final class ShortChassis {
         return clear(Footprint.at(state.yaw), state.x, state.z, state.y, state.y + HEIGHT, blocks);
     }
 
+    /** Recovery requires support directly under all four wheel centres, not just a corner of the body. */
+    public static boolean stable(State s, List<AABB> blocks) {
+        if (!s.grounded || !fits(s, blocks)) return false;
+        var body = Footprint.at(s.yaw);
+        double halfTrack = 1.945 / 16;
+        for (int i = 0; i < 4; i++) {
+            double along = (i & 1) == 0 ? -WHEELBASE / 2 : WHEELBASE / 2;
+            double across = (i & 2) == 0 ? -halfTrack : halfTrack;
+            double x = s.x + along * body.cos() - across * body.sin();
+            double z = s.z + along * body.sin() + across * body.cos();
+            boolean supported = false;
+            for (var box : blocks) {
+                if (Math.abs(box.maxY - s.y) < EPS && x >= box.minX && x <= box.maxX
+                        && z >= box.minZ && z <= box.maxZ) {
+                    supported = true;
+                    break;
+                }
+            }
+            if (!supported) return false;
+        }
+        return true;
+    }
+
     private static boolean clear(Footprint body, double x, double z, double bottom, double top, List<AABB> blocks) {
         for (var box : blocks) {
             if (box.maxY > bottom + EPS && box.minY < top - EPS && body.overlaps(x, z, box)) return false;
