@@ -2,7 +2,9 @@
 
 VroomKit 是一个 Minecraft Java 版玩具车模组。第一个目标是在单人世界里放下小车、遥控试驾、收回小车，重新读档后还能开出同一辆。
 
-**当前版本 `0.0.0-dev` 只有模组入口。** 可以验证构建和模组元数据，尚无可驾驶车辆、物品或配方。
+**当前为内部测试版，暂未开放驾驶。** 在匹配版本的 NeoForge 实例里，只需将一个 VroomKit JAR 放进 `mods` 目录。启动游戏，在模组列表中核对名称和版本，再新建一个单人测试世界。
+
+进入世界后输入 `/vroomkit` 或 `/vroomkit help`，可以查看随包指南和更新记录。输入 `/vroomkit version` 可核对版本、运行环境和 JAR 文件名。这些操作无需开启作弊。首次准备好游戏、加载器和正常登录所需的资源后，指南可离线使用。
 
 ## 本地构建
 
@@ -18,7 +20,7 @@ docker build --output type=local,dest=dist .
 
 ```powershell
 Get-Content .\dist\SHA256SUMS
-Get-FileHash .\dist\VroomKit-0.0.0-dev.jar -Algorithm SHA256
+Get-ChildItem -File .\dist\VroomKit-*.jar | Get-FileHash -Algorithm SHA256
 ```
 
 在 Linux 中可以运行 `(cd dist && sha256sum -c SHA256SUMS)`。

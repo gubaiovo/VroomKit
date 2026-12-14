@@ -1,0 +1,10 @@
+{
+  "neoforge.screen.mods.info.description.vroomkit": "A toy car mod for single-player worlds. Internal alpha. Type /vroomkit in your world for the local guide and release notes.",
+  "vroomkit.guide.stage": "Toy car workshop  /  Internal alpha",
+  "vroomkit.guide.intro": "Explore the prototype in a separate single-player world. Drivable cars are still in development.",
+  "vroomkit.guide.help": "Type /vroomkit to return here. Use /vroomkit version to check your build. No operator permissions are needed for the guide.",
+  "vroomkit.guide.changes": "What’s new",
+  "vroomkit.guide.notes": "You can now read the guide and check your build in-game. All guide content ships with the mod.",
+  "vroomkit.guide.close": "Done",
+  "vroomkit.guide.install": "Install only one version of VroomKit in the mods folder. Use a copy of your world to test a new build."
+}

@@ -4,7 +4,7 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-description="VroomKit 开发模板。仅验证模组入口，未实现车辆。"
+description="VroomKit 玩具车模组 · 内部测试版。进入单人世界，输入 /vroomkit 查看本地指南与版本记录。"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
