@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import org.joml.Intersectionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -14,6 +15,24 @@ class ToyMesh {
     private record Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, Vector3fc normal, int color) {}
 
     final int mark() { return faces.size(); }
+
+    record Hit(int face, float distance) {}
+
+    /** Use the same two triangles as the renderer, including the bevels and sloped surfaces. */
+    final Hit cast(Vector3fc origin, Vector3fc direction) {
+        int index = -1;
+        float nearest = Float.POSITIVE_INFINITY;
+        for (int i = 0; i < faces.size(); i++) {
+            var f = faces.get(i);
+            float t = Intersectionf.intersectRayTriangle(origin, direction, f.a, f.b, f.c, 1e-10f);
+            if (t < 0) t = Intersectionf.intersectRayTriangle(origin, direction, f.a, f.c, f.d, 1e-10f);
+            if (t >= 0 && t < nearest) {
+                index = i;
+                nearest = t;
+            }
+        }
+        return new Hit(index, nearest);
+    }
 
     final void move(int first, float angle, float x, float y, float z, int tint) {
         for (int i = first; i < faces.size(); i++) {

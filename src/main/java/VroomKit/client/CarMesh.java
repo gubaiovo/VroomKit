@@ -13,7 +13,19 @@ final class CarMesh extends ToyMesh {
     private static final int GLASS = 0xFF356179;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
 
-    private enum Detail { STANDARD, WORKSHOP, HOVER }
+    private enum Detail { STANDARD, WORKSHOP, HOVER, REMOVE }
+
+    // Only the workshop needs the mapping from rendered faces back to editable pieces.
+    private int firstPiece;
+    private int[] ends;
+
+    int pieceAt(int face) {
+        if (ends == null || face < firstPiece) return -1;
+        for (int i = 0; i < ends.length; i++) {
+            if (ends[i] > face) return i;
+        }
+        return -1;
+    }
 
     static CarMesh body(Shell shell, String paint) {
         return body(shell, paint, Shell.LAYERS - 1, false);
@@ -51,6 +63,10 @@ final class CarMesh extends ToyMesh {
             mesh.box(-.25f, -.044f, z - .019f, -.24f, -.021f, z + .019f, 0xFFFF4343);
             mesh.box(.246f, -.044f, z - .019f, .25f, -.021f, z + .019f, GLOW);
         }
+        if (workshop) {
+            mesh.firstPiece = mesh.mark();
+            mesh.ends = new int[shell.pieces().size()];
+        }
         var conflicts = shell.conflicts();
         for (int i = 0; i < shell.pieces().size(); i++) {
             var piece = shell.pieces().get(i);
@@ -58,7 +74,14 @@ final class CarMesh extends ToyMesh {
             int tint = paint.equals("mint") && piece.y() >= 3 ? 0xFFFFEEC3 : color;
             mesh.add(piece, tint, conflicts.containsKey(i) ? 0xFFFF374C : 0,
                     workshop ? Detail.WORKSHOP : Detail.STANDARD);
+            if (workshop) mesh.ends[i] = mesh.mark();
         }
+        return mesh;
+    }
+
+    static CarMesh removal(Piece piece) {
+        var mesh = new CarMesh();
+        mesh.add(piece, 0, 0xEDFF5A71, Detail.REMOVE);
         return mesh;
     }
 
@@ -69,7 +92,7 @@ final class CarMesh extends ToyMesh {
     }
 
     private void add(Piece p, int paint, int tint, Detail detail) {
-        boolean preview = detail == Detail.HOVER;
+        boolean preview = detail == Detail.HOVER || detail == Detail.REMOVE;
         float rim = detail == Detail.WORKSHOP ? .0022f : 0;
         float x = (7 - p.z() - p.length() * .5f) * STUD;
         float z = (p.x() - 4 + p.width() * .5f) * STUD;
@@ -117,7 +140,7 @@ final class CarMesh extends ToyMesh {
         }
         float angle = (float) (-Math.PI / 2 * p.turn());
         move(first, angle, x, y, z, tint);
-        if (preview && p.part() == Part.SLOPE) {
+        if (detail == Detail.HOVER && p.part() == Part.SLOPE) {
             // Use the same downhill direction as the arrow in the stud plan.
             int arrow = mark();
             for (int side : new int[]{-1, 1}) {

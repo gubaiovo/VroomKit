@@ -72,6 +72,17 @@ final class WorkshopDiagram {
         if (target != null) footprint(g, target);
     }
 
+    static void removal(GuiGraphicsExtractor g, Piece piece) {
+        int right = RIGHT - piece.z() * CELL, top = GY + piece.x() * CELL;
+        int w = piece.length() * CELL - 1, h = piece.width() * CELL - 1, left = right - w - 1;
+        g.fill(left, top, left + w, top + h, 0xBDCD374B);
+        g.outline(left, top, w, h, BAD);
+        g.outline(left + 1, top + 1, w - 2, h - 2, PAPER);
+        int cx = left + w / 2, cy = top + h / 2;
+        g.fill(cx - 5, cy - 4, cx + 6, cy + 4, INK);
+        g.fill(cx - 3, cy - 1, cx + 4, cy + 1, PAPER);
+    }
+
     private static void footprint(GuiGraphicsExtractor g, WorkshopPlan.Placement target) {
         var p = target.piece();
         int right = RIGHT - p.z() * CELL, top = GY + p.x() * CELL;
