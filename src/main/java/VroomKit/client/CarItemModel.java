@@ -52,6 +52,12 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
             this(mesh(look), look.tires() == Tires.TREAD ? TREAD : ROAD, spin, gui, look.angle());
         }
     }
+
+    static Frame workshop(Shell shell, String paint, Tires tires, int layer) {
+        int through = layer == WorkshopPlan.AUTO ? Shell.LAYERS - 1 : layer;
+        return new Frame(CarMesh.body(shell, paint, through), tires == Tires.TREAD ? TREAD : ROAD, 0, false, 0);
+    }
+
     private record Travel(Vec3 position, float angle) {}
 
     private CarItemModel(Matrix4fc transform) {
@@ -152,6 +158,11 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
             pose.rotateDegrees(Axis.YP, -frame.angle());
             pose.scale(1.54f, 1.54f, 1.54f);
         }
+        draw(frame, pose, nodes, light, overlay, outline);
+        pose.popPose();
+    }
+
+    static void draw(Frame frame, PoseStack pose, SubmitNodeCollector nodes, int light, int overlay, int outline) {
         var solid = RenderTypes.entitySolid(WHITE);
         int lit = outline == 0 ? light : 0xF000F0;
         nodes.submitCustomGeometry(pose, solid, (p, v) -> frame.body().draw(p, v, lit, overlay, false));
@@ -166,6 +177,5 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
                 pose.popPose();
             }
         }
-        pose.popPose();
     }
 }

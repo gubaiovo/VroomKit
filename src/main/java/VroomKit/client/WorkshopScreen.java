@@ -1,6 +1,5 @@
 package VroomKit.client;
 
-import VroomKit.workshop.Appearance;
 import VroomKit.workshop.Draft;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Part;
@@ -16,7 +15,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** The stud plan and turntable share the same draft. Closing never auto-applies it. */
@@ -44,8 +42,9 @@ final class WorkshopScreen extends Screen {
     private boolean dragging, pending;
     private Part part = Part.SLOPE;
     private Component note;
-    private ItemStack preview;
-    private Appearance last;
+    private CarItemModel.Frame preview;
+    private WorkshopPlan.Placement lastTarget;
+    private CarMesh ghost;
     private Map<String, Integer> bill;
 
     WorkshopScreen(Workbench.View view) {
@@ -95,6 +94,7 @@ final class WorkshopScreen extends Screen {
 
     private void refresh() {
         plan = new WorkshopPlan(draft.current());
+        preview = CarItemModel.workshop(draft.current(), view.paint(), draft.tires(), layer);
         bill = Materials.delta(view.body(), draft.current(), view.tires(), draft.tires());
         note = null;
     }
@@ -107,6 +107,7 @@ final class WorkshopScreen extends Screen {
     private void step(int direction) {
         int snapped = grid() ? cursor().piece().y() : -1;
         layer = WorkshopPlan.step(layer, snapped, direction);
+        refresh();
         note = null;
     }
 
@@ -273,12 +274,12 @@ final class WorkshopScreen extends Screen {
             int x = (int) (56 * camera.zoom() * Math.sqrt(1 - Math.pow(i / 8.0, 2)));
             g.fill(109 - x, 134 - i, 109 + x, 135 + i, 0x2412202F);
         }
-        var appearance = new Appearance(draft.current(), view.paint(), draft.tires(), Math.round(camera.yaw()));
-        if (!appearance.equals(last)) {
-            last = appearance;
-            preview = appearance.model().create();
+        var target = grid() && !dragging && !pending ? cursor() : null;
+        if (target != lastTarget) {
+            lastTarget = target;
+            ghost = target == null ? null : CarMesh.preview(target.piece(), target.allowed());
         }
-        TurntableRenderer.extract(g, preview, camera);
+        TurntableRenderer.extract(g, preview, ghost, camera, 12, 34, 207, 165);
         label(g, t("preview"), 18, 40, PAPER);
         right(g, Component.literal(Math.round(camera.zoom() * 100) + "%"), 201, 40, MINT);
         label(g, t("drag"), 18, 155, MUTED);

@@ -15,12 +15,12 @@ class ToyMesh {
 
     final int mark() { return faces.size(); }
 
-    final void move(int first, float angle, float x, float y, float z, boolean invalid) {
+    final void move(int first, float angle, float x, float y, float z, int tint) {
         for (int i = first; i < faces.size(); i++) {
             var f = faces.get(i);
             faces.set(i, new Face(transform(f.a, angle, x, y, z), transform(f.b, angle, x, y, z),
                     transform(f.c, angle, x, y, z), transform(f.d, angle, x, y, z),
-                    new Vector3f(f.normal).rotateY(angle), invalid ? 0xFFFF374C : f.color));
+                    new Vector3f(f.normal).rotateY(angle), tint == 0 ? f.color : tint));
         }
     }
 

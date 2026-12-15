@@ -51,7 +51,7 @@ final class CourseMesh extends ToyMesh {
                     default -> throw new IllegalStateException();
                 }
             }
-            move(start, (float) -Math.atan2(dz, dx), tile.x() + .5f, 0, tile.z() + .5f, false);
+            move(start, (float) -Math.atan2(dz, dx), tile.x() + .5f, 0, tile.z() + .5f, 0);
         }
     }
 

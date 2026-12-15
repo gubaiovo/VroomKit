@@ -11,7 +11,12 @@ final class CarMesh extends ToyMesh {
     private static final int INK = 0xFF203043, TYRE = 0xFF172030, HUB = 0xFFE8ECE6;
     private static final int GLASS = 0xFF356179;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
+
     static CarMesh body(Shell shell, String paint) {
+        return body(shell, paint, Shell.LAYERS - 1);
+    }
+
+    static CarMesh body(Shell shell, String paint, int through) {
         var mesh = new CarMesh();
         int color = switch (paint) {
             case "mint" -> 0xFF64DFC1;
@@ -46,18 +51,27 @@ final class CarMesh extends ToyMesh {
         var conflicts = shell.conflicts();
         for (int i = 0; i < shell.pieces().size(); i++) {
             var piece = shell.pieces().get(i);
+            if (piece.y() > through) continue;
             int tint = paint.equals("mint") && piece.y() >= 3 ? 0xFFFFEEC3 : color;
-            mesh.add(piece, tint, conflicts.containsKey(i));
+            mesh.add(piece, tint, conflicts.containsKey(i) ? 0xFFFF374C : 0, false);
         }
         return mesh;
     }
 
-    private void add(Piece p, int paint, boolean invalid) {
+    static CarMesh preview(Piece piece, boolean allowed) {
+        var mesh = new CarMesh();
+        mesh.add(piece, 0, allowed ? 0xCC4FFFD6 : 0xDFFF4561, true);
+        return mesh;
+    }
+
+    private void add(Piece p, int paint, int tint, boolean preview) {
         float x = (7 - p.z() - p.length() * .5f) * STUD;
         float z = (p.x() - 4 + p.width() * .5f) * STUD;
-        float y = DECK + p.y() * PLATE;
-        float l = p.part().length * STUD * .5f - .0007f;
-        float w = p.part().width * STUD * .5f - .0007f;
+        // Give the preview its own surface, even when it overlaps an installed part.
+        float y = DECK + p.y() * PLATE + (preview ? .001f : 0);
+        float inset = preview ? -.0003f : .0007f;
+        float l = p.part().length * STUD * .5f - inset;
+        float w = p.part().width * STUD * .5f - inset;
         float h = p.part().height * PLATE;
         int first = mark();
         switch (p.part()) {
@@ -96,7 +110,7 @@ final class CarMesh extends ToyMesh {
             }
         }
         float angle = (float) (-Math.PI / 2 * p.turn());
-        move(first, angle, x, y, z, invalid);
+        move(first, angle, x, y, z, tint);
     }
 
     private void wedge(float x0, float x1, float w, float a, float b, int c) {
