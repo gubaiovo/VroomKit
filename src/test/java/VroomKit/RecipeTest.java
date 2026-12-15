@@ -17,6 +17,7 @@ class RecipeTest {
     private record Recipe(String name, int count, String... materials) {}
 
     private static final List<Recipe> RECIPES = List.of(
+            new Recipe("guide", 1, "minecraft:paper", "#minecraft:planks", "minecraft:redstone"),
             new Recipe("starter_box", 1, "#minecraft:planks", "minecraft:iron_ingot", "minecraft:redstone"),
             new Recipe("tire_tread", 1, "minecraft:cobblestone", "minecraft:string", "minecraft:iron_nugget"),
             new Recipe("tire_road", 1, "#minecraft:planks", "minecraft:string", "minecraft:iron_nugget"),

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    "#minecraft:planks",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "count": 1,
+    "id": "vroomkit:guide"
+  }
+}

@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.CourseBook;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.workshop.Materials;
@@ -28,7 +29,12 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("5")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("6")
+                .playToClient(CourseBook.Survey.TYPE, CourseBook.Survey.CODEC)
+                .playToClient(CourseBook.Site.TYPE, CourseBook.Site.CODEC)
+                .playToServer(CourseBook.Choice.TYPE, CourseBook.Choice.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) GuideBook.choose(player, packet);
+                })
                 .playToClient(Workbench.View.TYPE, Workbench.View.CODEC)
                 .playToClient(Workbench.Receipt.TYPE, Workbench.Receipt.CODEC)
                 .playToServer(Workbench.Apply.TYPE, Workbench.Apply.CODEC, (packet, context) -> {
@@ -43,12 +49,17 @@ public final class DriveServer {
         var events = NeoForge.EVENT_BUS;
         events.addListener((ServerTickEvent.Post event) -> {
             var server = event.getServer();
+            if (server.isPaused() || !server.tickRateManager().runsNormally()) return;
+            GuideBook.tick(server);
             var session = SESSIONS.get(server);
-            if (session != null && !server.isPaused() && server.tickRateManager().runsNormally()) session.tick();
+            if (session != null) session.tick();
         });
         events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> close(event.getEntity(), false));
         events.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> close(event.getEntity(), true));
-        events.addListener((ServerStoppedEvent event) -> SESSIONS.remove(event.getServer()));
+        events.addListener((ServerStoppedEvent event) -> {
+            SESSIONS.remove(event.getServer());
+            GuideBook.stop(event.getServer());
+        });
     }
 
     static boolean allowed(ServerPlayer player) {
@@ -59,7 +70,7 @@ public final class DriveServer {
     }
 
     static boolean busy(ServerPlayer player) {
-        return current(player) != null;
+        return current(player) != null || GuideBook.active(player);
     }
 
     static void workshop(ServerPlayer player, Garage garage, Vehicle.Id id) {
@@ -67,7 +78,7 @@ public final class DriveServer {
             player.sendSystemMessage(SceneActions.text("shelved", id.shortCode()));
             return;
         }
-        if (!allowed(player) || current(player) != null) {
+        if (!allowed(player) || busy(player)) {
             player.sendOverlayMessage(message("deployed"));
             return;
         }
@@ -76,7 +87,7 @@ public final class DriveServer {
 
     private static void save(ServerPlayer player, Workbench.Apply request) {
         var result = Workbench.Result.STALE;
-        if (allowed(player) && current(player) == null && player.containerMenu == player.inventoryMenu) {
+        if (allowed(player) && !busy(player) && player.containerMenu == player.inventoryMenu) {
             try {
                 var garage = GarageData.open(player.level().getServer());
                 result = garage.assemble(player.getUUID(), request, bill -> player.isCreative()
@@ -92,6 +103,10 @@ public final class DriveServer {
     static void use(ServerPlayer player, BlockPos pos, boolean onTop) {
         if (!allowed(player)) {
             player.sendOverlayMessage(message("local"));
+            return;
+        }
+        if (GuideBook.active(player)) {
+            player.sendOverlayMessage(message("deployed"));
             return;
         }
         var key = CarKit.read(player.getMainHandItem());
@@ -170,6 +185,7 @@ public final class DriveServer {
     }
 
     private static void close(ServerPlayer player, boolean notify) {
+        GuideBook.close(player, notify);
         var session = current(player);
         if (session != null) session.end(notify);
     }

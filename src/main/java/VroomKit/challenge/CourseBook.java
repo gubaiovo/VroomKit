@@ -1,0 +1,103 @@
+package VroomKit.challenge;
+
+import VroomKit.VroomKitMod;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.EnumStreamCodec;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+/** A client may turn or confirm one server-issued site. It never supplies a position or a design. */
+public final class CourseBook {
+    private CourseBook() {}
+
+    public enum Problem { CLEAR, GROUND, OCCUPIED, ENTITY, PROTECTED, HEIGHT, UNLOADED, REACH }
+
+    public record Check(Problem problem, BlockPos pos) {
+        public static final Check CLEAR = new Check(Problem.CLEAR, BlockPos.ZERO);
+
+        private Check(RegistryFriendlyByteBuf in) {
+            this(in.readEnum(Problem.class), in.readBlockPos());
+        }
+
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeEnum(problem);
+            out.writeBlockPos(pos);
+        }
+
+        public boolean clear() { return problem == Problem.CLEAR; }
+    }
+
+    /** A rectangular footprint has just two different clearance checks, even after four rotations. */
+    public record Survey(UUID token, BlockPos origin, Check even, Check odd, int turns) implements CustomPacketPayload {
+        public static final Type<Survey> TYPE = id("survey");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Survey> CODEC =
+                StreamCodec.ofMember(Survey::write, Survey::new);
+
+        public Check check(int rotation) { return (rotation & 1) == 0 ? even : odd; }
+
+        private Survey(RegistryFriendlyByteBuf in) {
+            this(in.readUUID(), in.readBoolean() ? in.readBlockPos() : null, new Check(in), new Check(in),
+                    in.readUnsignedByte());
+        }
+
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeUUID(token);
+            out.writeBoolean(origin != null);
+            if (origin != null) out.writeBlockPos(origin);
+            even.write(out);
+            odd.write(out);
+            out.writeByte(turns);
+        }
+
+        @Override public Type<Survey> type() { return TYPE; }
+    }
+
+    public enum Action { CHECK, PLACE, CLOSE }
+
+    public record Choice(UUID token, int turns, Action action) implements CustomPacketPayload {
+        public static final Type<Choice> TYPE = id("choice");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Choice> CODEC =
+                StreamCodec.ofMember(Choice::write, Choice::new);
+
+        private static final EnumStreamCodec<Action> ACTION =
+                ByteBufCodecs.sparseEnumCodec(Action.class, Action::ordinal, Action.CLOSE);
+
+        private Choice(RegistryFriendlyByteBuf in) {
+            this(in.readUUID(), in.readUnsignedByte(), ACTION.decode(in));
+        }
+
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeUUID(token);
+            out.writeByte(turns);
+            ACTION.encode(out, action);
+        }
+
+        @Override public Type<Choice> type() { return TYPE; }
+    }
+
+    public record Site(BlockPos origin, int turns) implements CustomPacketPayload {
+        public static final Type<Site> TYPE = id("site");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Site> CODEC =
+                StreamCodec.ofMember(Site::write, Site::new);
+
+        private Site(RegistryFriendlyByteBuf in) {
+            this(in.readBoolean() ? in.readBlockPos() : null, in.readUnsignedByte());
+        }
+
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeBoolean(origin != null);
+            if (origin != null) out.writeBlockPos(origin);
+            out.writeByte(turns);
+        }
+
+        @Override public Type<Site> type() { return TYPE; }
+    }
+
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String name) {
+        return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "course/" + name));
+    }
+}

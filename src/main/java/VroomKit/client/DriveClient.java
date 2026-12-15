@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.VroomKitMod;
+import VroomKit.challenge.CourseBook;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Condition;
@@ -60,6 +61,11 @@ public final class DriveClient {
                 Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "shells"),
                 (ResourceManagerReloadListener) manager -> CarItemModel.clear()));
         bus.addListener((RegisterClientPayloadHandlersEvent event) -> {
+            event.register(CourseBook.Survey.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
+            });
+            event.register(CourseBook.Site.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
             event.register(Workbench.View.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
@@ -76,6 +82,8 @@ public final class DriveClient {
                     }
                 }));
         var events = NeoForge.EVENT_BUS;
+        events.addListener(CourseRenderer::extract);
+        events.addListener(CourseRenderer::submit);
         events.addListener((ClientTickEvent.Pre event) -> tick(Minecraft.getInstance()));
         events.addListener((ScreenEvent.Opening event) -> suspend());
         events.addListener((ClientPauseChangeEvent.Post event) -> {
@@ -86,6 +94,7 @@ public final class DriveClient {
         events.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel().isClientSide()) {
                 reset();
+                CourseRenderer.clear();
                 CarItemModel.clear();
             }
         });

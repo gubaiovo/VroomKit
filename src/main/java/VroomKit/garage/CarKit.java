@@ -27,6 +27,7 @@ final class CarKit extends Item {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(VroomKitMod.MOD_ID);
     private static final DeferredItem<CarKit> KIT = ITEMS.registerItem("car_kit", CarKit::new, p -> p.stacksTo(1));
 
+    static final DeferredItem<GuideBook> GUIDE = ITEMS.registerItem("guide", GuideBook::new, p -> p.stacksTo(1));
     private static final DeferredItem<CarKit> STARTER = ITEMS.registerItem("starter_box", CarKit::new, p -> p.stacksTo(1));
 
     private CarKit(Properties properties) {

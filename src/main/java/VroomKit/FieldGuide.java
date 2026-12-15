@@ -59,6 +59,7 @@ record FieldGuide(String name, String version) {
                 message("vroomkit.guide.sample"))), done());
         var recipes = new NoticeDialog(page(translatable("vroomkit.guide.recipes"), List.of(
                 message("vroomkit.guide.craft"),
+                message("vroomkit.guide.recipe.guide"),
                 message("vroomkit.guide.recipe.starter_box"),
                 message("vroomkit.guide.recipe.tire_tread"),
                 message("vroomkit.guide.recipe.tire_road"),
