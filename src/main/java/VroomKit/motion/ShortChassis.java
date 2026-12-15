@@ -24,6 +24,7 @@ public final class ShortChassis {
     private static final double BRAKING = 10;
     private static final double COAST = 1.8;
     private static final double GRAVITY = 16;
+    private static final double LAUNCH_SPEED = 3.6;
     private static final int SUBSTEPS = 8;
     private static final double DT = 1.0 / (TICKS_PER_SECOND * SUBSTEPS);
     static final double EPS = 1e-9;
@@ -42,7 +43,8 @@ public final class ShortChassis {
     public record State(double x, double y, double z, double yaw, double speed, double verticalSpeed, boolean grounded) {
         public State {
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Double.isFinite(yaw)
-                    || !(Math.abs(speed) <= MAX_SPEED) || !Double.isFinite(verticalSpeed) || verticalSpeed > 0) {
+                    || !(Math.abs(speed) <= MAX_SPEED) || !Double.isFinite(verticalSpeed)
+                    || verticalSpeed > MAX_SPEED / 2 || grounded && verticalSpeed != 0) {
                 throw new IllegalArgumentException("Invalid chassis state");
             }
         }
@@ -60,7 +62,26 @@ public final class ShortChassis {
         }
     }
 
-    public enum Contact { STEP, WALL, SLIDE, TURN_LIMIT, LOW_CEILING, AIR, LAND }
+    public enum Contact { STEP, WALL, SLIDE, TURN_LIMIT, LOW_CEILING, TAKEOFF, AIR, LAND }
+
+    /** Only a real lid can supply this marker. Other slabs and stairs never impart lift. */
+    public record Lip(int x, int y, int z, int dx, int dz) {
+        public Lip {
+            if (Math.abs((long) dx) + Math.abs((long) dz) != 1) throw new IllegalArgumentException("Not horizontal");
+        }
+
+        private double progress(double px, double pz) {
+            return (px - x - .5) * dx + (pz - z - .5) * dz;
+        }
+
+        private boolean crossed(double beforeX, double beforeZ, double px, double py, double pz, double yaw) {
+            double release = .5 + LENGTH / 2 - .02;
+            double offset = (px - x - .5) * dz - (pz - z - .5) * dx;
+            return Math.abs(py - y - .5) < EPS && Math.abs(offset) <= .5 - WIDTH / 2
+                    && Math.cos(yaw) * dx + Math.sin(yaw) * dz >= .95
+                    && progress(beforeX, beforeZ) < release && progress(px, pz) >= release;
+        }
+    }
 
     public record Frame(State state, Set<Contact> contacts, double distance, double lateralSlip, double rise) {}
 
@@ -108,9 +129,13 @@ public final class ShortChassis {
     }
 
     public static Frame advance(State start, Input input, List<AABB> blocks, Tires.Grip grip) {
+        return advance(start, input, blocks, grip, null);
+    }
+
+    public static Frame advance(State start, Input input, List<AABB> blocks, Tires.Grip grip, Lip lip) {
         if (!fits(start, blocks)) throw new IllegalArgumentException("Blocked starting position");
         var step = new Step(start, blocks);
-        for (int i = 0; i < SUBSTEPS; i++) step.move(input, grip);
+        for (int i = 0; i < SUBSTEPS; i++) step.move(input, grip, lip);
         return step.finish();
     }
 
@@ -143,7 +168,7 @@ public final class ShortChassis {
             grounded = start.grounded && floor() >= y - EPS;
         }
 
-        void move(Input input, Tires.Grip grip) {
+        void move(Input input, Tires.Grip grip, Lip lip) {
             double direction = yaw;
             if (grounded) {
                 speed = drive(speed, input, grip);
@@ -175,6 +200,14 @@ public final class ShortChassis {
                     contacts.add(Contact.SLIDE);
                 }
                 if (Math.abs(dx) + Math.abs(dz) < EPS) speed = 0;
+                if (lip != null && grounded && !input.brake && speed >= LAUNCH_SPEED
+                        && lip.crossed(beforeX, beforeZ, x, y, z, yaw)) {
+                    // The lip redirects the existing velocity through 30 degrees. No speed boost.
+                    vy = speed * .5;
+                    speed *= Math.sqrt(.75);
+                    grounded = false;
+                    contacts.add(Contact.TAKEOFF);
+                }
             }
             settle();
         }
@@ -235,6 +268,20 @@ public final class ShortChassis {
         private void settle() {
             double floor = floor();
             vy = Math.max(-12, vy - GRAVITY * DT);
+            if (vy > 0) {
+                double next = y + vy * DT;
+                for (var box : blocks) {
+                    if (box.minY >= y + HEIGHT - EPS && box.minY < next + HEIGHT && body.overlaps(x, z, box)) {
+                        next = Math.max(y, box.minY - HEIGHT);
+                        vy = 0;
+                        contacts.add(Contact.LOW_CEILING);
+                    }
+                }
+                y = next;
+                contacts.add(Contact.AIR);
+                grounded = false;
+                return;
+            }
             // Follow a carpet edge without a false jump. Larger drops have a real airborne phase.
             if (floor >= y + vy * DT - EPS || (grounded && y - floor <= 1.0 / 16 + EPS)) {
                 if (!grounded) contacts.add(Contact.LAND);

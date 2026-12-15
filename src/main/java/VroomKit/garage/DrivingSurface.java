@@ -42,6 +42,16 @@ record DrivingSurface(ServerLevel level) {
         return tires.grip(loose >= 2);
     }
 
+    Lip lip(State state) {
+        if (!state.grounded() || state.speed() <= CRUISE) return null;
+        var pos = BlockPos.containing(state.x() - LENGTH / 2 * Math.cos(state.yaw()), state.y() - 1e-6,
+                state.z() - LENGTH / 2 * Math.sin(state.yaw()));
+        var block = level.getBlockState(pos);
+        if (!(block.getBlock() instanceof SceneBlock part) || part.kind != ScenePiece.Kind.LID) return null;
+        var dir = block.getValue(SceneBlock.FACING);
+        return new Lip(pos.getX(), pos.getY(), pos.getZ(), dir.getStepX(), dir.getStepZ());
+    }
+
     State placement(ServerPlayer player, BlockPos pos, Direction direction, Entity preview) {
         double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
         if (!player.isWithinBlockInteractionRange(pos, 0) || !ready(x, z)) return fail(player, pos, "unavailable");

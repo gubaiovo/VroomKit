@@ -16,12 +16,12 @@ import org.joml.Quaternionf;
 /** One transient model, from the placement outline through to packing. Never a second copy of the car. */
 final class CarDisplay extends Display.ItemDisplay {
     final Vehicle.Spec appearance;
-    private float angle;
+    private float angle, tilt;
 
     CarDisplay(ServerLevel level, Vehicle car, ShortChassis.State state) {
         super(EntityTypes.ITEM_DISPLAY, level);
         appearance = car.spec();
-        setRoll(0);
+        orient(0, 0);
         snapTo(center(state, 0), rotation(state), 0);
         setGlowingTag(true);
     }
@@ -29,12 +29,16 @@ final class CarDisplay extends Display.ItemDisplay {
     void moveTo(ShortChassis.State state, float roll) {
         setPos(center(state, roll));
         setYRot(rotation(state));
-        if (roll != angle) setRoll(roll);
+        float pitch = 0;
+        if (!state.grounded() && state.speed() > 0 && (state.verticalSpeed() > 0 || tilt != 0)) {
+            pitch = Math.clamp((float) Math.toDegrees(Math.atan2(state.verticalSpeed(), state.speed())), -20f, 24f);
+        }
+        if (roll != angle || pitch != tilt) orient(roll, pitch);
     }
 
-    private void setRoll(float roll) {
+    private void orient(float roll, float pitch) {
         // Entity pitch is clamped to 90 degrees. Rotate the local model, keeping its heading unchanged.
-        var rotation = new Quaternionf().rotationX((float) Math.toRadians(roll));
+        var rotation = new Quaternionf().rotationX((float) Math.toRadians(roll)).rotateZ((float) Math.toRadians(pitch));
         var settings = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level().registryAccess());
         settings.putInt("teleport_duration", 1);
         settings.putInt("interpolation_duration", 1);
@@ -42,6 +46,7 @@ final class CarDisplay extends Display.ItemDisplay {
         settings.store("item", ItemStack.CODEC, GarageDialogs.model(appearance).create());
         readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level().registryAccess(), settings.buildResult()));
         angle = roll;
+        tilt = pitch;
     }
 
     private static Vec3 center(ShortChassis.State state, float roll) {

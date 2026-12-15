@@ -64,7 +64,7 @@ final class CarRecovery {
             return RecoveryTrail.stopped(current);
         }
         var grip = surface.grip(current, display.appearance.tires());
-        return ShortChassis.advance(current, input, boxes, grip).state();
+        return ShortChassis.advance(current, input, boxes, grip, surface.lip(current)).state();
     }
 
     float rollAngle() {
