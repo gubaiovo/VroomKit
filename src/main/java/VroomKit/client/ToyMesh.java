@@ -33,16 +33,31 @@ class ToyMesh {
     }
 
     final void prism(float x0, float y0, float z0, float x1, float y1, float z1, float top, int color) {
+        prism(x0, y0, z0, x1, y1, z1, top, color, 0);
+    }
+
+    final void prism(float x0, float y0, float z0, float x1, float y1, float z1, float top, int color, float rim) {
         var a = new Vector3f(x0, y0, z0);
         var b = new Vector3f(x1, y0, z0);
         var c = new Vector3f(x1, y0, z1);
         var d = new Vector3f(x0, y0, z1);
-        var e = new Vector3f(x0, y1, z0);
-        var f = new Vector3f(x1, top, z0);
-        var g = new Vector3f(x1, top, z1);
-        var h = new Vector3f(x0, y1, z1);
+        var e = new Vector3f(x0, y1 - rim, z0);
+        var f = new Vector3f(x1, top - rim, z0);
+        var g = new Vector3f(x1, top - rim, z1);
+        var h = new Vector3f(x0, y1 - rim, z1);
         face(a, b, c, d, color);
-        face(e, h, g, f, color);
+        if (rim > 0) {
+            // A narrow bevel makes adjacent plates legible in the large workshop preview.
+            var i = new Vector3f(x0 + rim, y1, z0 + rim);
+            var j = new Vector3f(x1 - rim, top, z0 + rim);
+            var k = new Vector3f(x1 - rim, top, z1 - rim);
+            var l = new Vector3f(x0 + rim, y1, z1 - rim);
+            face(i, l, k, j, color);
+            face(e, h, l, i, color);
+            face(h, g, k, l, color);
+            face(g, f, j, k, color);
+            face(f, e, i, j, color);
+        } else face(e, h, g, f, color);
         face(a, e, f, b, color);
         face(d, c, g, h, color);
         face(a, d, h, e, color);

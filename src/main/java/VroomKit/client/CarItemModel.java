@@ -55,7 +55,7 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
 
     static Frame workshop(Shell shell, String paint, Tires tires, int layer) {
         int through = layer == WorkshopPlan.AUTO ? Shell.LAYERS - 1 : layer;
-        return new Frame(CarMesh.body(shell, paint, through), tires == Tires.TREAD ? TREAD : ROAD, 0, false, 0);
+        return new Frame(CarMesh.body(shell, paint, through, true), tires == Tires.TREAD ? TREAD : ROAD, 0, false, 0);
     }
 
     private record Travel(Vec3 position, float angle) {}

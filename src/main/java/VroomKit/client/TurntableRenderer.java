@@ -42,6 +42,9 @@ final class TurntableRenderer extends PictureInPictureRenderer<TurntableRenderer
         float scale = (float) Math.min(350, (y1 - y0 - 4) / height) * camera.zoom();
         Scene scene = (pose, nodes) -> {
             pose.rotateDegrees(Axis.XP, camera.pitch());
+            // Keep the key light above the roof as the camera approaches the overhead view.
+            float lightAngle = Math.min(camera.pitch(), 22);
+            pose.last().normal().rotateX((float) Math.toRadians(lightAngle - camera.pitch()));
             pose.rotateDegrees(Axis.YP, -camera.yaw());
             CarItemModel.draw(car, pose, nodes, LIGHT, OVERLAY, 0);
             if (ghost != null) {

@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.motion.Tires;
+import VroomKit.workshop.Part;
 import VroomKit.workshop.Piece;
 import VroomKit.workshop.Shell;
 import org.joml.Vector3f;
@@ -12,11 +13,13 @@ final class CarMesh extends ToyMesh {
     private static final int GLASS = 0xFF356179;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
 
+    private enum Detail { STANDARD, WORKSHOP, HOVER }
+
     static CarMesh body(Shell shell, String paint) {
-        return body(shell, paint, Shell.LAYERS - 1);
+        return body(shell, paint, Shell.LAYERS - 1, false);
     }
 
-    static CarMesh body(Shell shell, String paint, int through) {
+    static CarMesh body(Shell shell, String paint, int through, boolean workshop) {
         var mesh = new CarMesh();
         int color = switch (paint) {
             case "mint" -> 0xFF64DFC1;
@@ -53,18 +56,21 @@ final class CarMesh extends ToyMesh {
             var piece = shell.pieces().get(i);
             if (piece.y() > through) continue;
             int tint = paint.equals("mint") && piece.y() >= 3 ? 0xFFFFEEC3 : color;
-            mesh.add(piece, tint, conflicts.containsKey(i) ? 0xFFFF374C : 0, false);
+            mesh.add(piece, tint, conflicts.containsKey(i) ? 0xFFFF374C : 0,
+                    workshop ? Detail.WORKSHOP : Detail.STANDARD);
         }
         return mesh;
     }
 
     static CarMesh preview(Piece piece, boolean allowed) {
         var mesh = new CarMesh();
-        mesh.add(piece, 0, allowed ? 0xCC4FFFD6 : 0xDFFF4561, true);
+        mesh.add(piece, 0, allowed ? 0xCC4FFFD6 : 0xDFFF4561, Detail.HOVER);
         return mesh;
     }
 
-    private void add(Piece p, int paint, int tint, boolean preview) {
+    private void add(Piece p, int paint, int tint, Detail detail) {
+        boolean preview = detail == Detail.HOVER;
+        float rim = detail == Detail.WORKSHOP ? .0022f : 0;
         float x = (7 - p.z() - p.length() * .5f) * STUD;
         float z = (p.x() - 4 + p.width() * .5f) * STUD;
         // Give the preview its own surface, even when it overlaps an installed part.
@@ -76,16 +82,16 @@ final class CarMesh extends ToyMesh {
         int first = mark();
         switch (p.part()) {
             case BRICK -> {
-                box(-l, 0, -w, l, h - .003f, w, paint);
+                prism(-l, 0, -w, l, h - .003f, w, h - .003f, paint, rim);
                 for (float dx : new float[]{-.017f, .017f}) {
                     for (float dz : new float[]{-.017f, .017f}) {
-                        box(dx - .009f, h - .003f, dz - .009f, dx + .009f, h, dz + .009f, paint);
+                        prism(dx - .009f, h - .003f, dz - .009f, dx + .009f, h, dz + .009f, h, paint, rim * .65f);
                     }
                 }
             }
-            case TILE -> box(-l, 0, -w, l, h, w, paint);
+            case TILE -> prism(-l, 0, -w, l, h, w, h, paint, rim);
             case SLOPE -> {
-                wedge(-l, l, w, h, .004f, paint);
+                prism(-l, 0, -w, l, h, w, .004f, paint, rim);
                 box(-l - .0003f, .006f, -w * .60f, -l, h * .74f, w * .60f, HUB);
             }
             case CURVE_SHELL -> {
@@ -111,6 +117,23 @@ final class CarMesh extends ToyMesh {
         }
         float angle = (float) (-Math.PI / 2 * p.turn());
         move(first, angle, x, y, z, tint);
+        if (preview && p.part() == Part.SLOPE) {
+            // Use the same downhill direction as the arrow in the stud plan.
+            int arrow = mark();
+            for (int side : new int[]{-1, 1}) {
+                var a = onSlope(-.012f, .014f * side, l, h);
+                var b = onSlope(-.002f, .014f * side, l, h);
+                var c = onSlope(.016f, 0, l, h);
+                var d = onSlope(.006f, 0, l, h);
+                if (side > 0) face(a, b, c, d, 0xF0FFFFFF);
+                else face(d, c, b, a, 0xF0FFFFFF);
+            }
+            move(arrow, angle, x, y, z, 0);
+        }
+    }
+
+    private static Vector3f onSlope(float x, float z, float l, float h) {
+        return new Vector3f(x, h + (.004f - h) * (x + l) / (2 * l) + .0006f, z);
     }
 
     private void wedge(float x0, float x1, float w, float a, float b, int c) {
