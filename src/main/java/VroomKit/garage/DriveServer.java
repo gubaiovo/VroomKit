@@ -3,6 +3,7 @@ package VroomKit.garage;
 import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.SeriesResult;
+import VroomKit.challenge.Studio;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
@@ -35,7 +36,12 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("11")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("12")
+                .playToClient(Studio.TYPE, Studio.CODEC)
+                .playToServer(Studio.Request.TYPE, Studio.Request.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) StudioPage.handle(player, packet);
+                })
+                .playToClient(BuildOffer.Aiming.TYPE, BuildOffer.Aiming.CODEC)
                 .playToClient(BuildOffer.TYPE, BuildOffer.CODEC)
                 .playToServer(BuildOffer.Reply.TYPE, BuildOffer.Reply.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) Placement.handle(player, packet);
@@ -65,6 +71,7 @@ public final class DriveServer {
             var server = event.getServer();
             if (server.isPaused() || !server.tickRateManager().runsNormally()) return;
             var session = SESSIONS.get(server);
+            Placement.tick(server);
             ToySites.tick(server, session);
             if (session != null) session.tick();
         });
@@ -82,6 +89,7 @@ public final class DriveServer {
             SESSIONS.remove(event.getServer());
             GuideBook.stop(event.getServer());
             SeriesPage.stop(event.getServer());
+            StudioPage.stop(event.getServer());
             Placement.stop(event.getServer());
             ToySites.stop(event.getServer());
         });
@@ -262,6 +270,7 @@ public final class DriveServer {
     private static void close(ServerPlayer player, boolean notify) {
         GuideBook.close(player);
         SeriesPage.stop(player.level().getServer());
+        StudioPage.stop(player.level().getServer());
         Placement.stop(player.level().getServer());
         var session = current(player);
         if (session != null) session.end(notify);

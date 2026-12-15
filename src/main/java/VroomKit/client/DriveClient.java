@@ -4,6 +4,7 @@ import VroomKit.VroomKitMod;
 import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.SeriesResult;
+import VroomKit.challenge.Studio;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
@@ -19,6 +20,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.api.distmarker.Dist;
@@ -39,6 +42,7 @@ import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import static VroomKit.client.DriveKeys.*;
@@ -52,7 +56,7 @@ public final class DriveClient {
     private static DriveStatus status;
     private static UUID released;
     private static int sequence, age;
-    private static boolean suspended;
+    private static boolean suspended, aiming;
     private static DriveCamera.View view = DriveCamera.View.EYES;
 
     public DriveClient(IEventBus bus) {
@@ -69,6 +73,11 @@ public final class DriveClient {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
             });
+            event.register(Studio.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null) game.gui.setScreen(new StudioScreen(packet));
+            });
+            event.register(BuildOffer.Aiming.TYPE, (packet, context) -> aiming = packet.active());
             event.register(BuildOffer.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new PlacementScreen(packet));
@@ -96,6 +105,12 @@ public final class DriveClient {
                     }
                 }));
         var events = NeoForge.EVENT_BUS;
+        events.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            if (event.getLevel().isClientSide() && aiming && event.getHand() == InteractionHand.MAIN_HAND) {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+            }
+        });
         events.addListener(ToyRenderer::extract);
         events.addListener(ToyRenderer::submit);
         events.addListener(CourseRenderer::extract);
@@ -244,6 +259,7 @@ public final class DriveClient {
         driver = null;
         status = null;
         released = null;
+        aiming = false;
         age = sequence = 0;
         view = DriveCamera.View.EYES;
     }

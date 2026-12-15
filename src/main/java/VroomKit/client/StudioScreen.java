@@ -1,0 +1,504 @@
+package VroomKit.client;
+
+import VroomKit.challenge.LocalWork;
+import VroomKit.challenge.LocalWork.*;
+import VroomKit.challenge.RouteDraft;
+import VroomKit.challenge.Studio;
+import VroomKit.challenge.Studio.*;
+import VroomKit.challenge.WorkCodec;
+import VroomKit.challenge.WorkFiles;
+import VroomKit.workshop.Materials;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+/** One place to draw, inspect, rebuild and exchange designs. Closing never writes a draft. */
+final class StudioScreen extends PanelScreen {
+    private enum Page { LIST, DETAIL, EDIT, EXPORT }
+    private record Cost(Component label, String quantity, int lack) {}
+
+    private final Studio view;
+    private final LocalWork work;
+    private final List<Cost> bill = new ArrayList<>();
+    private Page page;
+    private RouteDraft route;
+    private StudioMap map;
+    private EditBox name, credit;
+    private CarItemModel.Frame car;
+    private WorkshopCamera camera = WorkshopCamera.HOME;
+    private List<FormattedCharSequence> json;
+    private int divider, info, span, turns, scroll, maxScroll;
+    private boolean sent, drag, moved, raw;
+    private double startX, startY;
+    private String error = "";
+
+    StudioScreen(Studio view) {
+        super(t("title"));
+        this.view = view;
+        work = view.document().isEmpty() ? null : LocalWork.read(view.document());
+        page = work == null ? Page.LIST : view.mode() == Mode.SHELL ? Page.EDIT : Page.DETAIL;
+        if (work != null) {
+            if (work.design() instanceof Body body) {
+                car = CarItemModel.workshop(body.shell(), body.paint(), body.tires(), WorkshopPlan.AUTO);
+            } else route = RouteDraft.of(work.design());
+            var costs = work.design().bill();
+            costs.keySet().stream()
+                    .sorted(Comparator.comparing((String k) -> !view.missing().containsKey(k)).thenComparing(k -> k))
+                    .forEach(k -> {
+                        int count = costs.get(k);
+                        bill.add(new Cost(k.equals("planks") ? t("wood") : Materials.stack(k).getHoverName(), (count > 0 ? "×" : "+") + Math.abs(count),
+                                view.missing().getOrDefault(k, 0)));
+                    });
+        }
+    }
+
+    private static Component t(String key, Object... args) {
+        return Component.translatable("vroomkit.studio." + key, args);
+    }
+
+    private static String id(Enum<?> type) { return type.name().toLowerCase(Locale.ROOT); }
+
+    static void drop(List<Path> files) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        try {
+            if (files.size() != 1) throw new IOException();
+            var incoming = WorkFiles.dropped(files.getFirst());
+            ClientPacketDistributor.sendToServer(new Request(Studio.DROP, Action.DROP, 0, incoming.json()));
+        } catch (WorkCodec.Invalid bad) {
+            player.sendSystemMessage(t("reject." + id(bad.issue)));
+        } catch (IllegalArgumentException | IOException bad) {
+            player.sendSystemMessage(t("io"));
+        }
+    }
+
+    @Override public void onFilesDrop(List<Path> files) {
+        if (page == Page.EDIT || page == Page.EXPORT) {
+            error = "editing";
+            return;
+        }
+        onClose();
+        drop(files);
+    }
+
+    private void submit(Action action, int index, String doc) {
+        if (sent || minecraft.getConnection() == null) return;
+        sent = true;
+        ClientPacketDistributor.sendToServer(new Request(view.token(), action, index, doc));
+        if (action != Action.CLOSE) super.onClose();
+    }
+
+    private void send(Action action) { submit(action, 0, ""); }
+    private void list(Tab tab, int page) { submit(Action.valueOf(tab.name()), page, ""); }
+    @Override public void removed() { send(Action.CLOSE); }
+
+    private void change(Page next) {
+        page = next;
+        raw = false;
+        name = credit = null;
+        scroll = maxScroll = 0;
+        error = "";
+        drag = false;
+        rebuildWidgets();
+    }
+
+    private void back() {
+        if (page == Page.LIST || view.mode() == Mode.SHELL) onClose();
+        else if (page == Page.DETAIL) list(view.tab(), view.page());
+        else if (work == null) {
+            route = null;
+            change(Page.LIST);
+        } else {
+            if (car == null) {
+                route = RouteDraft.of(work.design());
+                for (int i = 0; i < turns; i++) route = route.rotate();
+            }
+            change(Page.DETAIL);
+        }
+    }
+
+    @Override protected void init() {
+        size(476, 298);
+        divider = left + w / 2;
+        info = divider + 8;
+        span = right - info - 11;
+        map = route == null ? null : StudioMap.fit(route, left + 10, top + 37, divider - left - 12, h - 112);
+        if (page == Page.LIST) {
+            tabs();
+            return;
+        }
+        button("back", t("back"), left + 6, top + 5, 47, 19, false, this::back);
+        if (page == Page.EXPORT) {
+            json = font.split(Component.literal(view.document()), w - 37);
+            footer(0, 2, raw ? "summary" : "source", () -> {
+                raw = !raw;
+                scroll = maxScroll = 0;
+                rebuildWidgets();
+            });
+            footer(1, 2, "write", () -> send(Action.EXPORT));
+            return;
+        }
+        if (route != null) button("rotate", t("rotate"), left + 10, bottom - 72, divider - left - 12, 19, false, this::rotate);
+        if (page == Page.EDIT) {
+            fields();
+            return;
+        }
+        switch (view.mode()) {
+            case DETAIL -> {
+                boolean ready = view.missing().isEmpty() && !view.full();
+                int count = ready ? 3 : 2;
+                footer(0, count, view.revisable() ? "edit" : "fork", () -> change(Page.EDIT));
+                footer(1, count, "export", () -> change(Page.EXPORT));
+                if (ready) footer(2, 3, car == null ? "build" : "make", () -> submit(Action.BUILD, turns, ""));
+            }
+            case IMPORT -> footer(0, 1, "accept", () -> send(Action.ACCEPT));
+            case CONFLICT -> footer(0, 1, "fork", () -> change(Page.EDIT));
+            default -> throw new IllegalStateException();
+        }
+    }
+
+    private void footer(int index, int count, String key, Runnable run) {
+        int unit = Math.min(137, (w - 16) / count);
+        button(key, t(key), right - 6 - (count - index) * unit, bottom - 30, unit - 4, 21, index == count - 1, run);
+    }
+
+    private void tabs() {
+        button("done", Component.literal("×"), right - 30, top + 5, 22, 20, false, this::onClose);
+        int step = (w - 42) / 3;
+        for (var tab : Tab.values()) {
+            var button = button(id(tab), t(id(tab)), left + 8 + step * tab.ordinal(), top + 5, step - 3, 20,
+                    view.tab() == tab, () -> list(tab, 0));
+            button.active = view.tab() != tab;
+        }
+        int unit = (h - 88) / Studio.PAGE;
+        for (int i = 0; i < view.rows().size(); i++) addRenderableWidget(new Entry(i, unit));
+        if (view.page() > 0) button("prev", Component.literal("<"), left + 10, bottom - 30, 26, 21, false,
+                () -> list(view.tab(), view.page() - 1));
+        if (view.page() + 1 < view.pages()) button("next", Component.literal(">"), left + 91, bottom - 30, 26, 21, false,
+                () -> list(view.tab(), view.page() + 1));
+        if (view.tab() == Tab.SHELF) footer(0, 1, "new", () -> {
+            route = RouteDraft.start(false);
+            change(Page.EDIT);
+        });
+    }
+
+    private final class Entry extends Choice {
+        final Row row;
+        Entry(int i, int unit) {
+            super("row" + i, Component.literal(view.rows().get(i).title()), left + 10, top + 35 + i * unit, w - 20,
+                    unit - 3, false, () -> submit(Action.PICK, i, ""));
+            row = view.rows().get(i);
+        }
+
+        @Override protected void extractContents(GuiGraphicsExtractor g) {
+            int x = getX(), y = getY(), width = getWidth(), h = getHeight();
+            int mid = y + h / 2;
+            g.fill(x, y, x + width, y + h, isHighlighted() ? HOVER : CARD);
+            g.fill(x, y, x + 3, y + h, isHighlighted() ? GOLD : MINT);
+            int suffix = row.caption().isEmpty() ? 0 : Math.min(125, width / 3);
+            var title = row.title().isEmpty() ? Component.translatable("item.vroomkit.span") : Component.literal(row.title());
+            fit(g, t(row.kind()), x + 37, mid, 59, MINT);
+            line(g, title, x + 73, mid - 4, width - suffix - 82, WHITE);
+            if (suffix != 0) fit(g, Component.literal(row.caption()), x + width - suffix / 2 - 5, mid, suffix - 4, GREY);
+        }
+    }
+
+    private void fields() {
+        String label = name != null ? name.getValue() : work == null ? "" : work.title();
+        String alias = credit != null ? credit.getValue() : view.revisable() ? work.credit() : "";
+        name = field(info, top + 50, span, 96, label, t("name"));
+        credit = field(info, top + 86, span, 80, alias, t("anonymous"));
+        if (work == null && route.path().size() == 1) {
+            button("kind", t(route.markers() ? "to_road" : "to_pins"), info, top + 111, span, 18, false, () -> {
+                route = RouteDraft.start(!route.markers());
+                rebuildWidgets();
+            });
+        }
+        if (route != null && route.markers()) {
+            button("goal", t(route.stop() ? "stop" : "pass"), info, bottom - 72, span, 19, false, () -> {
+                route = new RouteDraft(route.path(), true, !route.stop());
+                rebuildWidgets();
+            });
+        }
+        var action = work == null || view.mode() == Mode.SHELL ? Action.CREATE
+                : view.revisable() ? Action.REVISE : Action.FORK;
+        if (view.revisable()) footer(0, 2, "copy", () -> save(Action.FORK));
+        footer(view.revisable() ? 1 : 0, view.revisable() ? 2 : 1, action == Action.REVISE ? "revise" : "save", () -> save(action));
+    }
+
+    private void save(Action action) {
+        if (route != null && route.path().size() == 1) {
+            error = "short";
+            return;
+        }
+        try {
+            var design = route == null ? work.design() : route.design();
+            var draft = new LocalWork(Key.fresh(), name.getValue().strip(), credit.getValue().strip(), null, design);
+            submit(action, 0, draft.json());
+        } catch (IllegalArgumentException bad) {
+            error = "reject.identity";
+        }
+    }
+
+    private void rotate() {
+        if (route == null) return;
+        if (page == Page.DETAIL) turns = (turns + 1) & 3;
+        route = route.rotate();
+        refit();
+    }
+
+    private void refit() {
+        error = "";
+        map = StudioMap.fit(route, map.left(), map.top(), map.w(), map.h());
+    }
+
+    private void drawAt(double x, double y, boolean remove) {
+        try {
+            boolean single = route.path().size() == 1;
+            var next = route.click(map.column(x), map.row(y), remove);
+            if (next.equals(route)) return;
+            route = next;
+            error = "";
+            if (work == null && single != (route.path().size() == 1)) rebuildWidgets();
+            else if (route.path().stream().anyMatch(p -> !map.inside(map.x(p.x()), map.y(p.z())))) refit();
+        } catch (IllegalArgumentException invalid) {
+            error = "invalid";
+        }
+    }
+
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        if (page == Page.DETAIL || page == Page.EDIT) {
+            boolean panel = event.x() >= left + 10 && event.x() < divider - 2
+                    && event.y() >= top + 37 && event.y() < bottom - (map == null ? 53 : 75);
+            if (panel) {
+                clearFocus();
+                if (event.isRightMouse() && map != null && page == Page.EDIT) {
+                    drawAt(event.x(), event.y(), true);
+                } else if (event.isLeftMouse()) {
+                    if (twice && car != null) camera = WorkshopCamera.HOME;
+                    drag = true;
+                    moved = false;
+                    startX = event.x();
+                    startY = event.y();
+                }
+                return true;
+            }
+        }
+        return super.mouseClicked(event, twice);
+    }
+
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!drag) return super.mouseDragged(event, dx, dy);
+        if (!moved && Math.hypot(event.x() - startX, event.y() - startY) <= 2) return true;
+        moved = true;
+        if (car != null) camera = camera.drag(dx, dy);
+        else map = map.pan(dx, dy);
+        return true;
+    }
+
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (!drag) return super.mouseReleased(event);
+        drag = false;
+        if (!moved && map != null && page == Page.EDIT && map.inside(event.x(), event.y())) drawAt(startX, startY, false);
+        return true;
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (map != null && page != Page.EXPORT && map.inside(x, y)) {
+            int i = route.index(map.column(x), map.row(y));
+            if (page == Page.EDIT && route.markers() && i > 0) {
+                try {
+                    route = route.elevation(i, dy > 0 ? 1 : -1);
+                    error = "";
+                } catch (IllegalArgumentException bad) {
+                    error = "invalid";
+                }
+            } else map = map.zoom(x, y, dy);
+            return true;
+        }
+        if (maxScroll > 0) {
+            scroll = Math.clamp(scroll - (int) Math.signum(dy) * (page == Page.EXPORT ? 3 : 1), 0, maxScroll);
+            return true;
+        }
+        return super.mouseScrolled(x, y, dx, dy);
+    }
+
+    @Override public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape() && (page == Page.EXPORT || page == Page.EDIT)) {
+            back();
+            return true;
+        }
+        if (!(getFocused() instanceof EditBox) && map != null && page != Page.EXPORT) {
+            if (event.key() == InputConstants.KEY_R) {
+                if (!event.repeat()) rotate();
+                return true;
+            }
+            if (event.key() == InputConstants.KEY_HOME) {
+                refit();
+                return true;
+            }
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        frame(g);
+        if (page == Page.LIST) {
+            if (view.rows().isEmpty()) fit(g, t("empty." + id(view.tab())), left + w / 2, top + h / 2 - 9, w - 42, WHITE);
+            if (view.pages() > 1) fit(g, Component.literal((view.page() + 1) + " / " + view.pages()),
+                    left + 64, bottom - 20, 49, GREY);
+            status(g, t("hint." + id(view.tab())));
+        } else {
+            var heading = switch (page) {
+                case EXPORT -> t("preview");
+                case EDIT -> t(car != null ? "car_shell" : route.markers() ? "route_markers" : "flat_route");
+                default -> Component.literal(work.title());
+            };
+            line(g, heading, left + 63, top + 10, w - 75, WHITE);
+            if (page == Page.EXPORT) export(g);
+            else {
+                preview(g);
+                if (page == Page.EDIT) editor(g);
+                else detail(g);
+            }
+        }
+        super.extractRenderState(g);
+    }
+
+    private void status(GuiGraphicsExtractor g, Component hint) {
+        if (!error.isEmpty()) fit(g, t(error), divider, bottom - 42, w - 22, BAD);
+        else if (!view.notice().isEmpty() && (page == Page.DETAIL || page == Page.LIST)) {
+            boolean ok = switch (view.notice()) {
+                case "same", "saved", "imported", "written" -> true;
+                default -> false;
+            };
+            fit(g, t(view.notice()), divider, bottom - 42, w - 22, ok ? MINT : BAD);
+        } else fit(g, hint, divider, bottom - 42, w - 22, GREY);
+    }
+
+    private void preview(GuiGraphicsExtractor g) {
+        if (car != null) {
+            int size = Math.min(divider - left - 12, h - 90);
+            int y = top + 37 + (h - 90 - size) / 2;
+            g.fill(left + 10, top + 37, divider - 2, bottom - 53, WELL);
+            TurntableRenderer.extract(g, car, null, camera, left + 10, y, divider - 2, y + size);
+        } else {
+            map.draw(g, font, route, page == Page.EDIT);
+            if (map.inside(g.mouseX(), g.mouseY())) {
+                g.requestCursor(page == Page.EDIT && !drag ? CursorTypes.CROSSHAIR : CursorTypes.RESIZE_ALL);
+            }
+        }
+    }
+
+    private void editor(GuiGraphicsExtractor g) {
+        line(g, t("name"), info, top + 37, span, GREY);
+        line(g, t("alias"), info, top + 74, span, GREY);
+        boolean newStart = work == null && route.path().size() == 1;
+        if (!newStart) {
+            var caption = car == null ? t("count", route.path().size()) : t("private");
+            fit(g, caption, info + span / 2, top + 121, span, MINT);
+        }
+        if (h >= 266 && route != null) fit(g, t("pan"), info + span / 2, top + 143, span - 2, GREY);
+        status(g, t(car != null ? "anonymous_help" : route.markers() ? "pins_help" : "road_help"));
+    }
+
+    private void detail(GuiGraphicsExtractor g) {
+        var parent = work.parent();
+        int y = top + 39;
+        String spec = work.design().kind();
+        if (car == null) {
+            line(g, t("direction", t(spec), turns * 90), info, y, span, MINT);
+        } else {
+            var body = (Body) work.design();
+            line(g, t("board", Materials.stack(body.tires().item).getHoverName()), info, y, span, MINT);
+        }
+        line(g, t("by", work.credit().isEmpty() ? t("anonymous") : work.credit()), info, y += 14, span, WHITE);
+        line(g, Component.literal(work.key().code() + "  r" + work.key().revision()), info, y += 13, span, GREY);
+        if (g.mouseX() >= info && g.mouseX() < info + span && g.mouseY() >= y && g.mouseY() <= y + 9) {
+            g.setTooltipForNextFrame(Component.literal(work.key().workId()), g.mouseX(), g.mouseY());
+        }
+        if (parent != null) {
+            line(g, t(view.unverified() ? "unverified" : "parent", parent.key().code(), parent.key().revision(),
+                    parent.credit().isEmpty() ? t("anonymous") : parent.credit()), info, y += 13, span, GOLD);
+        }
+        g.fill(info, y + 13, right - 11, y + 14, CARD);
+        y += 20;
+        int total = view.missing().values().stream().mapToInt(Integer::intValue).sum();
+        boolean missing = view.full() || total != 0;
+        if (bill.isEmpty()) {
+            line(g, t(((Pins) work.design()).stop() ? "stop" : "pass"), info, y, span, WHITE);
+            line(g, t("virtual"), info, y + 14, span, MINT);
+        } else {
+            int room = Math.max(1, (bottom - 53 - y - 14) / 13);
+            maxScroll = Math.max(0, bill.size() - room);
+            var note = view.full() ? t("full") : total > 0 ? t("shortage", total) : t("cost");
+            if (maxScroll > 0) note = note.copy().append("  " + (scroll + 1) + "–" + Math.min(scroll + room, bill.size())
+                    + "/" + bill.size() + " ↕");
+            line(g, note, info, y, span, missing ? BAD : MINT);
+            for (int i = scroll; i < Math.min(scroll + room, bill.size()); i++) {
+                var cost = bill.get(i);
+                y += 13;
+                var count = Component.literal(cost.quantity());
+                if (cost.lack() > 0) count.append("  ").append(t("need", cost.lack()));
+                int wide = font.width(count);
+                int color = cost.lack() > 0 ? BAD : cost.quantity().startsWith("+") ? MINT : WHITE;
+                line(g, cost.label(), info, y, span - wide - 3, color);
+                line(g, count, right - 11 - wide, y, wide, color);
+            }
+        }
+        status(g, t(view.mode() == Mode.IMPORT ? "no_charge" : car != null ? "cost_note" : "map_help"));
+    }
+
+    private void export(GuiGraphicsExtractor g) {
+        if (!raw) {
+            int x = left + 16, width = w - 32, y = top + 42;
+            var parent = work.parent();
+            int count = switch (work.design()) {
+                case Body body -> body.shell().pieces().size();
+                case Road road -> road.track().tiles().size();
+                case Pins pins -> pins.points().size();
+            };
+            line(g, Component.literal(work.title()), x, y, width, WHITE);
+            line(g, t("by", work.credit().isEmpty() ? t("anonymous") : work.credit()), x, y += 16, width, MINT);
+            line(g, t("metadata", t(work.design().kind()), count, work.key().code(), work.key().revision()),
+                    x, y += 16, width, GREY);
+            if (parent != null) {
+                line(g, t(view.unverified() ? "unverified" : "parent", parent.key().code(), parent.key().revision(),
+                        parent.credit().isEmpty() ? t("anonymous") : parent.credit()), x, y += 16, width, GOLD);
+            }
+            g.fill(left + 10, y + 17, right - 10, bottom - 54, WELL);
+            line(g, t("includes." + work.design().kind()), x, y + 24, width, WHITE);
+            line(g, t("excluded"), x, y + 40, width, GREY);
+            line(g, Component.literal(WorkFiles.FOLDER + "/" + WorkFiles.name(work)), x, bottom - 70, width, MINT);
+            status(g, t("privacy"));
+            return;
+        }
+        line(g, Component.literal(WorkFiles.FOLDER + "/" + WorkFiles.name(work)), left + 11, top + 39, w - 22, MINT);
+        line(g, t("by", work.credit().isEmpty() ? t("anonymous") : work.credit()), left + 11, top + 54, w - 22, WHITE);
+        g.fill(left + 10, top + 70, right - 10, bottom - 54, WELL);
+        int visible = (h - 133) / 11;
+        maxScroll = Math.max(0, json.size() - visible);
+        scroll = Math.min(scroll, maxScroll);
+        for (int i = scroll; i < Math.min(scroll + visible, json.size()); i++) {
+            g.text(font, json.get(i), left + 15, top + 75 + (i - scroll) * 11, GREY, false);
+        }
+        if (maxScroll > 0) {
+            int y = top + 72 + scroll * (h - 148) / maxScroll;
+            g.fill(right - 14, y, right - 12, y + 20, MINT);
+        }
+        status(g, t("privacy"));
+    }
+}

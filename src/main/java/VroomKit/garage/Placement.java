@@ -41,8 +41,29 @@ final class Placement {
     private Placement() {}
 
     static void stop(MinecraftServer server) {
-        SELECTIONS.remove(server);
+        var old = SELECTIONS.remove(server);
+        if (old != null && old.kit == null && !old.session.player.hasDisconnected()) {
+            PacketDistributor.sendToPlayer(old.session.player, new BuildOffer.Aiming(false));
+        }
         OFFERS.remove(server);
+    }
+
+    static void tick(MinecraftServer server) {
+        var selection = SELECTIONS.get(server);
+        if (selection == null) return;
+        var player = selection.session.player;
+        if (!selection.session.matches(player) || !DriveServer.allowed(player) || DriveServer.busy(player)) {
+            stop(server);
+        } else if (selection.kit == null && server.getTickCount() % 35 == 0) {
+            player.sendOverlayMessage(text("choose"));
+        }
+    }
+
+    private static void target(Selection selection) {
+        var player = selection.session.player;
+        SELECTIONS.put(player.level().getServer(), selection);
+        if (selection.kit == null) PacketDistributor.sendToPlayer(player, new BuildOffer.Aiming(true));
+        player.sendOverlayMessage(text(selection.kit == null ? "choose" : "move_end"));
     }
 
     static void pin(ServerPlayer player, BlockPos point) {
@@ -63,7 +84,6 @@ final class Placement {
     /** Re-aiming a placement never costs an item. Empty-hand sneak-use is reserved for an existing support. */
     static void interact(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
-                || event.getFace() != Direction.UP || !player.getMainHandItem().isEmpty()
                 || !DriveServer.allowed(player) || DriveServer.busy(player)) return;
         var server = player.level().getServer();
         var start = event.getPos().above();
@@ -71,12 +91,16 @@ final class Placement {
         if (selection != null && selection.kit == null && selection.session.matches(player)) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
+            if (!player.isShiftKeyDown() && event.getFace() != Direction.UP) {
+                player.sendOverlayMessage(text("top"));
+                return;
+            }
             stop(server);
             if (player.isShiftKeyDown()) player.sendOverlayMessage(text("cancelled"));
             else if (Pages.ready(player)) select(player, selection, start);
             return;
         }
-        if (!player.isShiftKeyDown()) return;
+        if (event.getFace() != Direction.UP || !player.getMainHandItem().isEmpty() || !player.isShiftKeyDown()) return;
         UUID id = ToySites.find(player, start);
         if (id == null) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -86,8 +110,7 @@ final class Placement {
 
     static void aim(ServerPlayer player, LocalWork.Key key, int turns) {
         stop(player.level().getServer());
-        SELECTIONS.put(player.level().getServer(), new Selection(new Session(player), null, null, null, key, turns));
-        player.sendSystemMessage(text("choose"));
+        target(new Selection(new Session(player), null, null, null, key, turns));
     }
 
     private static void select(ServerPlayer player, Selection next, BlockPos at) {
@@ -182,9 +205,8 @@ final class Placement {
             if (reply.action() == Action.ROTATE && mode == Mode.PLACE && offer.key != null) {
                 design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (offer.turns + 1) & 3);
             } else if (reply.action() == Action.RETARGET && (mode != Mode.RECOVER || offer.fixed != null)) {
-                SELECTIONS.put(server, new Selection(new Session(player), offer.fixed, offer.previous,
+                target(new Selection(new Session(player), offer.fixed, offer.previous,
                         offer.kit, offer.key, offer.turns));
-                player.sendSystemMessage(text(offer.kit == null ? "choose" : "move_end"));
             } else if (reply.action() == Action.CONFIRM && offer.view.ready()
                     && check(player, layout, mode, offer.previous).clear()) {
                 if (mode == Mode.MOVE) db.relocate(offer.previous, layout.span());

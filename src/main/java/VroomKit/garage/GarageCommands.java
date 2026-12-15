@@ -105,6 +105,8 @@ public final class GarageCommands {
                             ctx.getSource().sendSuccess(() -> Component.translatable("vroomkit.garage.previewed",
                                     car.name(), car.id().shortCode()), false);
                         }))))
+                .then(literal("shell").then(argument("car", word()).executes(action(false, (a, ctx) ->
+                        StudioPage.open(a.dialogs.player(), a.garage.owned(a.owner, carId(ctx)))))))
                 .then(literal("workshop").then(argument("car", word()).executes(action(false, (a, ctx) ->
                         DriveServer.workshop(ctx.getSource().getPlayerOrException(), a.garage, carId(ctx))))))
                 .then(literal("kit").then(argument("car", word()).executes(action(false, (a, ctx) ->

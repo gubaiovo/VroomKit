@@ -37,6 +37,15 @@ public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String ti
     public boolean ready() { return check.clear() && missing == 0 && !full; }
     @Override public Type<BuildOffer> type() { return TYPE; }
 
+    /** Suppress client item prediction only while the server owns the next support click. */
+    public record Aiming(boolean active) implements CustomPacketPayload {
+        public static final Type<Aiming> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "aim"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Aiming> CODEC =
+                StreamCodec.of((buf, packet) -> buf.writeBoolean(packet.active), buf -> new Aiming(buf.readBoolean()));
+
+        @Override public Type<Aiming> type() { return TYPE; }
+    }
+
     public record Reply(UUID token, Action action) implements CustomPacketPayload {
         public static final Type<Reply> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "place"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Reply> CODEC =

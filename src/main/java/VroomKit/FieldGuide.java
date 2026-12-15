@@ -3,6 +3,7 @@ package VroomKit;
 import VroomKit.garage.GarageCommands;
 import VroomKit.garage.RewardPage;
 import VroomKit.garage.SeriesPage;
+import VroomKit.garage.StudioPage;
 import VroomKit.room.RoomCommands;
 import VroomKit.room.ScaleSample;
 import com.mojang.brigadier.CommandDispatcher;
@@ -42,6 +43,7 @@ record FieldGuide(String name, String version) {
                 .then(GarageCommands.create())
                 .then(RewardPage.commands())
                 .then(SeriesPage.commands())
+                .then(StudioPage.commands())
                 .then(RoomCommands.create())
                 .then(literal("version").executes(ctx -> {
                     ctx.getSource().sendSuccess(this::buildDetails, false);
@@ -95,7 +97,7 @@ record FieldGuide(String name, String version) {
                 message("vroomkit.guide.install"))), done());
         player.openDialog(Holder.direct(new MultiActionDialog(home,
                 List.of(command("vroomkit.garage.title", "/vroomkit garage"),
-                        command("vroomkit.garage.designs", "/vroomkit garage blueprints"),
+                        command("vroomkit.studio.title", "/vroomkit works"),
                         link("vroomkit.guide.recipes", recipes), link("vroomkit.guide.room", room),
                         link("vroomkit.guide.showcase", showcase), link("vroomkit.guide.changes", changes)),
                 Optional.of(done()), 2)));

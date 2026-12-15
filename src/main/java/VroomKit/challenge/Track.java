@@ -52,6 +52,16 @@ public record Track(List<Tile> tiles) {
         }
     }
 
+    /** The editor supplies an ordered path. Imported files must still match these parts exactly. */
+    static Track connect(List<Tile> path) {
+        var fitted = new java.util.ArrayList<Tile>();
+        for (int i = 0; i < path.size(); i++) {
+            var point = path.get(i);
+            fitted.add(new Tile(point.x, point.z, requiredPart(path, i)));
+        }
+        return new Track(fitted);
+    }
+
     private static Part requiredPart(List<Tile> tiles, int i) {
         if (i == 0) return Part.LAUNCH;
         if (i == tiles.size() - 1) return Part.TRAY;

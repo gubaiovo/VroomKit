@@ -91,6 +91,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
         var buttons = new ArrayList<ActionButton>();
         if (boxed) {
             if (!shelf) buttons.add(run(text("workshop"), "workshop " + id));
+            buttons.add(run(text("shell"), "shell " + id));
             if (car.holderVersion() > 1) buttons.add(run(text("scene"), "scene for " + id));
             if (!shelf) buttons.add(click(text("plate"), new ClickEvent.ShowDialog(Holder.direct(plate(car)))));
             buttons.add(run(text(car.holderVersion() == 1 ? "pair" : "find"), "kit " + id));
@@ -99,7 +100,6 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
         }
         if (editable && boxed && !shelf) {
             buttons.add(click(text("edit"), new ClickEvent.ShowDialog(Holder.direct(editor(car)))));
-            buttons.add(run(text("save"), "save " + id));
         }
         buttons.add(run(text("title"), ""));
         buttons.add(click(text("copy_id"), new ClickEvent.CopyToClipboard(id)));

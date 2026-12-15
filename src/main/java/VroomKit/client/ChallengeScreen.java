@@ -2,15 +2,9 @@ package VroomKit.client;
 
 import VroomKit.challenge.CourseBook.*;
 import VroomKit.challenge.Official;
-import VroomKit.challenge.RoutePreview;
 import VroomKit.challenge.Sprout;
 import VroomKit.challenge.Track.Part;
 import com.mojang.blaze3d.platform.InputConstants;
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -30,8 +24,7 @@ final class ChallengeScreen extends Screen {
     private final Survey survey;
     private int turns, mx, my;
     private float left, top, scale;
-    private boolean used, peek, personal;
-    private RoutePreview design;
+    private boolean used, peek;
 
     ChallengeScreen(Survey survey) {
         super(Component.translatable("item.vroomkit.guide"));
@@ -67,23 +60,9 @@ final class ChallengeScreen extends Screen {
     @Override public void removed() { send(Action.CLOSE); }
 
     @Override public void onFilesDrop(List<Path> files) {
-        // Revoke even on a failed import. No player-provided data crosses the connection.
         send(Action.CLOSE);
-        personal = true;
-        peek = false;
-        design = null;
-        if (files.size() != 1) return;
-        Path path = files.getFirst();
-        if (path.getFileName() == null || !path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json")
-                || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return;
-        try (var file = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
-            byte[] bytes = file.readNBytes(RoutePreview.MAX_BYTES + 1);
-            if (bytes.length <= RoutePreview.MAX_BYTES) {
-                design = RoutePreview.read(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString());
-            }
-        } catch (IllegalArgumentException | IOException invalid) {
-            // Keep the failure in the read-only panel. Never substitute C01 for bad input.
-        }
+        onClose();
+        StudioScreen.drop(files);
     }
 
     private void point(double x, double y) {
@@ -98,15 +77,10 @@ final class ChallengeScreen extends Screen {
         point(event.x(), event.y());
         if (over(344, 68)) onClose();
         else if (over(230, 108)) {
-            if (personal) {
-                personal = false;
-                turns = 0;
-            } else {
-                if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
-                else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t("aim"));
-                onClose();
-            }
-        } else if (!personal && over(12, 91)) turns = (turns + 1) & 3;
+            if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
+            else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t("aim"));
+            onClose();
+        } else if (over(12, 91)) turns = (turns + 1) & 3;
         else if (selected() && over(109, 115)) peek = true;
         else return super.mouseClicked(event, twice);
         return true;
@@ -119,7 +93,7 @@ final class ChallengeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_R && !personal) {
+        if (event.key() == InputConstants.KEY_R) {
             if (!event.repeat()) turns = (turns + 1) & 3;
         }
         else if (event.key() == InputConstants.KEY_SPACE && selected()) peek = true;
@@ -147,11 +121,10 @@ final class ChallengeScreen extends Screen {
         g.fill(0, 0, W, H, INK);
         g.outline(0, 0, W, H, 0xFF527384);
         g.fill(1, 1, W - 1, 27, CARD);
-        g.fill(12, 9, 16, 18, personal ? GOLD : MINT);
-        label(g, personal ? t("personal") : t("title", Official.C01.manifest().version()), 22, 9, WHITE);
-        right(g, personal ? t("readonly") : t("preset"), 411, 9, personal ? GOLD : MINT);
-        if (personal) drawDesign(g);
-        else drawCourse(g);
+        g.fill(12, 9, 16, 18, MINT);
+        label(g, t("title", Official.C01.manifest().version()), 22, 9, WHITE);
+        right(g, t("preset"), 411, 9, MINT);
+        drawCourse(g);
         button(g, 344, 68, "back", false, true);
         g.pose().popMatrix();
     }
@@ -189,23 +162,6 @@ final class ChallengeScreen extends Screen {
         button(g, 12, 91, "rotate", false, true);
         button(g, 109, 115, "peek", false, selected());
         button(g, 230, 108, !selected() ? "choose" : blocked ? "recheck" : "place", true, true);
-    }
-
-    private void drawDesign(GuiGraphicsExtractor g) {
-        g.fill(12, 35, 224, 192, 0xFF102734);
-        if (design == null) center(g, t("invalid"), 118, 110, BAD);
-        else {
-            var name = font.plainSubstrByWidth(design.title(), 194);
-            label(g, Component.literal(name), 18, 41, WHITE);
-            RouteMap.of(design.track()).draw(g, font, 118, 121, null);
-        }
-        label(g, t("flat"), 235, 64, MINT);
-        label(g, t("local"), 235, 85, WHITE);
-        label(g, t("no_prize"), 235, 103, GOLD);
-        label(g, t("format"), 235, 139, GREY);
-        label(g, t("drop"), 235, 156, GREY);
-        label(g, t("pick"), 14, 207, GREY);
-        button(g, 230, 108, "return", true, true);
     }
 
     private void button(GuiGraphicsExtractor g, int x, int w, String key, boolean primary, boolean enabled) {

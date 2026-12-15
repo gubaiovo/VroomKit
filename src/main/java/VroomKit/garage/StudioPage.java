@@ -1,0 +1,243 @@
+package VroomKit.garage;
+
+import VroomKit.challenge.LocalWork;
+import VroomKit.challenge.LocalWork.*;
+import VroomKit.challenge.Studio;
+import VroomKit.challenge.Studio.*;
+import VroomKit.challenge.WorkCodec;
+import VroomKit.challenge.WorkFiles;
+import VroomKit.garage.Projects.Build;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import static net.minecraft.commands.Commands.literal;
+
+/** A button names a row on a specific page. Imports, edits and placements each require a fresh confirmation. */
+public final class StudioPage {
+    private static final Map<MinecraftServer, Session> OPEN = new IdentityHashMap<>();
+
+    private record Session(ServerPlayer player, ServerLevel level, int until, Studio view,
+                           List<?> items, LocalWork work) {}
+
+    private final ServerPlayer player;
+    private final MinecraftServer server;
+    private final ProjectStore db;
+    private final WorkFiles files;
+    private final String dimension;
+
+    private StudioPage(ServerPlayer player) {
+        this.player = player;
+        server = player.level().getServer();
+        db = new ProjectStore(player);
+        files = new WorkFiles(server.getServerDirectory());
+        dimension = player.level().dimension().identifier().toString();
+    }
+
+    public static LiteralArgumentBuilder<CommandSourceStack> commands() {
+        return literal("works").executes(ctx -> {
+            open(ctx.getSource().getPlayerOrException(), null);
+            return 1;
+        });
+    }
+
+    static void stop(MinecraftServer server) { OPEN.remove(server); }
+
+    static void open(ServerPlayer player, Vehicle car) {
+        if (!Pages.ready(player)) return;
+        Placement.stop(player.level().getServer());
+        try {
+            var page = new StudioPage(player);
+            if (car == null) page.list(Tab.SHELF, 0, "");
+            else if (car.owner().equals(player.getUUID()) && car.state() == Vehicle.State.BOXED) {
+                var spec = car.spec();
+                var design = new Body(spec.body(), GarageDialogs.colorId(spec.paint()), spec.tires());
+                var source = page.db.state().builds().stream().filter(b -> car.id().equals(b.car()))
+                        .findFirst().map(b -> b.work(page.db.shelf())).orElse(null);
+                var work = source == null ? new LocalWork(Key.fresh(), car.name(), "", null, design)
+                        : source.fork(car.name(), "", design);
+                page.show(Tab.SHELF, 0, Mode.SHELL, work, "");
+            }
+        } catch (WorldFile.Fault issue) {
+            CourseJournal.report(player, issue);
+        }
+    }
+
+    private void send(Studio view, List<?> items, LocalWork work) {
+        OPEN.put(server, new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work));
+        PacketDistributor.sendToPlayer(player, view);
+    }
+
+    private void list(Tab tab, int number, String notice) {
+        List<?> entries;
+        try {
+            entries = switch (tab) {
+                case SHELF -> db.shelf().entries().reversed();
+                case FILES -> files.names();
+                case SITES -> db.state().builds().reversed().stream().filter(b -> dimension.equals(b.dimension())).toList();
+            };
+        } catch (IOException | java.io.UncheckedIOException io) {
+            entries = List.of();
+            notice = "io";
+        }
+        int pages = Math.max(1, Math.ceilDiv(entries.size(), Studio.PAGE));
+        int page = Math.clamp(number, 0, pages - 1);
+        var items = entries.subList(page * Studio.PAGE, Math.min(entries.size(), (page + 1) * Studio.PAGE));
+        var rows = new ArrayList<Row>();
+        for (var item : items) {
+            switch (item) {
+                case WorkShelf.Entry entry -> {
+                    var work = entry.work();
+                    rows.add(new Row(work.design().kind(), work.title(), work.key().code() + "  r" + work.key().revision()));
+                }
+                case String name -> rows.add(new Row("file", name, ""));
+                case Build site -> {
+                    var work = site.key() == null ? null : site.work(db.shelf());
+                    rows.add(new Row(work == null ? "span" : work.design().kind(),
+                            work == null ? "" : work.title(), site.anchor().pos().toShortString()));
+                }
+                default -> throw new IllegalStateException();
+            }
+        }
+        send(new Studio(UUID.randomUUID(), tab, page, pages, rows, Mode.LIST, "", false, false,
+                Map.of(), false, notice), items, null);
+    }
+
+    private void show(Tab tab, int page, Mode mode, LocalWork work, String notice) {
+        var shelf = db.shelf();
+        var source = mode == Mode.DETAIL ? shelf : WorkShelf.empty(player.getUUID()).accept(work);
+        var costs = db.quote(source, Build.make(work, dimension, BlockPos.ZERO, 0), false);
+        send(new Studio(UUID.randomUUID(), tab, page, 1, List.of(), mode, work.json(),
+                mode == Mode.DETAIL && shelf.canRevise(work), shelf.source(work) == WorkShelf.Source.UNVERIFIED,
+                costs.missing(), costs.full(), notice), List.of(), work);
+    }
+
+    private void incoming(Tab tab, int page, LocalWork work) {
+        switch (db.shelf().match(work)) {
+            case NEW -> show(tab, page, Mode.IMPORT, work, "");
+            case SAME -> show(tab, page, Mode.DETAIL, work, "same");
+            case CONFLICT -> show(tab, page, Mode.CONFLICT, work, "conflict");
+        }
+    }
+
+    private void save(Session session, Request request) {
+        var draft = LocalWork.read(request.document());
+        var base = session.work;
+        var mode = session.view.mode();
+        var shelf = db.shelf();
+        LocalWork stored;
+        if (request.action() == Action.CREATE && mode == Mode.LIST && !(draft.design() instanceof Body)) {
+            stored = new LocalWork(Key.fresh(), draft.title(), draft.credit(), null, draft.design());
+        } else if (request.action() == Action.CREATE && mode == Mode.SHELL) {
+            stored = new LocalWork(base.key(), draft.title(), draft.credit(), base.parent(), base.design());
+        } else if (base != null && (mode == Mode.DETAIL || mode == Mode.CONFLICT)
+                && draft.design().kind().equals(base.design().kind())) {
+            if (request.action() == Action.REVISE && session.view.revisable() && shelf.canRevise(base)) {
+                stored = base.revise(draft.title(), draft.credit(), draft.design());
+                db.save(shelf.revise(base, stored));
+                show(Tab.SHELF, 0, Mode.DETAIL, stored, "saved");
+                return;
+            }
+            if (request.action() != Action.FORK) throw new IllegalArgumentException();
+            stored = base.fork(draft.title(), draft.credit(), draft.design());
+        } else throw new IllegalArgumentException();
+        db.save(shelf.create(stored));
+        show(Tab.SHELF, 0, Mode.DETAIL, stored, "saved");
+    }
+
+    private void construct(Session session, int turns) {
+        var work = session.work;
+        if (work.design() instanceof Body) {
+            if (!session.view.missing().isEmpty() || session.view.full()
+                    || !db.commit(Build.make(work, dimension, BlockPos.ZERO, 0), false)) {
+                show(session.view.tab(), session.view.page(), Mode.DETAIL, work, "changed");
+            } else player.sendSystemMessage(Component.translatable("vroomkit.studio.made", work.title()));
+            return;
+        }
+        if (player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP) {
+            Placement.design(player, db, work, hit.getBlockPos().above(), turns);
+        } else Placement.aim(player, work.key(), turns);
+    }
+
+    private void act(Session session, Request request) throws IOException {
+        var view = session.view;
+        var work = session.work;
+        switch (request.action()) {
+            case SHELF, FILES, SITES -> list(Tab.valueOf(request.action().name()), request.index(), "");
+            case PICK -> {
+                if (request.index() < 0 || request.index() >= session.items.size()) return;
+                switch (session.items.get(request.index())) {
+                    case WorkShelf.Entry entry -> show(view.tab(), view.page(), Mode.DETAIL, entry.work(), "");
+                    case String file -> incoming(view.tab(), view.page(), files.read(file));
+                    case Build build -> Placement.recover(player, build.id(), build.end() == null ? null : build.end().pos());
+                    default -> throw new IllegalStateException();
+                }
+            }
+            case DROP -> incoming(view.tab(), view.page(), LocalWork.read(request.document()));
+            case CREATE, REVISE, FORK -> save(session, request);
+            case ACCEPT -> {
+                if (view.mode() != Mode.IMPORT) return;
+                db.save(db.shelf().accept(work));
+                show(Tab.SHELF, 0, Mode.DETAIL, work, "imported");
+            }
+            case BUILD, EXPORT -> {
+                if (view.mode() != Mode.DETAIL || db.shelf().match(work) != WorkShelf.Match.SAME) return;
+                if (request.action() == Action.BUILD) construct(session, request.index() & 3);
+                else {
+                    files.export(work);
+                    show(view.tab(), view.page(), Mode.DETAIL, work, "written");
+                }
+            }
+            case CLOSE -> {}
+        }
+    }
+
+    static void handle(ServerPlayer player, Request request) {
+        var server = player.level().getServer();
+        var session = OPEN.get(server);
+        boolean dropped = request.action() == Action.DROP && request.token().equals(Studio.DROP);
+        if (!dropped && (session == null || session.player != player || !session.view.token().equals(request.token()))) return;
+        stop(server);
+        if (request.action() == Action.CLOSE || !Pages.ready(player)) return;
+        if (!dropped && (session.level != player.level() || session.until < server.getTickCount())) {
+            player.sendOverlayMessage(Placement.text("expired"));
+            return;
+        }
+        try {
+            var page = new StudioPage(player);
+            var tab = dropped ? Tab.FILES : session.view.tab();
+            int number = dropped ? 0 : session.view.page();
+            try {
+                if (dropped) page.incoming(tab, number, LocalWork.read(request.document()));
+                else page.act(session, request);
+            } catch (WorkCodec.Invalid bad) {
+                page.list(tab, number, "reject." + bad.issue.name().toLowerCase(Locale.ROOT));
+            } catch (FileAlreadyExistsException exists) {
+                page.show(tab, number, Mode.DETAIL, session.work, "exists");
+            } catch (IllegalArgumentException bad) {
+                page.list(tab, number, "changed");
+            } catch (IOException io) {
+                page.list(tab, number, "io");
+            }
+        } catch (WorldFile.Fault issue) {
+            CourseJournal.report(player, issue);
+        }
+    }
+}
