@@ -4,6 +4,8 @@ import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.Track.Layout;
+import VroomKit.motion.ShortChassis.State;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +15,37 @@ import net.minecraft.world.phys.AABB;
 /** The origin is the lowest air cell at the northwest corner, not the floor clicked by the player. */
 record CourseSite(BlockPos origin, int turns) {
     Layout layout() { return Official.C01.layout(turns); }
+
+    List<AABB> road() {
+        return layout().tiles().stream().map(t -> {
+            var cell = origin.offset(t.x(), 0, t.z());
+            return new AABB(cell.getX(), cell.getY(), cell.getZ(),
+                    cell.getX() + 1, cell.getY() + StopLight.TOP, cell.getZ() + 1);
+        }).toList();
+    }
+
+    BlockPos finish() {
+        var tray = layout().tiles().getLast();
+        return origin.offset(tray.x(), 0, tray.z());
+    }
+
+    Direction heading() {
+        var start = layout().tiles().getFirst();
+        var next = layout().tiles().get(1);
+        return Direction.getApproximateNearest(next.dx(start), 0, next.dz(start));
+    }
+
+    State launch() {
+        var plate = layout().tiles().getFirst();
+        return State.parked(origin.getX() + plate.x() + .5, origin.getY() + StopLight.TOP,
+                origin.getZ() + plate.z() + .5, heading().toYRot() + 90.0);
+    }
+
+    boolean contains(State state) {
+        double x = state.x() - origin.getX(), z = state.z() - origin.getZ();
+        return x >= state.halfX() && x + state.halfX() <= layout().width()
+                && z >= state.halfZ() && z + state.halfZ() <= layout().depth();
+    }
 
     Check inspect(ServerPlayer player, Entity except, boolean placing) {
         var level = player.level();

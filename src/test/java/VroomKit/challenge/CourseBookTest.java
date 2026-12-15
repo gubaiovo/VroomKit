@@ -37,6 +37,16 @@ class CourseBookTest {
     }
 
     @Test
+    void trialUpdatesPreserveGateStopAndFeedback() {
+        for (var hint : TrialStatus.Hint.values()) {
+            var state = new TrialStatus(2, TrialStatus.REQUIRED, hint);
+            TrialStatus.CODEC.encode(buffer, state);
+            assertEquals(state, TrialStatus.CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+        }
+    }
+
+    @Test
     void aChoiceContainsOnlyTicketRotationAndActionAndUnknownActionsCancel() {
         for (var action : Action.values()) {
             var choice = new Choice(token, 3, action);
