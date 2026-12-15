@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.motion.Rollover;
 import VroomKit.motion.ShortChassis;
+import VroomKit.workshop.Appearance;
 import com.mojang.math.Transformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
@@ -15,12 +16,16 @@ import org.joml.Quaternionf;
 
 /** One transient model, from the placement outline through to packing. Never a second copy of the car. */
 final class CarDisplay extends Display.ItemDisplay {
-    final Vehicle.Spec appearance;
+    final Appearance appearance;
     private float angle, tilt;
 
     CarDisplay(ServerLevel level, Vehicle car, ShortChassis.State state) {
+        this(level, GarageDialogs.appearance(car.spec()), state);
+    }
+
+    CarDisplay(ServerLevel level, Appearance appearance, ShortChassis.State state) {
         super(EntityTypes.ITEM_DISPLAY, level);
-        appearance = car.spec();
+        this.appearance = appearance;
         orient(0, 0);
         snapTo(center(state, 0), rotation(state), 0);
         setGlowingTag(true);
@@ -43,7 +48,7 @@ final class CarDisplay extends Display.ItemDisplay {
         settings.putInt("teleport_duration", 1);
         settings.putInt("interpolation_duration", 1);
         settings.store("transformation", Transformation.CODEC, new Transformation(null, rotation, null, null));
-        settings.store("item", ItemStack.CODEC, GarageDialogs.model(appearance).create());
+        settings.store("item", ItemStack.CODEC, appearance.model().create());
         readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level().registryAccess(), settings.buildResult()));
         angle = roll;
         tilt = pitch;

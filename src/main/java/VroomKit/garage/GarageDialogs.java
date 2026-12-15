@@ -233,7 +233,11 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     static ItemStackTemplate model(Vehicle.Spec spec) {
-        return new Appearance(spec.body(), colorId(spec.paint()), spec.tires(), 32).model();
+        return appearance(spec).model();
+    }
+
+    static Appearance appearance(Vehicle.Spec spec) {
+        return new Appearance(spec.body(), colorId(spec.paint()), spec.tires(), 32);
     }
 
     private static Component label(String name, String code, Vehicle.Spec spec) {

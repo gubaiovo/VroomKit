@@ -21,7 +21,13 @@ import net.minecraft.world.phys.AABB;
 import static VroomKit.motion.ShortChassis.*;
 
 /** Queries the existing world. Never requests a ticket, changes a block or spawns a platform. */
-record DrivingSurface(ServerLevel level) {
+record DrivingSurface(ServerLevel level, List<AABB> road) {
+    DrivingSurface(ServerLevel level) { this(level, List.of()); }
+
+    DrivingSurface {
+        road = List.copyOf(road);
+    }
+
     private static final double REACH = Math.hypot(LENGTH, WIDTH) / 2 + MAX_SPEED / TICKS_PER_SECOND + 0.01;
 
     private static final TagKey<Block> LOOSE = TagKey.create(Registries.BLOCK,
@@ -135,6 +141,7 @@ record DrivingSurface(ServerLevel level) {
         for (var shape : level.getBlockCollisions(null, query)) {
             shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> boxes.add(new AABB(x1, y1, z1, x2, y2, z2)));
         }
+        for (var tile : road) if (tile.intersects(query)) boxes.add(tile);
         return boxes;
     }
 }

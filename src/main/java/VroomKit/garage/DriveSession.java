@@ -19,29 +19,24 @@ import static VroomKit.garage.CarKit.message;
 
 final class DriveSession {
     private static final ShortChassis.Input STOP = new ShortChassis.Input(0, 0, true);
-    private final Garage garage;
     final ServerPlayer owner;
-    final Garage.Key key;
+    final DrivePermit permit;
     private final DrivingSurface surface;
-    private final BlockPos support;
     private final Direction heading;
     private final CarDisplay display;
     private final CarRecovery recovery;
     private State state;
-    private Garage.Outing outing;
     private Mode mode = Mode.PREVIEW;
     private UUID token = UUID.randomUUID();
     private int sequence, ticks, visibility;
     private Signal signal = Signal.CLEAR;
     private final ControlBuffer controls = new ControlBuffer();
 
-    DriveSession(Garage garage, ServerPlayer owner, Garage.Key key, DrivingSurface surface,
-                 BlockPos support, Direction heading, State state, CarDisplay display) {
-        this.garage = garage;
+    DriveSession(ServerPlayer owner, DrivePermit permit, DrivingSurface surface,
+                 Direction heading, State state, CarDisplay display) {
         this.owner = owner;
-        this.key = key;
+        this.permit = permit;
         this.surface = surface;
-        this.support = support;
         this.heading = heading;
         this.display = display;
         this.recovery = new CarRecovery(owner, surface, display);
@@ -49,13 +44,13 @@ final class DriveSession {
     }
 
     boolean parkedOn(BlockPos tray, Vehicle.Id car) {
-        return deployed() && (car == null || car.equals(key.id()))
+        return permit instanceof DrivePermit.Owned box && deployed() && (car == null || car.equals(box.key.id()))
                 && recovery.condition() == DriveStatus.Condition.UPRIGHT && !display.isRemoved()
                 && StopLight.contains(tray, state);
     }
 
     boolean deployed() {
-        return outing != null && garage.active(outing);
+        return permit.deployed();
     }
 
     void input(DriveInput packet) {
@@ -69,7 +64,7 @@ final class DriveSession {
         if (!valid()) return;
         if (!held()) {
             if (packet.keys() == PACK || packet.keys() == CONFIRM) {
-                owner.sendOverlayMessage(message("wrong_kit", key.id().shortCode()));
+                owner.sendOverlayMessage(message("wrong_kit", permit.code()));
             }
             return;
         }
@@ -79,7 +74,7 @@ final class DriveSession {
         else if (mode == Mode.DRIVE && packet.keys() == TIP && !signal.braking()) recovery.tip(state);
         else if (mode == Mode.DRIVE && packet.keys() == RECOVER && !signal.braking()) {
             controls.suspend();
-            state = recovery.reset(state, garage.range().blocks());
+            state = recovery.reset(state, permit.range().blocks());
         }
         else if (mode == Mode.DRIVE && packet.isMotion()) {
             visibility = packet.keys() & (NO_VIEW | VIEW_EDGE);
@@ -90,22 +85,7 @@ final class DriveSession {
     void connect() {
         if (mode == Mode.DRIVE || !valid() || !held()) return;
         if (mode == Mode.PREVIEW) {
-            var checked = surface.placement(owner, support, heading, display);
-            if (!state.equals(checked)) {
-                if (checked != null) owner.sendOverlayMessage(message("occupied", support.toShortString()));
-                end(true);
-                return;
-            }
-            try {
-                var car = garage.resolveKey(owner.getUUID(), key);
-                if (!car.spec().equals(display.appearance)) {
-                    owner.sendOverlayMessage(message("stale"));
-                    end(true);
-                    return;
-                }
-                outing = garage.deploy(owner.getUUID(), key);
-            } catch (IllegalArgumentException stale) {
-                owner.sendOverlayMessage(message("stale"));
+            if (!permit.launch(owner, surface, display, state)) {
                 end(true);
                 return;
             }
@@ -113,7 +93,7 @@ final class DriveSession {
             recovery.remember(state);
         }
         if (!deployed()) return;
-        if (!garage.range().reconnect(owner.distanceTo(display)) || !tracked()
+        if (!permit.range().reconnect(owner.distanceTo(display)) || !tracked()
                 || !surface.ready(state.x(), state.z())) {
             change(Mode.PARK);
             owner.sendOverlayMessage(message("closer", display.blockPosition().toShortString()));
@@ -133,7 +113,7 @@ final class DriveSession {
                 && surface.visibleAhead(owner, state, direction * DrivingRange.brakeAhead(state.speed()));
         boolean ahead = ready && visibility != VIEW_EDGE
                 && surface.visibleAhead(owner, state, direction * DrivingRange.WARNING);
-        return garage.range().signal(owner.distanceTo(display), state.speed(), ready, ahead);
+        return permit.range().signal(owner.distanceTo(display), state.speed(), ready, ahead);
     }
 
     private boolean valid() {
@@ -142,7 +122,7 @@ final class DriveSession {
     }
 
     private boolean held() {
-        return key.equals(CarKit.read(owner.getMainHandItem()));
+        return permit.held(owner);
     }
 
     void tick() {
@@ -181,7 +161,7 @@ final class DriveSession {
 
     private void park() {
         change(Mode.PARK);
-        owner.sendOverlayMessage(message("parked", key.id().shortCode(), display.blockPosition().toShortString()));
+        owner.sendOverlayMessage(message("parked", permit.code(), display.blockPosition().toShortString()));
     }
 
     private void change(Mode next) {
@@ -195,8 +175,8 @@ final class DriveSession {
     }
 
     void sync() {
-        var status = new DriveStatus(token, display.getId(), mode, key.id().shortCode(), heading.getName(),
-                (float) state.speed(), owner.distanceTo(display), controls.needsNeutral(), garage.range().blocks(), signal,
+        var status = new DriveStatus(token, display.getId(), mode, permit.code(), heading.getName(),
+                (float) state.speed(), owner.distanceTo(display), controls.needsNeutral(), permit.range().blocks(), signal,
                 recovery.condition(), recovery.lastSafe());
         PacketDistributor.sendToPlayer(owner, status);
     }
@@ -206,11 +186,11 @@ final class DriveSession {
         DriveServer.remove(surface.level().getServer(), this);
         mode = Mode.END;
         // Retire the token before sending packets. A disappearing connection cannot strand the car.
-        boolean packed = outing != null && garage.pack(outing);
+        boolean packed = permit.retire();
         if (!display.isRemoved()) display.discard();
         if (notify && !owner.hasDisconnected()) {
             sync();
-            if (packed) owner.sendOverlayMessage(message("packed", key.id().shortCode()));
+            if (packed) owner.sendOverlayMessage(message("packed", permit.code()));
         }
     }
 }

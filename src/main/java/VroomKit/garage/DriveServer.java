@@ -116,7 +116,7 @@ public final class DriveServer {
         }
         var current = current(player);
         if (current != null && current.deployed()) {
-            if (current.key.equals(key)) current.connect();
+            if (current.permit instanceof DrivePermit.Owned box && box.key.equals(key)) current.connect();
             else player.sendOverlayMessage(message("deployed"));
             return;
         }
@@ -153,7 +153,8 @@ public final class DriveServer {
                 player.sendOverlayMessage(message("unavailable", pos.toShortString()));
                 return;
             }
-            var session = new DriveSession(garage, player, key, surface, pos.immutable(), direction, state, display);
+            var permit = new DrivePermit.Owned(garage, key, pos.immutable(), direction);
+            var session = new DriveSession(player, permit, surface, direction, state, display);
             SESSIONS.put(server, session);
             session.sync();
         } catch (GarageData.Unavailable | IllegalArgumentException invalid) {
@@ -163,7 +164,8 @@ public final class DriveServer {
 
     static void recall(ServerPlayer owner, Vehicle.Id id) {
         var session = current(owner);
-        if (session == null || !session.key.id().equals(id) || !session.deployed()) {
+        if (session == null || !(session.permit instanceof DrivePermit.Owned box)
+                || !box.key.id().equals(id) || !session.deployed()) {
             owner.sendSystemMessage(message("stale"));
             return;
         }
