@@ -474,5 +474,10 @@
   "vroomkit.series.latest": "Last find    %s",
   "vroomkit.series.opening": "Starbridge",
   "vroomkit.series.close": "Click to close",
-  "vroomkit.series.skip": "Click to skip"
+  "vroomkit.series.skip": "Click to skip",
+
+  "vroomkit.course.length": "Pick supports with a gap of 1 to 6 blocks.",
+  "vroomkit.course.slope": "Rise at most 1 block per 2 blocks of span.",
+  "vroomkit.course.overlap": "%s intersects an existing road or bridge.",
+  "vroomkit.works.progress": "Markers  %s / %s"
 }

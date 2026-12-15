@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.Track;
 import VroomKit.challenge.Track.Layout;
 import VroomKit.challenge.Track.Part;
 import net.minecraft.core.BlockPos;
@@ -13,7 +14,11 @@ final class CourseMesh extends ToyMesh {
     private static final float TOP = 1 / 16f;
 
     CourseMesh(Layout layout, int passed, boolean finished) {
-        var tiles = layout.tiles();
+        this(layout.track(), passed, finished, true);
+    }
+
+    CourseMesh(Track track, int passed, boolean finished, boolean challenge) {
+        var tiles = track.tiles();
         int gate = 0;
         for (int i = 0; i < tiles.size(); i++) {
             var tile = tiles.get(i);
@@ -26,7 +31,7 @@ final class CourseMesh extends ToyMesh {
             box(-.49f, .045f, -.49f, .49f, TOP, .49f, tile.part() == Part.TRAY && finished ? 0xFF217964 : ROAD);
             if (tile.part() == Part.CORNER) {
                 gate++;
-                bend(dx * next.dz(tile) - dz * next.dx(tile), gate, gate <= passed ? GREEN : GOLD);
+                bend(dx * next.dz(tile) - dz * next.dx(tile), challenge ? gate : 0, challenge ? (gate <= passed ? GREEN : GOLD) : MINT);
             } else {
                 int stripe = tile.part() == Part.TRAY ? (finished ? GREEN : GOLD) : MINT;
                 for (float z : new float[]{-.44f, .40f}) line(-.48f, z, .48f, z + .04f, stripe);
@@ -97,6 +102,7 @@ final class CourseMesh extends ToyMesh {
             }
         }
         line(-.48f, -.38f, -.455f, .38f, color);
+        if (number == 0) return;
         float z = -.34f * side;
         box(.32f, TOP, z - .023f, .37f, .48f, z + .023f, BASE);
         box(.31f, .38f, z - .14f, .38f, .71f, z + .14f, color);

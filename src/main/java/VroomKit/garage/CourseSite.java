@@ -70,6 +70,7 @@ record CourseSite(BlockPos origin, int turns) {
             if (!player.mayBuild() || !level.getWorldBorder().isWithinBounds(pos) || !player.mayInteract(level, pos)) {
                 return new Check(Problem.PROTECTED, pos.immutable());
             }
+            if (ToySites.reserved(level, pos)) return new Check(Problem.OVERLAP, pos.immutable());
             var block = level.getBlockState(pos);
             if (pos.getY() < origin.getY()) {
                 if (block.hasBlockEntity() || !block.getFluidState().isEmpty()

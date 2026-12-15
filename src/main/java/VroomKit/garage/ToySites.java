@@ -1,0 +1,227 @@
+package VroomKit.garage;
+
+import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.CourseBook.Problem;
+import VroomKit.challenge.Span;
+import VroomKit.challenge.ToyLayout;
+import VroomKit.challenge.ToyLayout.Update;
+import VroomKit.garage.Projects.Build;
+import VroomKit.motion.ShortChassis.State;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Derived from the durable placement list. Never requests a chunk ticket or restores a block snapshot. */
+final class ToySites {
+    private static final Map<MinecraftServer, ToySites> LOADED = new IdentityHashMap<>();
+
+    private static final class Site {
+        final UUID id;
+        final ToyLayout layout;
+        final List<BlockPos> supports;
+        final List<BlockPos> cells;
+        final List<AABB> deck;
+        final StopLight light = new StopLight();
+        private boolean visible, lit;
+        private int passed;
+
+        Site(UUID id, ToyLayout layout) {
+            this.id = id;
+            this.layout = layout;
+            supports = layout.supports();
+            cells = layout.end() == null ? supports : layout.span().clearance().stream().sorted().toList();
+            deck = layout.deck();
+        }
+
+        Check inspect(ServerPlayer player, boolean placing) {
+            var level = player.level();
+            if (layout.end() != null) {
+                var issue = layout.span().problem();
+                if (issue != Span.Problem.NONE) {
+                    return new Check(issue == Span.Problem.LENGTH ? Problem.LENGTH : Problem.SLOPE, layout.end());
+                }
+            }
+            if (placing && !player.isWithinBlockInteractionRange(supports.getFirst().below(), 0)
+                    && (layout.end() == null || !player.isWithinBlockInteractionRange(layout.end().below(), 0))) {
+                return new Check(Problem.REACH, layout.origin());
+            }
+            for (var cell : cells) {
+                if (!level.isInWorldBounds(cell) || !level.isInWorldBounds(cell.below())) return new Check(Problem.HEIGHT, cell);
+                if (level.getChunkSource().getChunkNow(cell.getX() >> 4, cell.getZ() >> 4) == null
+                        || !level.isPositionEntityTicking(cell)) return new Check(Problem.UNLOADED, cell);
+                if (!level.getWorldBorder().isWithinBounds(cell) || placing && (!player.mayBuild()
+                        || !player.mayInteract(level, cell) || !player.mayInteract(level, cell.below()))) {
+                    return new Check(Problem.PROTECTED, cell);
+                }
+                var state = level.getBlockState(cell);
+                if (!state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) {
+                    return new Check(Problem.OCCUPIED, cell);
+                }
+                if (placing && !level.getEntities((Entity) null, new AABB(cell), e -> !e.isSpectator()).isEmpty()) {
+                    return new Check(Problem.ENTITY, cell);
+                }
+            }
+            for (var pin : supports) {
+                var at = pin.below();
+                var support = level.getBlockState(at);
+                if (support.hasBlockEntity() || !support.getFluidState().isEmpty()
+                        || !support.isFaceSturdy(level, at, Direction.UP)) return new Check(Problem.GROUND, at);
+            }
+            return Check.CLEAR;
+        }
+
+        void refresh(ServerPlayer player) {
+            var issue = inspect(player, false);
+            if (issue.clear() == visible) return;
+            visible = issue.clear();
+            passed = 0;
+            lit = light.update(false);
+            sync(player);
+            if (!visible && issue.problem() != Problem.UNLOADED) player.sendSystemMessage(reason(issue));
+        }
+
+        void sync(ServerPlayer player) {
+            PacketDistributor.sendToPlayer(player, new Update(id, visible ? layout : null, passed, lit));
+        }
+
+        void progress(ServerPlayer player, State car) {
+            if (!visible || layout.end() != null) return;
+            if (layout.track() != null) {
+                boolean next = light.update(car != null && StopLight.contains(supports.getLast(), car));
+                if (lit != next) {
+                    lit = next;
+                    sync(player);
+                }
+                return;
+            }
+            if (car == null) {
+                light.update(false);
+                if (passed != 0) {
+                    passed = 0;
+                    lit = light.update(false);
+                    sync(player);
+                }
+                return;
+            }
+            if (passed >= supports.size()) return;
+            var pin = supports.get(passed);
+            boolean inside = Math.hypot(car.x() - pin.getX() - .5, car.z() - pin.getZ() - .5) <= .48
+                    && Math.abs(car.y() - pin.getY()) < .25 && car.grounded();
+            if (passed + 1 == supports.size() && layout.pins().stop()) {
+                inside = light.update(inside && Math.abs(car.speed()) < .01);
+            }
+            if (inside) {
+                lit = ++passed == supports.size();
+                sync(player);
+                player.sendOverlayMessage(Component.translatable("vroomkit.works.progress", passed, supports.size()));
+            }
+        }
+    }
+
+    private final ServerLevel level;
+    private final List<Site> sites = new ArrayList<>();
+    private final Set<BlockPos> reserved = new HashSet<>();
+    private final ServerPlayer player;
+
+    private ToySites(ServerPlayer player, Projects projects) {
+        this.player = player;
+        level = player.level();
+        for (var build : projects.builds()) {
+            if (!level.dimension().identifier().toString().equals(build.dimension())) continue;
+            var site = new Site(build.id(), layout(build, projects.shelf()));
+            sites.add(site);
+            if (site.layout.pins() == null) reserved.addAll(site.cells);
+        }
+    }
+
+    static ToyLayout layout(Build build, WorkShelf shelf) {
+        return build.end() != null ? ToyLayout.bridge(build.span())
+                : ToyLayout.at(build.anchor().pos(), build.rotated(shelf));
+    }
+
+    static Component reason(Check issue) {
+        return Component.translatable("vroomkit.course." + issue.problem().name().toLowerCase(Locale.ROOT),
+                issue.pos().toShortString());
+    }
+
+    static Check inspect(ServerPlayer player, ToyLayout layout) {
+        var site = new Site(Update.CLEAR, layout);
+        var result = site.inspect(player, true);
+        if (!result.clear()) return result;
+        if (layout.pins() == null) {
+            for (var cell : site.cells) if (reserved(player.level(), cell)) return new Check(Problem.OVERLAP, cell);
+        }
+        return Check.CLEAR;
+    }
+
+    static boolean reserved(ServerLevel level, BlockPos pos) {
+        var state = LOADED.get(level.getServer());
+        return state != null && state.level == level && state.reserved.contains(pos);
+    }
+
+    static void reload(ServerPlayer player, Projects projects) {
+        var current = new ToySites(player, projects);
+        LOADED.put(player.level().getServer(), current);
+        PacketDistributor.sendToPlayer(player, new Update(Update.CLEAR, null, 0, false));
+        for (var site : current.sites) site.refresh(player);
+    }
+
+    static void load(ServerPlayer player) {
+        if (!DriveServer.allowed(player)) return;
+        try {
+            reload(player, new ProjectStore(player).state());
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
+    }
+
+    static void stop(MinecraftServer server) { LOADED.remove(server); }
+
+    static void tick(MinecraftServer server, DriveSession session) {
+        var state = LOADED.get(server);
+        if (state == null) return;
+        if (server.isPublished() || state.player.hasDisconnected() || state.player.level() != state.level) {
+            stop(server);
+            if (!state.player.hasDisconnected()) {
+                PacketDistributor.sendToPlayer(state.player, new Update(Update.CLEAR, null, 0, false));
+            }
+            return;
+        }
+        var car = session == null ? null : session.personalCar();
+        for (var site : state.sites) {
+            if (server.getTickCount() % 10 == 0) site.refresh(state.player);
+            site.progress(state.player, car);
+        }
+    }
+
+    static void nearby(ServerLevel level, AABB query, List<AABB> out) {
+        var state = LOADED.get(level.getServer());
+        if (state == null || state.level != level) return;
+        for (var site : state.sites) {
+            if (!site.visible) continue;
+            for (var box : site.deck) if (box.intersects(query)) out.add(box);
+        }
+    }
+
+    static double top(ServerLevel level, BlockPos floor, double y) {
+        var boxes = new ArrayList<AABB>();
+        double x = floor.getX() + .5, z = floor.getZ() + .5;
+        nearby(level, new AABB(x - .01, y - .01, z - .01, x + .01, y + .1, z + .01), boxes);
+        for (var box : boxes) y = Math.max(y, box.maxY);
+        return y;
+    }
+}

@@ -14,16 +14,16 @@ import net.minecraft.resources.Identifier;
 public final class CourseBook {
     private CourseBook() {}
 
-    public enum Problem { CLEAR, GROUND, OCCUPIED, ENTITY, PROTECTED, HEIGHT, UNLOADED, REACH }
+    public enum Problem { CLEAR, GROUND, OCCUPIED, ENTITY, PROTECTED, HEIGHT, UNLOADED, REACH, LENGTH, SLOPE, OVERLAP }
 
     public record Check(Problem problem, BlockPos pos) {
         public static final Check CLEAR = new Check(Problem.CLEAR, BlockPos.ZERO);
 
-        private Check(RegistryFriendlyByteBuf in) {
+        public Check(RegistryFriendlyByteBuf in) {
             this(in.readEnum(Problem.class), in.readBlockPos());
         }
 
-        private void write(RegistryFriendlyByteBuf out) {
+        public void write(RegistryFriendlyByteBuf out) {
             out.writeEnum(problem);
             out.writeBlockPos(pos);
         }

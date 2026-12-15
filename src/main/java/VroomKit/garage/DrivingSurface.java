@@ -70,7 +70,7 @@ record DrivingSurface(ServerLevel level, List<AABB> road) {
                 .filter(b -> b.minX <= 0.5 && b.maxX >= 0.5 && b.minZ <= 0.5 && b.maxZ >= 0.5)
                 .mapToDouble(b -> b.maxY).max().orElse(0);
         if (top <= 0) return fail(player, pos, "support");
-        var state = State.parked(x, pos.getY() + top, z, direction.toYRot() + 90.0);
+        var state = State.parked(x, ToySites.top(level, pos, pos.getY() + top), z, direction.toYRot() + 90.0);
         if (!safe(player, state, preview)) return fail(player, pos, "occupied");
         return state;
     }
@@ -141,6 +141,7 @@ record DrivingSurface(ServerLevel level, List<AABB> road) {
         for (var shape : level.getBlockCollisions(null, query)) {
             shape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> boxes.add(new AABB(x1, y1, z1, x2, y2, z2)));
         }
+        if (road.isEmpty()) ToySites.nearby(level, query, boxes);
         for (var tile : road) if (tile.intersects(query)) boxes.add(tile);
         return boxes;
     }

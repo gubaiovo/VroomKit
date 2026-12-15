@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.SeriesResult;
+import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
@@ -33,7 +34,8 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("9")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("10")
+                .playToClient(ToyLayout.Update.TYPE, ToyLayout.Update.CODEC)
                 .playToClient(SeriesResult.TYPE, SeriesResult.CODEC)
                 .playToClient(TrialStatus.TYPE, TrialStatus.CODEC)
                 .playToClient(CourseBook.Survey.TYPE, CourseBook.Survey.CODEC)
@@ -57,15 +59,24 @@ public final class DriveServer {
             var server = event.getServer();
             if (server.isPaused() || !server.tickRateManager().runsNormally()) return;
             var session = SESSIONS.get(server);
+            ToySites.tick(server, session);
             if (session != null) session.tick();
         });
         events.addListener((PlayerEvent.PlayerLoggedInEvent event) -> CourseJournal.login(event.getEntity()));
-        events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> close(event.getEntity(), false));
-        events.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> close(event.getEntity(), true));
+        events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            close(event.getEntity(), false);
+            ToySites.stop(event.getEntity().level().getServer());
+        });
+        events.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            close(event.getEntity(), true);
+            ToySites.load(event.getEntity());
+        });
+        events.addListener((PlayerEvent.PlayerRespawnEvent event) -> ToySites.load(event.getEntity()));
         events.addListener((ServerStoppedEvent event) -> {
             SESSIONS.remove(event.getServer());
             GuideBook.stop(event.getServer());
             SeriesPage.stop(event.getServer());
+            ToySites.stop(event.getServer());
         });
     }
 

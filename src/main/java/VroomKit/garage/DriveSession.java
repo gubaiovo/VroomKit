@@ -44,6 +44,11 @@ final class DriveSession {
         this.state = state;
     }
 
+    State personalCar() {
+        return permit instanceof DrivePermit.Owned && deployed() && !display.isRemoved()
+                && recovery.condition() == DriveStatus.Condition.UPRIGHT ? state : null;
+    }
+
     boolean parkedOn(BlockPos tray, Vehicle.Id car) {
         return permit instanceof DrivePermit.Owned box && deployed() && (car == null || car.equals(box.key.id()))
                 && recovery.condition() == DriveStatus.Condition.UPRIGHT && !display.isRemoved()

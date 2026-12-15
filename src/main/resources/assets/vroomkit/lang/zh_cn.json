@@ -474,5 +474,10 @@
   "vroomkit.series.latest": "上次获得    %s",
   "vroomkit.series.opening": "星桥系列",
   "vroomkit.series.close": "点击收好",
-  "vroomkit.series.skip": "点击跳过"
+  "vroomkit.series.skip": "点击跳过",
+
+  "vroomkit.course.length": "请跨过 1 至 6 格空隙，换一个支点。",
+  "vroomkit.course.slope": "高差最多 1 格，升降 1 格至少要跨 2 格。",
+  "vroomkit.course.overlap": "%s 和已搭好的路线或桥面重叠。",
+  "vroomkit.works.progress": "路线标记  %s / %s"
 }

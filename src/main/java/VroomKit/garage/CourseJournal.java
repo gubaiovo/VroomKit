@@ -41,7 +41,7 @@ final class CourseJournal {
     static void login(ServerPlayer player) {
         if (!DriveServer.allowed(player) || DriveServer.busy(player)) return;
         try {
-            new ProjectStore(player);
+            ToySites.reload(player, new ProjectStore(player).state());
             new SeriesLedger(player); // Resume a committed debit before another award can reuse its slots.
             var journal = open(player.level().getServer());
             journal.recover(player);

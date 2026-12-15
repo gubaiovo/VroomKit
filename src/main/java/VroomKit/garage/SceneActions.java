@@ -137,7 +137,8 @@ final class SceneActions {
         if (!player.isWithinBlockInteractionRange(pos.below(), 0)) return "reach";
         if (!canEdit(player, pos)) return "protected";
         if (!SceneBlock.attached(part).canSurvive(level, pos)) return "support";
-        if (garage.reserved(part.dimension(), pos) || level.getBlockState(pos) != Blocks.AIR.defaultBlockState()
+        if (ToySites.reserved(level, pos) || garage.reserved(part.dimension(), pos)
+                || level.getBlockState(pos) != Blocks.AIR.defaultBlockState()
                 || level.getBlockEntity(pos) != null
                 || !level.getEntities((Entity) null, new AABB(pos).deflate(1e-6), e -> !e.isSpectator()).isEmpty()) {
             return "occupied";
