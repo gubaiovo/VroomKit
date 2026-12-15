@@ -88,10 +88,10 @@ class WorkShelfTest {
 
     @Test void shellsAndMarkersContainOnlyConstructionData() {
         var body = new Body(SeriesCars.PAPER_MOON.body(), "ivory", Tires.TREAD);
-        assertEquals(1, body.bill().get("starter_box"));
+        assertEquals(1, body.bill().get("planks"));
         assertEquals(1, body.bill().get("tire_tread"));
         assertEquals(-1, body.bill().get("tire_road"));
-        assertEquals(Map.of("starter_box", 1), new Body(Shell.STOCK, "mint", Tires.ROAD).bill());
+        assertEquals(Map.of("iron_ingot", 1, "planks", 1, "redstone", 1), new Body(Shell.STOCK, "mint", Tires.ROAD).bill());
         var pins = new Pins(List.of(new Pin(0, 0, 0), new Pin(3, 2, 15), new Pin(1, 0, 1)), true);
         assertTrue(pins.bill().isEmpty());
         for (var draft : List.of(work.fork("Shell", "", body), work.fork("Course", "", pins))) {

@@ -27,7 +27,11 @@ public final class Materials {
     }
 
     public static ItemStack stack(String part) {
-        var key = Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, part);
+        var key = switch (part) {
+            case "planks" -> Identifier.withDefaultNamespace("oak_planks");
+            case "iron_ingot", "redstone" -> Identifier.withDefaultNamespace(part);
+            default -> Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, part);
+        };
         return new ItemStack(BuiltInRegistries.ITEM.getValue(key));
     }
 

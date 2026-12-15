@@ -130,7 +130,10 @@ public record LocalWork(Key key, String title, String credit, Parent parent, Des
         @Override public String kind() { return "car_shell"; }
         @Override public Map<String, Integer> bill() {
             var result = new LinkedHashMap<>(Materials.delta(Shell.STOCK, shell, Tires.ROAD, tires));
-            result.put("starter_box", 1);
+            // A crafted box pairs with a car immediately. Charge its ingredients, never an existing kit.
+            result.put("planks", 1);
+            result.put("iron_ingot", 1);
+            result.put("redstone", 1);
             return Map.copyOf(result);
         }
     }

@@ -6,7 +6,10 @@ import VroomKit.workshop.Materials;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 
 /** Moving a kit, building a road and taking it back share the same receipt protocol as rewards. */
@@ -44,7 +47,23 @@ final class ProjectStore {
     }
 
     private ItemStack sample(Build build, String name) {
+        if (name.startsWith("planks@")) {
+            var wood = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(name.substring(7))));
+            if (!wood.is(ItemTags.PLANKS)) throw new WorldFile.Fault("Plank type unavailable");
+            return wood;
+        }
         return Projects.KIT.equals(name) ? CarKit.boxed(build.replica(shelf())) : Materials.stack(name);
+    }
+
+    /** Record the selected wood species so recovery cannot debit a different stack. */
+    private int takePlank(InventoryCommit.Plan plan) {
+        for (var stack : player.getInventory().getNonEquipmentItems()) {
+            if (!stack.is(ItemTags.PLANKS)) continue;
+            var sample = new ItemStack(stack.getItem());
+            if (!ItemStack.isSameItemSameComponents(stack, sample)) continue;
+            return plan.take("planks@" + BuiltInRegistries.ITEM.getKey(stack.getItem()), sample, 1);
+        }
+        return 0;
     }
 
     Quote quote(Build build, boolean removing) {
@@ -59,7 +78,7 @@ final class ProjectStore {
             String name = line.getKey();
             int amount = line.getValue();
             if (amount <= 0) continue;
-            int taken = plan.take(name, Materials.stack(name), amount);
+            int taken = name.equals("planks") ? takePlank(plan) : plan.take(name, Materials.stack(name), amount);
             if (taken < amount) missing.put(name, amount - taken);
         }
         if (!missing.isEmpty()) return new Quote(Map.copyOf(missing), false, null);

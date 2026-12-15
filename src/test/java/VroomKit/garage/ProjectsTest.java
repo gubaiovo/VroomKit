@@ -38,9 +38,11 @@ class ProjectsTest {
         var other = Build.make(design, dimension, origin, 0);
         assertNotEquals(build.car(), other.car());
         assertNull(build.anchor());
-        var cost = batch(new Slot(12, "starter_box", 1, 1, Projects.KIT),
+        var cost = batch(new Slot(12, "planks@minecraft:birch_planks", 1, 1, Projects.KIT),
+                new Slot(13, "iron_ingot", 1, 0), new Slot(14, "redstone", 1, 0),
                 new Slot(15, "tire_tread", 1, 1, "tire_road"));
-        assertEquals(build.bill(book.shelf(), false), cost.bill());
+        assertEquals(build.bill(book.shelf(), false), new Order(build, false, cost).charged());
+        assertEquals(1, cost.bill().get("planks@minecraft:birch_planks"));
         var pending = book.prepare(new Order(build, false, cost));
         var file = new WorldFile<>(folder.resolve("orders.vk"), Projects.class);
         file.put(null, pending);

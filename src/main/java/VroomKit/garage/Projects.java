@@ -92,7 +92,14 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         }
     }
 
-    record Order(Build build, boolean removing, InventoryCommit batch) {}
+    record Order(Build build, boolean removing, InventoryCommit batch) {
+        Map<String, Integer> charged() {
+            if (batch == null) return Map.of();
+            var totals = new HashMap<String, Integer>();
+            batch.bill().forEach((id, n) -> totals.merge(id.startsWith("planks@") ? "planks" : id, n, Integer::sum));
+            return Map.copyOf(totals);
+        }
+    }
 
     Projects {
         Objects.requireNonNull(shelf);
@@ -110,8 +117,7 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
             if (pending.removing ? !builds.contains(order) : ids.contains(order.id) || order.car != null && cars.contains(order.car)) {
                 throw new WorldFile.Fault("Stale build request");
             }
-            var actual = pending.batch == null ? Map.of() : pending.batch.bill();
-            if (!order.bill(shelf, pending.removing).equals(actual)
+            if (!order.bill(shelf, pending.removing).equals(pending.charged())
                     || pending.batch != null && receipt.equals(pending.batch.id().toString())) {
                 throw new WorldFile.Fault("Construction bill changed");
             }
