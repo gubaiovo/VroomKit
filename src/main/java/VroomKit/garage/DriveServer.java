@@ -9,6 +9,7 @@ import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
+import VroomKit.workshop.CarCard;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Workbench;
 import java.util.IdentityHashMap;
@@ -36,7 +37,11 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("12")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("13")
+                .playToClient(CarCard.TYPE, CarCard.CODEC)
+                .playToServer(CarCard.Inscription.TYPE, CarCard.Inscription.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) CollectionPage.save(player, packet);
+                })
                 .playToClient(Studio.TYPE, Studio.CODEC)
                 .playToServer(Studio.Request.TYPE, Studio.Request.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) StudioPage.handle(player, packet);
@@ -89,6 +94,7 @@ public final class DriveServer {
             SESSIONS.remove(event.getServer());
             GuideBook.stop(event.getServer());
             SeriesPage.stop(event.getServer());
+            CollectionPage.stop(event.getServer());
             StudioPage.stop(event.getServer());
             Placement.stop(event.getServer());
             ToySites.stop(event.getServer());
@@ -270,6 +276,7 @@ public final class DriveServer {
     private static void close(ServerPlayer player, boolean notify) {
         GuideBook.close(player);
         SeriesPage.stop(player.level().getServer());
+        CollectionPage.stop(player.level().getServer());
         StudioPage.stop(player.level().getServer());
         Placement.stop(player.level().getServer());
         var session = current(player);

@@ -95,6 +95,35 @@ class GarageTest {
     }
 
     @Test
+    void oneInscriptionPreservesTheSourceAndBoxAndNeverPartiallyWrites() {
+        var original = garage.create(owner, "S-01");
+        var source = garage.saveDesign(owner, original.id());
+        var built = garage.pair(owner, garage.rebuild(owner, source.key()).id());
+        var key = new Garage.Key(built.id(), built.holderVersion());
+        var plate = new Vehicle.Plate("秋日", "给下一次绕桌的自己");
+        int before = writes.get();
+        assertThrows(IllegalArgumentException.class,
+                () -> garage.inscribe(owner, built.id(), " ", plate, Vehicle.Paint.MINT));
+        assertThrows(IllegalArgumentException.class,
+                () -> garage.inscribe(other, built.id(), "copy", plate, Vehicle.Paint.RED));
+        assertSame(built, garage.resolveKey(owner, key));
+        assertEquals(before, writes.get());
+
+        var signed = garage.inscribe(owner, built.id(), "远行", plate, Vehicle.Paint.MINT);
+        assertEquals(signed, garage.inscribe(owner, built.id(), "远行", plate, Vehicle.Paint.MINT));
+        assertEquals(before + 1, writes.get());
+        var reload = new Garage(garage.snapshot(), writes::incrementAndGet);
+        assertEquals(signed, reload.resolveKey(owner, key));
+        assertEquals(plate, signed.plate());
+        assertEquals("远行", signed.name());
+        assertEquals("design", signed.series());
+        assertEquals(built.source(), signed.source());
+        assertEquals(built.spec().painted(Vehicle.Paint.MINT), signed.spec());
+        assertEquals(original, reload.owned(owner, original.id()));
+        assertEquals(source, reload.blueprint(source.key()));
+    }
+
+    @Test
     void rejectsConflictsAndIllFormedNamesWithoutDirtyingTheWorld() {
         var a = garage.create(owner, "甲");
         var design = garage.saveDesign(owner, a.id());

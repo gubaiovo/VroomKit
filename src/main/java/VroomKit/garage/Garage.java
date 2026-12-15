@@ -234,9 +234,13 @@ final class Garage {
     }
 
     Vehicle inscribe(UUID actor, Vehicle.Id id, String name, Vehicle.Plate plate) {
+        return inscribe(actor, id, name, plate, owned(actor, id).spec().paint());
+    }
+
+    Vehicle inscribe(UUID actor, Vehicle.Id id, String name, Vehicle.Plate plate, Vehicle.Paint paint) {
         if (shelved(id)) throw new IllegalArgumentException("Take the display down first");
         var car = owned(actor, id);
-        var next = car.inscribed(name, plate);
+        var next = car.inscribed(name, plate).edited(name, car.spec().painted(paint));
         if (!next.equals(car)) {
             cars.put(id, next);
             changed.run();

@@ -81,7 +81,7 @@ public final class GarageCommands {
                 .then(scene)
                 .then(literal("mark").then(plate))
                 .then(ranges)
-                .executes(action(false, (a, ctx) -> a.dialogs.cars(1)))
+                .executes(action(false, (a, ctx) -> a.dialogs.cars(0)))
                 .then(literal("page").then(argument("page", integer(1))
                         .executes(action(false, (a, ctx) -> a.dialogs.cars(getInteger(ctx, "page"))))))
                 .then(literal("new").executes(action(true, (a, ctx) ->

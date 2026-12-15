@@ -1,0 +1,249 @@
+package VroomKit.client;
+
+import VroomKit.challenge.LocalWork;
+import VroomKit.workshop.CarCard;
+import VroomKit.workshop.CarCard.State;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+/** Browsing, previewing and signing stay on the same car. A model never grants a driving key. */
+final class GarageScreen extends PanelScreen {
+    private static final List<String> PAINTS = List.of("amber", "cyan", "red", "mint", "cobalt", "ivory");
+    private final CarCard view;
+    private final CarCard.Info car;
+    private CarItemModel.Frame preview;
+    private WorkshopCamera camera = WorkshopCamera.HOME;
+    private String paint;
+    private EditBox name, author, note;
+    private boolean editing, error, dragging, sent;
+    private int rail, x, area, modelTop, modelHeight;
+
+    GarageScreen(CarCard view) {
+        super(t("title"));
+        this.view = view;
+        car = view.car();
+        if (car != null) look(car.paint());
+    }
+
+    private static Component t(String key, Object... args) {
+        return Component.translatable("vroomkit.garage." + key, args);
+    }
+
+    private void look(String id) {
+        paint = id;
+        preview = CarItemModel.workshop(car.body(), id, car.tires(), WorkshopPlan.AUTO);
+    }
+
+    String vehicle() { return view.rows().get(view.index()).id(); }
+
+    private void run(String command) {
+        if (sent || minecraft.player == null) return;
+        sent = true;
+        super.onClose();
+        minecraft.player.connection.sendCommand("vroomkit garage " + command);
+    }
+
+    @Override protected void init() {
+        size(490, 304);
+        rail = Math.clamp(w * 27 / 100, 89, 130);
+        x = left + rail + 18;
+        area = right - 10 - x;
+        modelTop = top + 60;
+        modelHeight = Math.min(h - 159, area / 2);
+        if (editing) {
+            form();
+            return;
+        }
+        button("done", Component.literal("×"), right - 30, top + 5, 23, 19, false, this::onClose);
+        int column = right - 35;
+        if (view.creative()) button("new", t("new"), column -= 71, top + 5, 68, 19, false, () -> run("new"));
+        if (view.archive()) button("archive", t("archive"), column - 70, top + 5, 66, 19, false, () -> run("blueprints"));
+        if (car == null) return;
+        int rowHeight = (h - 68) / CarCard.PAGE;
+        for (int i = 0; i < view.rows().size(); i++) addRenderableWidget(new Entry(i, rowHeight));
+        if (view.page() > 1) button("prev", Component.literal("<"), left + 8, bottom - 28, 22, 19, false,
+                () -> run("page " + (view.page() - 1)));
+        if (view.page() * CarCard.PAGE < view.total()) button("next", Component.literal(">"), left + rail - 14,
+                bottom - 28, 22, 19, false, () -> run("page " + (view.page() + 1)));
+        var state = car.state();
+        if (state == State.DRIVING) {
+            action(0, 1, "pack", () -> run("pack " + vehicle()));
+            return;
+        }
+        boolean shelved = state == State.DISPLAYED || state == State.MISSING_DISPLAYED;
+        int count = shelved ? 2 : 4;
+        boolean kit = state == State.UNPAIRED || state == State.MISSING || state == State.MISSING_DISPLAYED;
+        if (!shelved) {
+            action(0, count, "workshop", () -> run("workshop " + vehicle()));
+            action(1, count, "plate", () -> {
+                editing = true;
+                rebuildWidgets();
+            });
+        }
+        action(count - 2, count, "shell", () -> run("shell " + vehicle()));
+        action(count - 1, count, kit ? state == State.UNPAIRED ? "pair" : "find" : "scene",
+                () -> run((kit ? "kit " : "scene for ") + vehicle()));
+    }
+
+    private void action(int i, int count, String key, Runnable run) {
+        int unit = (area + 3) / count;
+        button(key, t(key), x + unit * i, bottom - 32, unit - 3, 22, i == 0 && count == 4 || count < 4 && i == count - 1, run);
+    }
+
+    private final class Entry extends Choice {
+        private final int index;
+        Entry(int i, int unit) {
+            super("row" + i, Component.literal(view.rows().get(i).name()), left + 8, top + 36 + i * unit, rail,
+                    unit - 3, view.index() == i, () -> run("select " + view.rows().get(i).id()));
+            index = i;
+            active = !primary;
+        }
+
+        @Override protected void extractContents(GuiGraphicsExtractor g) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            int mid = y + h / 2;
+            g.fill(x, y, x + w, y + h, primary ? 0xFF1B504D : isHighlighted() ? HOVER : CARD);
+            if (primary || isFocused()) g.fill(x, y, x + 3, y + h, primary ? MINT : GOLD);
+            line(g, label, x + 8, mid - 10, w - 13, WHITE);
+            line(g, Component.literal("#" + view.rows().get(index).code()), x + 8, mid + 2, w - 13, primary ? MINT : GREY);
+        }
+    }
+
+    private void form() {
+        int a = left + 13, full = w - 26;
+        int nameWidth = view.creative() ? full - 95 : full;
+        name = field(a, top + 53, nameWidth, 48, name == null ? view.rows().get(view.index()).name() : name.getValue(), t("name"));
+        if (view.creative()) button("paint", t("color." + paint), a + nameWidth + 4, top + 53, 91, 19, false, () -> {
+            look(PAINTS.get((PAINTS.indexOf(paint) + 1) % PAINTS.size()));
+            rebuildWidgets();
+        });
+        author = field(a, top + 95, full, 32, author == null ? car.author() : author.getValue(), t("optional"));
+        note = field(a, top + 137, full, 96, note == null ? car.note() : note.getValue(), t("optional"));
+        button("cancel", t("cancel"), a, bottom - 33, 84, 22, false, this::cancel);
+        button("apply", t("apply"), right - 115, bottom - 33, 102, 22, true, this::apply);
+    }
+
+    private void cancel() {
+        editing = error = false;
+        name = author = note = null;
+        look(car.paint());
+        rebuildWidgets();
+    }
+
+    private void apply() {
+        if (sent) return;
+        String label = name.getValue().strip(), alias = author.getValue().strip(), message = note.getValue().strip();
+        try {
+            LocalWork.printable(label, 24);
+            LocalWork.printable(alias, 16);
+            LocalWork.printable(message, 48);
+            if (label.isEmpty()) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException invalid) {
+            error = true;
+            return;
+        }
+        sent = true;
+        ClientPacketDistributor.sendToServer(new CarCard.Inscription(view.token(), label, alias, message, paint));
+        super.onClose();
+    }
+
+    @Override public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape() && editing) {
+            cancel();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    private boolean overCar(double mx, double my) {
+        return car != null && !editing && mx >= x && mx < x + area && my >= modelTop && my < modelTop + modelHeight;
+    }
+
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        if (event.isLeftMouse() && overCar(event.x(), event.y())) {
+            dragging = true;
+            if (twice) camera = WorkshopCamera.HOME;
+            return true;
+        }
+        return super.mouseClicked(event, twice);
+    }
+
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging) return super.mouseDragged(event, dx, dy);
+        camera = camera.drag(dx, dy);
+        return true;
+    }
+
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (!dragging) return super.mouseReleased(event);
+        dragging = false;
+        return true;
+    }
+
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        frame(g);
+        if (editing) {
+            line(g, t("plate"), left + 12, top + 10, w - 24, MINT);
+            line(g, t("name"), left + 13, top + 40, w - 26, WHITE);
+            line(g, t("author"), left + 13, top + 82, w - 26, WHITE);
+            line(g, t("note"), left + 13, top + 124, w - 26, WHITE);
+            fit(g, t(error ? "invalid" : "plate_hint"), left + w / 2, bottom - 51, w - 24, error ? BAD : GREY);
+        } else {
+            line(g, t("total", view.total()), left + 12, top + 10, w - 174, MINT);
+            if (car == null) {
+                fit(g, t(view.creative() ? "empty" : "empty_readonly"), left + w / 2, top + h / 2 - 8, w - 32, WHITE);
+                fit(g, t("challenge_hint"), left + w / 2, top + h / 2 + 14, w - 32, GREY);
+            } else {
+                card(g);
+            }
+        }
+        super.extractRenderState(g);
+    }
+
+    private void card(GuiGraphicsExtractor g) {
+        if (view.total() > CarCard.PAGE) {
+            fit(g, Component.literal(view.page() + " / " + Math.ceilDiv(view.total(), CarCard.PAGE)),
+                    left + 8 + rail / 2, bottom - 19, rail - 46, GREY);
+        }
+        var state = t("status." + car.state().name().toLowerCase(Locale.ROOT));
+        int stateWidth = Math.min(area / 3, font.width(state) + 12);
+        var row = view.rows().get(view.index());
+        line(g, Component.literal(row.name()), x + 2, top + 42, area - stateWidth - 8, WHITE);
+        fit(g, state, x + area - stateWidth / 2, top + 46, stateWidth, MINT);
+        g.fill(x, modelTop, right - 10, modelTop + modelHeight, WELL);
+        TurntableRenderer.extract(g, preview, null, camera, x, modelTop, right - 10, modelTop + modelHeight);
+        if (overCar(g.mouseX(), g.mouseY())) g.requestCursor(CursorTypes.RESIZE_ALL);
+        if (g.mouseX() >= x && g.mouseX() < x + area && g.mouseY() > top + 32 && g.mouseY() < modelTop) {
+            g.setTooltipForNextFrame(Component.literal(row.id()), g.mouseX(), g.mouseY());
+        }
+        int y = modelTop + modelHeight + 6;
+        var source = t("series." + car.series());
+        if (!car.source().isEmpty()) source = source.copy().append("  " + car.source());
+        boolean unknown = car.series().equals("rebuilt") && car.source().isEmpty();
+        var badge = t(unknown ? "unknown" : car.modified() ? "modified" : "original");
+        int sw = Math.min(area / 3, font.width(badge) + 8);
+        line(g, source, x + 1, y, area - sw - 3, GOLD);
+        fit(g, badge, x + area - sw / 2, y + 4, sw, car.modified() ? GOLD : MINT);
+        var tiles = Component.translatable("item.vroomkit." + car.tires().item);
+        line(g, t("short", t("color." + car.paint()), tiles), x + 1, y += 13, area - 2, GREY);
+        if (!car.author().isEmpty()) line(g, t("by", car.author()), x + 1, y += 13, area - 2, MINT);
+        if (!car.note().isEmpty()) line(g, Component.literal(car.note()), x + 1, y += 13, area - 2, WHITE);
+        if (car.author().isEmpty() && car.note().isEmpty()) {
+            var hint = switch (car.state()) {
+                case BOXED -> car.inHand() ? "in_hand" : "kit_ready";
+                case DISPLAYED -> "shelf_hint";
+                case DRIVING -> "pack_hint";
+                case UNPAIRED -> "pair_hint";
+                case MISSING, MISSING_DISPLAYED -> "replace_hint";
+            };
+            fit(g, t(hint), x + area / 2, y + 21, area - 6, GREY);
+        }
+    }
+}

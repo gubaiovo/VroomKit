@@ -12,6 +12,7 @@ import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Condition;
 import VroomKit.control.DriveStatus.Mode;
 import VroomKit.control.DrivingRange;
+import VroomKit.workshop.CarCard;
 import VroomKit.workshop.Workbench;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
@@ -72,6 +73,10 @@ public final class DriveClient {
             event.register(CourseBook.Survey.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
+            });
+            event.register(CarCard.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null) game.gui.setScreen(new GarageScreen(packet));
             });
             event.register(Studio.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();

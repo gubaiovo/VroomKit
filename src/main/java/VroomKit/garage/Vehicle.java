@@ -90,6 +90,8 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         }
     }
 
+    String series() { return origin.name().toLowerCase(java.util.Locale.ROOT); }
+
     Vehicle in(State next) {
         return next == state ? this : new Vehicle(id, owner, holderVersion, next, name, spec, source, plate, origin);
     }
