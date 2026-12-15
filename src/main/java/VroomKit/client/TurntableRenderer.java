@@ -39,7 +39,7 @@ final class TurntableRenderer extends PictureInPictureRenderer<TurntableRenderer
         double yaw = Math.toRadians(camera.yaw()), pitch = Math.toRadians(camera.pitch());
         double depth = .5 * Math.abs(Math.sin(yaw)) + .30 * Math.abs(Math.cos(yaw));
         double height = .25 * Math.cos(pitch) + depth * Math.sin(pitch);
-        float scale = (float) Math.min(292, (y1 - y0 - 4) / height) * camera.zoom();
+        float scale = (float) Math.min(350, (y1 - y0 - 4) / height) * camera.zoom();
         Scene scene = (pose, nodes) -> {
             pose.rotateDegrees(Axis.XP, camera.pitch());
             pose.rotateDegrees(Axis.YP, -camera.yaw());

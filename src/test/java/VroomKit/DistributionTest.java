@@ -51,6 +51,25 @@ class DistributionTest {
     }
 
     @Test
+    void workshopHelpCoversControlsAndPlacementConflicts() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            for (String locale : List.of("en_us", "zh_cn")) {
+                var lang = language(jar, locale);
+                for (String control : List.of("tire_road", "tire_tread", "undo", "redo", "reset", "align",
+                        "auto", "rotate", "close", "save")) {
+                    String key = "vroomkit.workshop." + control;
+                    assertTrue(lang.has(key), key);
+                    assertTrue(lang.has(key + "_hint"), key);
+                }
+                for (var conflict : VroomKit.workshop.Shell.Conflict.values()) {
+                    String key = "vroomkit.workshop." + conflict.name().toLowerCase(java.util.Locale.ROOT);
+                    assertTrue(lang.has(key), key);
+                }
+            }
+        }
+    }
+
+    @Test
     void garageDialogsAndPaintVariantsShipInTheSameJar() throws IOException {
         try (var jar = new JarFile(artifact.toFile())) {
             var zh = language(jar, "zh_cn");

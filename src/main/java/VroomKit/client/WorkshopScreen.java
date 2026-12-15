@@ -28,7 +28,8 @@ final class WorkshopScreen extends Screen {
     private static final int W = 512, H = 314, RAIL = 446, ROW = 20, FACING = 356, CARD = 45;
     private static final int PANEL = 0xFF1D3647, WELL = 0xFF0A1824, RIM = 0xFF395769;
     private static final Part[] PARTS = Part.values();
-    private static final String[] DIRECTIONS = {"nose", "right", "tail", "left"};
+    private static final String[] DIRECTIONS = {"right", "down", "left", "up"};
+    private static final Shell CAT = Draft.cat();
 
     private record Control(String key, int x, int y, int width, int height, Runnable run) {
         boolean hit(int mx, int my) {
@@ -63,12 +64,13 @@ final class WorkshopScreen extends Screen {
                 new Control("tires", 284, 5, 104, 19, draft::swapTires),
                 new Control("undo", 393, 5, 52, 19, draft::undo),
                 new Control("redo", 450, 5, 52, 19, draft::redo),
+                new Control("align", 124, 35, 43, 16, () -> camera = WorkshopCamera.PLAN),
                 new Control("reset", 171, 35, 42, 16, () -> camera = WorkshopCamera.HOME),
                 new Control("stock", 10, 196, 65, 24, () -> preset(Shell.STOCK)),
-                new Control("cat", 80, 196, 68, 24, () -> preset(Draft.cat())),
+                new Control("cat", 80, 196, 68, 24, () -> preset(CAT)),
                 new Control("bare", 153, 196, 65, 24, () -> preset(Shell.EMPTY)),
                 new Control("auto", RAIL, 35, 50, 17, () -> selectLayer(AUTO)),
-                new Control("rotate", 460, 196, 42, 24, () -> face(turn + 1)),
+                new Control("rotate", 460, 196, 42, 24, () -> face(WorkshopPlan.rotate(turn, 1))),
                 new Control("close", 10, 285, 76, 21, this::onClose),
                 new Control("save", 405, 285, 97, 21, this::save));
         refresh();
@@ -84,7 +86,8 @@ final class WorkshopScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void tick() {
-        if (flash > 0 && --flash == 0) placed = null;
+        // Keep a successful placement visible until the pointer moves if the next one would fail.
+        if (flash > 0 && --flash == 0 && placed != null && grid() && cursor().allowed()) placed = null;
     }
 
     private static Component t(String key, Object... args) {
@@ -122,12 +125,15 @@ final class WorkshopScreen extends Screen {
     }
 
     private void preset(Shell shell) {
-        draft.replace(shell);
-        layer = AUTO;
+        if (draft.current().equals(shell)) selectLayer(AUTO);
+        else {
+            draft.replace(shell);
+            layer = AUTO;
+        }
     }
 
     private void face(int direction) {
-        turn = WorkshopPlan.rotate(0, direction);
+        turn = direction;
         placed = null;
     }
 
@@ -243,10 +249,8 @@ final class WorkshopScreen extends Screen {
                 if (!enabled(c, status())) return true;
                 var body = draft.current();
                 var tires = draft.tires();
-                int before = layer;
                 c.run.run();
                 if (draft.current() != body || draft.tires() != tires) refresh();
-                else if (before != layer && !c.key.equals("auto")) refreshCar();
                 sound(1);
                 return true;
             }
@@ -270,6 +274,7 @@ final class WorkshopScreen extends Screen {
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         point(x, y);
         if (pending || dy == 0) return false;
+        if (dragging) return true;
         if (grid() || rail()) {
             if (scroll * dy < 0) scroll = 0;
             scroll += dy;
@@ -295,7 +300,7 @@ final class WorkshopScreen extends Screen {
             refresh();
         } else if (code == InputConstants.KEY_R) {
             if (!event.repeat()) {
-                face(turn + (event.hasShiftDown() ? -1 : 1));
+                face(WorkshopPlan.rotate(turn, event.hasShiftDown() ? -1 : 1));
                 sound(1.12f);
             }
         } else if (code == InputConstants.KEY_MINUS || code == InputConstants.KEY_PAGEDOWN) step(-1);
@@ -323,7 +328,7 @@ final class WorkshopScreen extends Screen {
         label(g, t("title"), 33, 10, PAPER);
         right(g, Component.literal("#" + view.code()), 275, 10, MUTED);
         int nameX = 43 + font.width(t("title"));
-        label(g, Component.literal(font.plainSubstrByWidth(view.name(), 210 - nameX)), nameX, 10, MINT);
+        if (nameX < 208) label(g, Component.literal(font.plainSubstrByWidth(view.name(), 208 - nameX)), nameX, 10, MINT);
 
         var target = grid() && !dragging && !pending && placed == null ? cursor() : null;
         if (target != lastTarget) {
@@ -356,8 +361,8 @@ final class WorkshopScreen extends Screen {
 
     private void drawTurntable(GuiGraphicsExtractor g) {
         g.fill(10, 33, 218, 190, PANEL);
-        label(g, t("preview"), 16, 39, PAPER);
-        right(g, Component.literal(Math.round(camera.zoom() * 100) + "%"), 164, 39, MINT);
+        label(g, layer == AUTO ? t("preview") : t("slice", layer + 1), 16, 39, PAPER);
+        right(g, Component.literal(Math.round(camera.zoom() * 100) + "%"), 117, 39, MINT);
         g.fillGradient(10, 53, 218, 173, 0xFF284657, 0xFF45677A);
         for (int i = 0; i < 13; i++) g.fill(18 + i * 16, 53, 19 + i * 16, 173, 0x146FC8D6);
         for (int i = 0; i < 7; i++) g.fill(10, 65 + i * 16, 218, 66 + i * 16, 0x146FC8D6);
@@ -374,7 +379,9 @@ final class WorkshopScreen extends Screen {
 
     private void drawPlan(GuiGraphicsExtractor g, WorkshopPlan.Placement target) {
         g.fill(224, 33, 502, 190, WELL);
-        label(g, t("plan", draft.current().pieces().size()), GX, 39, PAPER);
+        var heading = grid() && !dragging ? t("coordinates", row() + 1, column() + 1)
+                : t("plan", draft.current().pieces().size(), Shell.LIMIT);
+        fit(g, heading, GX, 39, 152, PAPER);
         right(g, t("front"), RIGHT - 17, 39, GOLD);
         arrow(g, RIGHT - 7, 43, 0, GOLD);
         WorkshopDiagram.plan(g, draft, layer, target);
@@ -396,7 +403,8 @@ final class WorkshopScreen extends Screen {
             var mode = t(layer == AUTO ? "snap" : "manual");
             var caption = p.top() > Shell.LAYERS ? mode : t("landing", mode, span(p));
             label(g, caption, GX, 177, PAPER);
-            right(g, state, 496, 177, target.allowed() ? MINT : BAD);
+            int gap = GX + font.width(caption) + 6;
+            fit(g, state, Math.max(gap, 496 - font.width(state)), 177, 496 - gap, target.allowed() ? MINT : BAD);
         } else if (placed != null) {
             label(g, t("placed", t(placed.part().key()), span(placed)), GX, 177, MINT);
         } else {
@@ -479,7 +487,9 @@ final class WorkshopScreen extends Screen {
     private void drawControl(GuiGraphicsExtractor g, Control c, boolean enabled) {
         boolean active = switch (c.key) {
             case "auto" -> layer == AUTO;
+            case "align" -> camera.equals(WorkshopCamera.PLAN);
             case "stock" -> draft.current().equals(Shell.STOCK);
+            case "cat" -> draft.current().equals(CAT);
             case "bare" -> draft.current().pieces().isEmpty();
             default -> false;
         };
@@ -536,6 +546,7 @@ final class WorkshopScreen extends Screen {
     }
 
     private void fit(GuiGraphicsExtractor g, Component value, int x, int y, int width, int color) {
+        if (width <= 0) return;
         float ratio = Math.min(1f, (float) width / Math.max(1, font.width(value)));
         g.pose().pushMatrix();
         g.pose().translate(x, y).scale(ratio);

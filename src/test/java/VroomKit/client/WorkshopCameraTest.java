@@ -21,6 +21,16 @@ class WorkshopCameraTest {
     }
 
     @Test
+    void alignedViewPointsTheNoseRightAndThePassengerSideDown() {
+        var view = WorkshopCamera.PLAN;
+        assertEquals(0, view.yaw());
+        assertEquals(90, view.pitch());
+        assertEquals(1, view.zoom());
+        assertTrue(view.drag(0, -8).pitch() < view.pitch());
+        assertTrue(view.drag(8, 0).yaw() < view.yaw());
+    }
+
+    @Test
     void motionIsBoundedAndZoomDoesNotSpinTheModel() {
         var high = WorkshopCamera.HOME.drag(1440, 999);
         assertEquals(90, high.pitch());

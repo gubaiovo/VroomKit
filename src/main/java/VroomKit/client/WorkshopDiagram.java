@@ -62,6 +62,13 @@ final class WorkshopDiagram {
                 }
             }
         }
+        // A disconnected part may sit entirely above this slice, or underneath another piece.
+        for (int index : draft.issues().keySet()) {
+            var p = pieces.get(index);
+            int x = RIGHT - p.z() * CELL, y = GY + p.x() * CELL;
+            g.fill(x - 9, y, x, y + 9, INK);
+            g.fill(x - 7, y + 1, x - 2, y + 6, BAD);
+        }
         if (target != null) footprint(g, target);
     }
 
@@ -78,8 +85,12 @@ final class WorkshopDiagram {
         if (w >= 2 * CELL && h >= 2 * CELL) {
             int cx = left + w / 2, cy = top + h / 2;
             g.fill(cx - 9, cy - 9, cx + 9, cy + 9, INK);
-            if (target.allowed()) arrow(g, cx, cy, p.turn(), accent);
-            else cross(g, cx, cy, accent);
+            if (!target.allowed()) cross(g, cx, cy, accent);
+            else if (p.part() == Part.SLOPE || p.part() == Part.CURVE_SHELL) arrow(g, cx, cy, p.turn(), accent);
+            else {
+                for (int i = 0; i < 3; i++) g.fill(cx - 5 + i, cy + i, cx - 3 + i, cy + 2 + i, accent);
+                for (int i = 0; i < 7; i++) g.fill(cx - 2 + i, cy + 2 - i, cx + i, cy + 4 - i, accent);
+            }
         }
         // The pin stays on the clicked stud when a rectangular footprint turns.
         g.fill(right - 9, top + 2, right - 3, top + 8, INK);
@@ -108,6 +119,14 @@ final class WorkshopDiagram {
         g.fill(u, v + 1, u + 1, v + h - 2, 0x42FFFFFF);
         g.fill(u, v + h - 2, u + w, v + h, 0x48091D2D);
         g.fill(u + w - 1, v + 1, u + w, v + h - 2, 0x30091D2D);
+        if (cell == CELL) {
+            for (int i = 1; i < p.length(); i++) {
+                g.fill(u + i * cell - 1, v + 1, u + i * cell, v + h - 2, 0x200B2132);
+            }
+            for (int i = 1; i < p.width(); i++) {
+                g.fill(u + 1, v + i * cell - 1, u + w - 1, v + i * cell, 0x200B2132);
+            }
+        }
         switch (p.part()) {
             case SLOPE, CURVE_SHELL -> {
                 boolean slope = p.part() == Part.SLOPE;
