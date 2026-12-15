@@ -2,6 +2,8 @@ package VroomKit.garage;
 
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
+import VroomKit.workshop.Materials;
+import VroomKit.workshop.Workbench;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -12,6 +14,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import static VroomKit.garage.CarKit.message;
@@ -24,7 +27,12 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("3")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("4")
+                .playToClient(Workbench.View.TYPE, Workbench.View.CODEC)
+                .playToClient(Workbench.Receipt.TYPE, Workbench.Receipt.CODEC)
+                .playToServer(Workbench.Apply.TYPE, Workbench.Apply.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) save(player, packet);
+                })
                 .playToServer(DriveInput.TYPE, DriveInput.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         var session = current(player);
@@ -49,6 +57,29 @@ public final class DriveServer {
                 && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping();
     }
 
+    static void workshop(ServerPlayer player, Garage garage, Vehicle.Id id) {
+        if (!allowed(player) || current(player) != null) {
+            player.sendOverlayMessage(message("deployed"));
+            return;
+        }
+        PacketDistributor.sendToPlayer(player, garage.begin(player.getUUID(), id));
+    }
+
+    private static void save(ServerPlayer player, Workbench.Apply request) {
+        var result = Workbench.Result.STALE;
+        if (allowed(player) && current(player) == null && player.containerMenu == player.inventoryMenu) {
+            try {
+                var garage = GarageData.open(player.level().getServer());
+                result = garage.assemble(player.getUUID(), request, bill -> player.isCreative()
+                        ? Workbench.Result.OK : Materials.exchange(player.getInventory(), bill, true));
+                if (result == Workbench.Result.OK) player.inventoryMenu.broadcastChanges();
+            } catch (GarageData.Unavailable unavailable) {
+                player.sendSystemMessage(message("stale"));
+            }
+        }
+        PacketDistributor.sendToPlayer(player, new Workbench.Receipt(request.token(), result));
+    }
+
     static void use(ServerPlayer player, BlockPos pos, boolean onTop) {
         if (!allowed(player)) {
             player.sendOverlayMessage(message("local"));
@@ -66,6 +97,15 @@ public final class DriveServer {
             return;
         }
         if (current != null) current.end(true);
+        if (player.isShiftKeyDown()) {
+            try {
+                var garage = GarageData.open(player.level().getServer());
+                workshop(player, garage, garage.resolveKey(player.getUUID(), key).id());
+            } catch (GarageData.Unavailable | IllegalArgumentException invalid) {
+                player.sendOverlayMessage(message("stale"));
+            }
+            return;
+        }
         if (!onTop || pos == null) {
             player.sendOverlayMessage(message("aim"));
             return;

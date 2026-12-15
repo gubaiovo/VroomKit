@@ -1,6 +1,6 @@
 package VroomKit.garage;
 
-import VroomKit.room.ScaleSample;
+import VroomKit.workshop.Appearance;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -87,6 +87,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
         body.add(message(text(boxed ? "kit_hint" : "pack_hint")));
         var buttons = new ArrayList<ActionButton>();
         if (boxed) {
+            buttons.add(run(text("workshop"), "workshop " + id));
             buttons.add(run(text(car.holderVersion() == 1 ? "pair" : "find"), "kit " + id));
         } else {
             buttons.add(run(text("pack"), "pack " + id));
@@ -163,11 +164,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     static ItemStackTemplate model(Vehicle.Spec spec) {
-        return switch (spec.paint()) {
-            case AMBER -> ScaleSample.model();
-            case CYAN -> ScaleSample.model("short_cyan");
-            case RED -> ScaleSample.model("short_red");
-        };
+        return new Appearance(spec.body(), colorId(spec.paint()), 32).model();
     }
 
     private static Component label(String name, String code, Vehicle.Spec spec) {

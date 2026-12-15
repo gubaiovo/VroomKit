@@ -72,12 +72,16 @@ public final class Workbench {
                 StreamCodec.ofMember(Receipt::write, Receipt::new);
 
         private Receipt(RegistryFriendlyByteBuf in) {
-            this(in.readUUID(), in.readEnum(Result.class));
+            this(in.readUUID(), result(in.readUnsignedByte()));
+        }
+
+        private static Result result(int id) {
+            return id < Result.values().length ? Result.values()[id] : Result.STALE;
         }
 
         private void write(RegistryFriendlyByteBuf out) {
             out.writeUUID(token);
-            out.writeEnum(result);
+            out.writeByte(result.ordinal());
         }
 
         @Override public Type<Receipt> type() { return TYPE; }

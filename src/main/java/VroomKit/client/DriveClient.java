@@ -6,23 +6,27 @@ import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Condition;
 import VroomKit.control.DriveStatus.Mode;
 import VroomKit.control.DrivingRange;
+import VroomKit.workshop.Workbench;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -48,8 +52,22 @@ public final class DriveClient {
 
     public DriveClient(IEventBus bus) {
         bus.addListener(DriveKeys::register);
-        bus.addListener((RegisterClientPayloadHandlersEvent event) ->
-                event.register(DriveStatus.TYPE, (packet, context) -> receive(packet)));
+        bus.addListener(CarItemModel::register);
+        bus.addListener((RegisterPictureInPictureRenderersEvent event) ->
+                event.register(TurntableRenderer.View.class, TurntableRenderer::new));
+        bus.addListener((AddClientReloadListenersEvent event) -> event.addListener(
+                Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "shells"),
+                (ResourceManagerReloadListener) manager -> CarItemModel.clear()));
+        bus.addListener((RegisterClientPayloadHandlersEvent event) -> {
+            event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
+            event.register(Workbench.View.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null) game.gui.setScreen(new WorkshopScreen(packet));
+            });
+            event.register(Workbench.Receipt.TYPE, (packet, context) -> {
+                if (Minecraft.getInstance().gui.screen() instanceof WorkshopScreen screen) screen.receive(packet);
+            });
+        });
         bus.addListener((RegisterHudLayersEvent event) ->
                 event.registerAboveAll(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driver"), graphics -> {
                     if (status != null && (status.mode() != Mode.PARK || age < 100)) {
@@ -65,7 +83,10 @@ public final class DriveClient {
         events.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> reset());
         events.addListener((ClientPlayerNetworkEvent.Clone event) -> reset());
         events.addListener((LevelEvent.Unload event) -> {
-            if (event.getLevel().isClientSide()) reset();
+            if (event.getLevel().isClientSide()) {
+                reset();
+                CarItemModel.clear();
+            }
         });
         events.addListener((RenderHandEvent event) -> {
             if (driver != null) event.setCanceled(true);
