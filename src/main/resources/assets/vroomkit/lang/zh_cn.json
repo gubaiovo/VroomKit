@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "短轴原厂车  ·  0.50 × 0.30 格\n用木板、铁锭和红石粉合成一盒。主手拿车盒，右键地面开始试驾。",
   "vroomkit.guide.help": "输入 /vroomkit 打开指南。\n输入 /vroomkit version 核对版本。",
   "vroomkit.guide.changes": "本次更新",
-  "vroomkit.guide.notes": "纸、木板和红石粉可以合成挑战册。右键平地，预览并放置 C01。按 K 借用豆芽号试跑，按 J 撤场。无需自备车辆，试跑暂不发奖。",
+  "vroomkit.guide.notes": "拿车盒潜行对空右键打开拼装台。点“对齐”让车头朝右。斜头箭头指向低端，按 R 旋转。按 1–6 选起始层，0 恢复自动吸附。放置前可在车身预览落点。",
   "vroomkit.guide.close": "完成",
   "vroomkit.guide.install": "在 mods 文件夹中只保留一份 VroomKit。更新前请备份世界，用副本试装。",
   "vroomkit.guide.room": "试车房",

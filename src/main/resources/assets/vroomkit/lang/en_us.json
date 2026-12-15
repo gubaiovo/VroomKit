@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "Stock short car  ·  0.50 × 0.30 blocks\nCraft a box from planks, an iron ingot and redstone dust. Hold it and use it on the ground.",
   "vroomkit.guide.help": "Use /vroomkit for this guide or /vroomkit version for build details.",
   "vroomkit.guide.changes": "What’s new",
-  "vroomkit.guide.notes": "Craft a guide with paper, planks and redstone dust. Use it on flat ground and place C01. Press K to try Sprout, J to leave. No car needed. No rewards yet.",
+  "vroomkit.guide.notes": "Sneak and use a car box in the air. Align matches the plan. Arrows point downhill on slopes. R turns the part. Pick a starting layer with 1–6, or press 0 for Auto. Hover to preview before placing.",
   "vroomkit.guide.close": "Done",
   "vroomkit.guide.install": "Install only one version of VroomKit in the mods folder. Use a copy of your world to test a new build.",
   "vroomkit.guide.room": "Test room",
