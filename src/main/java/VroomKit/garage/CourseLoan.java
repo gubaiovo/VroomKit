@@ -1,0 +1,69 @@
+package VroomKit.garage;
+
+import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.Sprout;
+import VroomKit.challenge.TrialStatus;
+import VroomKit.control.DrivingRange;
+import VroomKit.motion.ShortChassis.State;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** One temporary driver and display. No garage entry, vehicle key, transferable stack or material bill. */
+final class CourseLoan implements DrivePermit {
+    final CourseSite site;
+    private final ItemStack controller;
+    private final int slot;
+    private boolean driving;
+    private TrialStatus sent;
+    TrialProgress progress;
+
+    CourseLoan(ServerPlayer owner, CourseSite site) {
+        this.site = site;
+        controller = owner.getMainHandItem();
+        slot = owner.getInventory().getSelectedSlot();
+        progress = new TrialProgress(site);
+    }
+
+    @Override public String code() { return "C01"; }
+    @Override public DrivingRange range() { return DrivingRange.DEFAULT; }
+    @Override public boolean deployed() { return driving; }
+
+    @Override public boolean held(ServerPlayer owner) {
+        return owner.getInventory().getSelectedSlot() == slot && owner.getMainHandItem() == controller
+                && controller.getItem() instanceof GuideBook && owner.containerMenu == owner.inventoryMenu;
+    }
+
+    @Override public boolean launch(ServerPlayer owner, DrivingSurface surface, CarDisplay display, State state) {
+        driving = display.appearance.equals(Sprout.CAR) && site.launch().equals(state)
+                && site.inspect(owner, display, false).clear() && surface.safe(owner, state, display);
+        if (!driving) owner.sendOverlayMessage(text("closed"));
+        return driving;
+    }
+
+    @Override public boolean retire() {
+        driving = false;
+        return false;
+    }
+
+    void show(ServerPlayer owner) {
+        PacketDistributor.sendToPlayer(owner, new CourseBook.Site(site.origin(), site.turns()));
+        sync(owner);
+    }
+
+    void sync(ServerPlayer owner) {
+        var next = progress.status();
+        if (next.equals(sent)) return;
+        sent = next;
+        PacketDistributor.sendToPlayer(owner, next);
+    }
+
+    static void clear(ServerPlayer owner) {
+        PacketDistributor.sendToPlayer(owner, new CourseBook.Site(null, 0));
+    }
+
+    static Component text(String key) {
+        return Component.translatable("vroomkit.course." + key);
+    }
+}

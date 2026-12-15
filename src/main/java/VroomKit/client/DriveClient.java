@@ -2,6 +2,7 @@ package VroomKit.client;
 
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Condition;
@@ -65,6 +66,7 @@ public final class DriveClient {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
             });
+            event.register(TrialStatus.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(CourseBook.Site.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
             event.register(Workbench.View.TYPE, (packet, context) -> {
@@ -89,8 +91,8 @@ public final class DriveClient {
         events.addListener((ClientPauseChangeEvent.Post event) -> {
             if (event.isPaused()) suspend();
         });
-        events.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> reset());
-        events.addListener((ClientPlayerNetworkEvent.Clone event) -> reset());
+        events.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> disconnect());
+        events.addListener((ClientPlayerNetworkEvent.Clone event) -> disconnect());
         events.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel().isClientSide()) {
                 reset();
@@ -125,6 +127,7 @@ public final class DriveClient {
         if (status == null || !next.token().equals(status.token())) {
             reset();
             if (next.mode() == Mode.DRIVE) {
+                if (CourseRenderer.active() != null) view = DriveCamera.View.CHASE;
                 driver = game.player;
                 previous = driver.input;
                 driver.input = LOCKED;
@@ -161,6 +164,10 @@ public final class DriveClient {
             // A parked driver may have selected the other kit. Keep the binding until the server accepts.
             if (pack) send(PACK);
             else if (confirm) send(CONFIRM);
+            return;
+        }
+        if (CourseRenderer.active() != null && !exit && (pack || confirm)) {
+            send(pack ? PACK : CONFIRM);
             return;
         }
         if (exit || (pack && status.mode() == Mode.DRIVE)) {
@@ -204,6 +211,11 @@ public final class DriveClient {
 
     private static void send(int keys) {
         ClientPacketDistributor.sendToServer(new DriveInput(status.token(), ++sequence, keys));
+    }
+
+    private static void disconnect() {
+        CourseRenderer.clear();
+        reset();
     }
 
     private static void reset() {

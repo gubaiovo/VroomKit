@@ -4,11 +4,14 @@ import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Site;
 import VroomKit.challenge.Official;
+import VroomKit.challenge.TrialStatus;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.context.ContextKey;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
@@ -17,22 +20,34 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 final class CourseRenderer {
     private static final ContextKey<Frame> KEY = new ContextKey<>(
             Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "course"));
-    private record Frame(Site site, Check preview, CourseMesh mesh) {}
+    private record Frame(Site site, Check preview, int passed, boolean finished, CourseMesh mesh) {}
     private static Site active;
     private static Frame cached;
+    private static TrialStatus progress;
 
     private CourseRenderer() {}
 
     static void receive(Site site) {
         active = site.origin() == null ? null : site;
-        var game = Minecraft.getInstance();
-        if (active != null && game.player != null) {
-            game.player.sendOverlayMessage(Component.translatable("vroomkit.course.placed"));
-        }
+        progress = null;
     }
+
+    static void receive(TrialStatus next) {
+        if (active == null) return;
+        if (progress != null && (next.passed() > progress.passed() || next.finished() && !progress.finished())) {
+            float pitch = next.finished() ? 1.65f : next.passed() == 1 ? .85f : 1.2f;
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                    SoundEvents.NOTE_BLOCK_CHIME, pitch, .45f));
+        }
+        progress = next;
+    }
+
+    static Site active() { return active; }
+    static TrialStatus progress() { return progress; }
 
     static void clear() {
         active = null;
+        progress = null;
         cached = null;
     }
 
@@ -47,11 +62,14 @@ final class CourseRenderer {
             cached = null;
             return;
         }
-        if (cached == null || !site.equals(cached.site) || !java.util.Objects.equals(preview, cached.preview)) {
+        int passed = progress == null ? 0 : progress.passed();
+        boolean finished = progress != null && progress.finished();
+        if (cached == null || !site.equals(cached.site) || !Objects.equals(preview, cached.preview)
+                || cached.passed != passed || cached.finished != finished) {
             var layout = Official.C01.layout(site.turns());
-            var mesh = new CourseMesh(layout, 0, false);
+            var mesh = new CourseMesh(layout, passed, finished);
             if (preview != null) mesh.outline(layout, site.origin(), preview);
-            cached = new Frame(site, preview, mesh);
+            cached = new Frame(site, preview, passed, finished, mesh);
         }
         event.getRenderState().setRenderData(KEY, cached);
     }

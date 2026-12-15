@@ -22,17 +22,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** One short-lived site selection per private host. The reusable book holds no transferable rights. */
 final class GuideBook extends Item {
     private static final Map<MinecraftServer, Ticket> PENDING = new IdentityHashMap<>();
-    private static final Map<MinecraftServer, Placed> ACTIVE = new IdentityHashMap<>();
 
-    private record Ticket(ServerPlayer owner, ServerLevel level, int slot, UUID token, BlockPos origin, int expires) {
+    private record Ticket(ServerPlayer owner, ServerLevel level, int slot, ItemStack book, UUID token, BlockPos origin, int expires) {
         boolean held() {
             return owner.level() == level && owner.getInventory().getSelectedSlot() == slot
-                    && owner.getMainHandItem().getItem() instanceof GuideBook && DriveServer.allowed(owner)
+                    && owner.getMainHandItem() == book && book.getItem() instanceof GuideBook && DriveServer.allowed(owner)
                     && owner.containerMenu == owner.inventoryMenu;
         }
     }
-
-    private record Placed(Ticket ticket, CourseSite site) {}
 
     GuideBook(Properties properties) { super(properties); }
 
@@ -54,8 +51,8 @@ final class GuideBook extends Item {
             player.sendOverlayMessage(CarKit.message("offhand"));
         } else if (!DriveServer.allowed(player)) {
             player.sendOverlayMessage(CarKit.message("local"));
-        } else if (active(player)) {
-            close(player, true);
+        } else if (DriveServer.loaned(player)) {
+            DriveServer.withdraw(player);
         } else if (DriveServer.busy(player)) {
             player.sendOverlayMessage(CarKit.message("deployed"));
         } else {
@@ -74,7 +71,7 @@ final class GuideBook extends Item {
             even = new CourseSite(origin, 0).inspect(player, null, true);
             odd = new CourseSite(origin, 1).inspect(player, null, true);
             PENDING.put(server, new Ticket(player, level, player.getInventory().getSelectedSlot(),
-                    token, origin, server.getTickCount() + 2400));
+                    player.getMainHandItem(), token, origin, server.getTickCount() + 2400));
         }
         PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns));
     }
@@ -95,37 +92,14 @@ final class GuideBook extends Item {
             survey(player, ticket.origin, choice.turns());
             return;
         }
-        ACTIVE.put(server, new Placed(ticket, site));
-        PacketDistributor.sendToPlayer(player, new Site(site.origin(), site.turns()));
+        DriveServer.borrow(player, site);
     }
 
-    static boolean active(ServerPlayer player) {
-        var run = ACTIVE.get(player.level().getServer());
-        return run != null && run.ticket.owner == player;
-    }
-
-    static void tick(MinecraftServer server) {
-        var run = ACTIVE.get(server);
-        if (run == null) return;
-        var player = run.ticket.owner;
-        if (!run.ticket.held() || !run.site.inspect(player, null, false).clear()) {
-            close(player, true);
-            player.sendOverlayMessage(Component.translatable("vroomkit.course.closed"));
-        }
-    }
-
-    static void close(ServerPlayer player, boolean notify) {
+    static void close(ServerPlayer player) {
         var server = player.level().getServer();
         var ticket = PENDING.get(server);
         if (ticket != null && ticket.owner == player) PENDING.remove(server);
-        if (active(player)) {
-            ACTIVE.remove(server);
-            if (notify) PacketDistributor.sendToPlayer(player, new Site(null, 0));
-        }
     }
 
-    static void stop(MinecraftServer server) {
-        PENDING.remove(server);
-        ACTIVE.remove(server);
-    }
+    static void stop(MinecraftServer server) { PENDING.remove(server); }
 }

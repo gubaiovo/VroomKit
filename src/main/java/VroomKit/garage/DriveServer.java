@@ -1,6 +1,8 @@
 package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.Sprout;
+import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
 import VroomKit.workshop.Materials;
@@ -29,7 +31,8 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("6")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("7")
+                .playToClient(TrialStatus.TYPE, TrialStatus.CODEC)
                 .playToClient(CourseBook.Survey.TYPE, CourseBook.Survey.CODEC)
                 .playToClient(CourseBook.Site.TYPE, CourseBook.Site.CODEC)
                 .playToServer(CourseBook.Choice.TYPE, CourseBook.Choice.CODEC, (packet, context) -> {
@@ -50,7 +53,6 @@ public final class DriveServer {
         events.addListener((ServerTickEvent.Post event) -> {
             var server = event.getServer();
             if (server.isPaused() || !server.tickRateManager().runsNormally()) return;
-            GuideBook.tick(server);
             var session = SESSIONS.get(server);
             if (session != null) session.tick();
         });
@@ -70,7 +72,38 @@ public final class DriveServer {
     }
 
     static boolean busy(ServerPlayer player) {
-        return current(player) != null || GuideBook.active(player);
+        return current(player) != null;
+    }
+
+    static boolean loaned(ServerPlayer player) {
+        var current = current(player);
+        return current != null && current.permit instanceof CourseLoan;
+    }
+
+    static void withdraw(ServerPlayer player) {
+        var session = current(player);
+        if (session != null && session.permit instanceof CourseLoan) session.end(true);
+    }
+
+    static void borrow(ServerPlayer player, CourseSite site) {
+        if (busy(player) || !allowed(player)) return;
+        var level = player.level();
+        var loan = new CourseLoan(player, site);
+        var state = site.launch();
+        var surface = new DrivingSurface(level, site.road());
+        if (!loan.held(player) || !surface.safe(player, state, null)) {
+            player.sendOverlayMessage(CourseLoan.text("closed"));
+            return;
+        }
+        var display = new CarDisplay(level, Sprout.CAR, state);
+        if (!level.addFreshEntity(display)) {
+            player.sendOverlayMessage(message("unavailable", site.origin().toShortString()));
+            return;
+        }
+        var session = new DriveSession(player, loan, surface, site.heading(), state, display);
+        SESSIONS.put(level.getServer(), session);
+        loan.show(player);
+        session.sync();
     }
 
     static void workshop(ServerPlayer player, Garage garage, Vehicle.Id id) {
@@ -105,7 +138,7 @@ public final class DriveServer {
             player.sendOverlayMessage(message("local"));
             return;
         }
-        if (GuideBook.active(player)) {
+        if (loaned(player)) {
             player.sendOverlayMessage(message("deployed"));
             return;
         }
@@ -187,7 +220,7 @@ public final class DriveServer {
     }
 
     private static void close(ServerPlayer player, boolean notify) {
-        GuideBook.close(player, notify);
+        GuideBook.close(player);
         var session = current(player);
         if (session != null) session.end(notify);
     }

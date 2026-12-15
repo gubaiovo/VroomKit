@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import static VroomKit.garage.CarKit.message;
 
 /** The controller decides whether an outing is valid. Only a paired box can change garage ownership state. */
-sealed interface DrivePermit {
+sealed interface DrivePermit permits DrivePermit.Owned, CourseLoan {
     String code();
     DrivingRange range();
     boolean held(ServerPlayer owner);
