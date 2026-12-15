@@ -90,6 +90,22 @@ class ProjectsTest {
         assertThrows(WorldFile.Fault.class, () -> initial.prepare(new Order(row, false, null)));
     }
 
+    @Test void movingEitherSupportKeepsTheOriginalPaymentAndRejectsStaleActions() {
+        var old = Build.bridge(dimension, new Span(origin, origin.east(4)));
+        var payment = batch(new Slot(0, "span", 1, 0));
+        var placed = initial.prepare(new Order(old, false, payment)).finish(payment.id().toString());
+        var shape = new Span(origin.above(), origin.east(4));
+        var moved = placed.relocate(old, shape);
+        assertEquals(placed.receipt(), moved.receipt());
+        var next = moved.builds().getFirst();
+        assertEquals(old.id(), next.id());
+        assertEquals(shape, next.span());
+        assertThrows(WorldFile.Fault.class, () -> moved.relocate(old, shape));
+        var refund = batch(new Slot(0, "span", 0, 1));
+        assertThrows(WorldFile.Fault.class, () -> moved.prepare(new Order(old, true, refund)));
+        assertTrue(moved.prepare(new Order(next, true, refund)).finish(refund.id().toString()).builds().isEmpty());
+    }
+
     @Test void bridgeSamplesFollowBothSupportsAndRejectUnsafeLengthsAndGrades() {
         for (int gap = 1; gap <= 6; gap++) {
             var span = new Span(origin, origin.offset(gap + 1, gap > 1 ? 1 : 0, 0));
@@ -97,6 +113,11 @@ class ProjectsTest {
             var boxes = span.deck();
             assertEquals(origin.getY() + Span.THICKNESS, boxes.getFirst().maxY);
             assertEquals(span.to().getY() + Span.THICKNESS, boxes.getLast().maxY);
+            for (var end : List.of(origin, span.to())) {
+                var parked = VroomKit.motion.ShortChassis.State.parked(end.getX() + .5,
+                        end.getY() + Span.THICKNESS, end.getZ() + .5, 0);
+                assertTrue(VroomKit.motion.ShortChassis.stable(parked, boxes));
+            }
             assertTrue(span.clearance().containsAll(List.of(span.from(), span.to())));
             assertFalse(span.clearance().contains(span.to().below()));
             for (int i = 1; i < boxes.size(); i++) {

@@ -1,0 +1,53 @@
+package VroomKit.challenge;
+
+import VroomKit.VroomKitMod;
+import VroomKit.challenge.CourseBook.Check;
+import java.util.UUID;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+/** The client can act only on the placement the server just inspected. */
+public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String title, Mode mode, Check check,
+                         int materials, int missing, boolean full) implements CustomPacketPayload {
+    public enum Mode { PLACE, RECOVER, MOVE }
+    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL }
+    public static final Type<BuildOffer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "placement"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, BuildOffer> CODEC =
+            StreamCodec.ofMember(BuildOffer::write, BuildOffer::new);
+
+    private BuildOffer(RegistryFriendlyByteBuf in) {
+        this(in.readUUID(), in.readUUID(), ToyLayout.read(in), in.readUtf(100), in.readEnum(Mode.class),
+                new Check(in), in.readVarInt(), in.readVarInt(), in.readBoolean());
+    }
+
+    private void write(RegistryFriendlyByteBuf out) {
+        out.writeUUID(token);
+        out.writeUUID(replacing);
+        layout.write(out);
+        out.writeUtf(title, 100);
+        out.writeEnum(mode);
+        check.write(out);
+        out.writeVarInt(materials);
+        out.writeVarInt(missing);
+        out.writeBoolean(full);
+    }
+
+    public boolean ready() { return check.clear() && missing == 0 && !full; }
+    @Override public Type<BuildOffer> type() { return TYPE; }
+
+    public record Reply(UUID token, Action action) implements CustomPacketPayload {
+        public static final Type<Reply> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "place"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Reply> CODEC =
+                StreamCodec.ofMember(Reply::write, Reply::new);
+
+        private Reply(RegistryFriendlyByteBuf in) { this(in.readUUID(), in.readEnum(Action.class)); }
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeUUID(token);
+            out.writeEnum(action);
+        }
+
+        @Override public Type<Reply> type() { return TYPE; }
+    }
+}

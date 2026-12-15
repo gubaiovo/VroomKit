@@ -73,6 +73,10 @@ final class ProjectStore {
         return new Quote(Map.of(), false, plan.batch());
     }
 
+    void relocate(Build old, VroomKit.challenge.Span target) {
+        write(state().relocate(old, target));
+    }
+
     /** Caller has just checked the one-time ticket, dimension, reach, occupancy and ownership. */
     boolean commit(Build build, boolean removing) {
         if (!Pages.ready(player)) return false;

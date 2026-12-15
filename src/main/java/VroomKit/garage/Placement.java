@@ -1,0 +1,208 @@
+package VroomKit.garage;
+
+import VroomKit.challenge.BuildOffer;
+import VroomKit.challenge.BuildOffer.Action;
+import VroomKit.challenge.BuildOffer.Mode;
+import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.LocalWork;
+import VroomKit.challenge.Span;
+import VroomKit.challenge.ToyLayout;
+import VroomKit.garage.Projects.Build;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Every point comes from a server interaction. Changing the preview invalidates its old button. */
+final class Placement {
+    private static final Map<MinecraftServer, Selection> SELECTIONS = new IdentityHashMap<>();
+    private static final Map<MinecraftServer, Offer> OFFERS = new IdentityHashMap<>();
+
+    private record Session(ServerPlayer player, ServerLevel level, int until) {
+        Session(ServerPlayer player) { this(player, player.level(), player.level().getServer().getTickCount() + 2400); }
+        boolean matches(ServerPlayer next) {
+            return next == player && player.level() == level && level.getServer().getTickCount() <= until;
+        }
+    }
+
+    private record Selection(Session session, BlockPos fixed, Build previous, ItemStack kit, LocalWork.Key key, int turns) {}
+    private record Offer(Session session, BuildOffer view, Build previous, BlockPos fixed, ItemStack kit, LocalWork.Key key, int turns) {}
+
+    private Placement() {}
+
+    static void stop(MinecraftServer server) {
+        SELECTIONS.remove(server);
+        OFFERS.remove(server);
+    }
+
+    static void pin(ServerPlayer player, BlockPos point) {
+        if (!Pages.ready(player)) return;
+        if (!player.isWithinBlockInteractionRange(point.below(), 0)) return;
+        var server = player.level().getServer();
+        var next = SELECTIONS.remove(server);
+        var stack = player.getMainHandItem();
+        if (next == null || !next.session.matches(player) || player.isShiftKeyDown() || next.kit != stack) {
+            stop(server);
+            SELECTIONS.put(server, new Selection(new Session(player), point, null, stack, null, 0));
+            player.sendOverlayMessage(text("first", point.below().toShortString()));
+            return;
+        }
+        select(player, next, point);
+    }
+
+    /** Re-aiming a placement never costs an item. Empty-hand sneak-use is reserved for an existing support. */
+    static void interact(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
+                || event.getFace() != Direction.UP || !player.getMainHandItem().isEmpty()
+                || !DriveServer.allowed(player) || DriveServer.busy(player)) return;
+        var server = player.level().getServer();
+        var start = event.getPos().above();
+        var selection = SELECTIONS.get(server);
+        if (selection != null && selection.kit == null && selection.session.matches(player)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            stop(server);
+            if (player.isShiftKeyDown()) player.sendOverlayMessage(text("cancelled"));
+            else if (Pages.ready(player)) select(player, selection, start);
+            return;
+        }
+        if (!player.isShiftKeyDown()) return;
+        UUID id = ToySites.find(player, start);
+        if (id == null) return;
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+        if (Pages.ready(player)) recover(player, id, start);
+    }
+
+    static void aim(ServerPlayer player, LocalWork.Key key, int turns) {
+        stop(player.level().getServer());
+        SELECTIONS.put(player.level().getServer(), new Selection(new Session(player), null, null, null, key, turns));
+        player.sendSystemMessage(text("choose"));
+    }
+
+    private static void select(ServerPlayer player, Selection next, BlockPos at) {
+        try {
+            var db = new ProjectStore(player);
+            if (next.key != null) {
+                var entry = db.shelf().find(next.key);
+                if (entry != null) design(player, db, entry.work(), at, next.turns);
+                return;
+            }
+            var layout = ToyLayout.bridge(new Span(next.fixed, at));
+            view(player, db, layout, next.previous == null ? Mode.PLACE : Mode.MOVE, next.previous,
+                    next.fixed, next.kit, null, 0);
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
+    }
+
+    static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns) {
+        if (work.design() instanceof LocalWork.Body || db.shelf().match(work) != WorkShelf.Match.SAME) return;
+        var build = Build.make(work, dimension(player), at, turns);
+        view(player, db, ToySites.layout(build, db.shelf()), Mode.PLACE, null, null, null, work.key(), turns);
+    }
+
+    static void recover(ServerPlayer player, UUID id, BlockPos clicked) {
+        try {
+            var db = new ProjectStore(player);
+            var old = db.state().builds().stream().filter(b -> b.id().equals(id)
+                    && dimension(player).equals(b.dimension())).findFirst().orElse(null);
+            if (old == null) return;
+            var layout = ToySites.layout(old, db.shelf());
+            var other = old.end() == null ? null : old.anchor().pos().equals(clicked) ? old.end().pos() : old.anchor().pos();
+            view(player, db, layout, Mode.RECOVER, old, other, null, old.key(), old.turns());
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
+    }
+
+    private static String dimension(ServerPlayer player) { return player.level().dimension().identifier().toString(); }
+
+    private static Build build(ServerPlayer player, ProjectStore db, ToyLayout layout, LocalWork.Key key, int turns) {
+        return key == null ? Build.bridge(dimension(player), layout.span())
+                : Build.make(db.shelf().find(key).work(), dimension(player), layout.origin(), turns);
+    }
+
+    private static Check check(ServerPlayer player, ToyLayout layout, Mode mode, Build old) {
+        if (mode == Mode.RECOVER) return Check.CLEAR;
+        return ToySites.inspect(player, layout, mode == Mode.MOVE ? old.id() : null);
+    }
+
+    private static void view(ServerPlayer player, ProjectStore db, ToyLayout layout, Mode mode, Build old,
+                             BlockPos fixed, ItemStack kit, LocalWork.Key key, int turns) {
+        var server = player.level().getServer();
+        stop(server);
+        var issue = check(player, layout, mode, old);
+        int count = 0, missing = 0;
+        boolean full = false;
+        String title = key == null ? "" : db.shelf().find(key).work().title();
+        if (mode != Mode.MOVE && issue.clear()) {
+            boolean removing = mode == Mode.RECOVER;
+            var order = removing ? old : build(player, db, layout, key, turns);
+            var q = db.quote(order, removing);
+            full = q.full();
+            missing = q.missing().values().stream().mapToInt(Integer::intValue).sum();
+            count = order.bill(db.shelf(), removing).values().stream().mapToInt(Math::abs).sum();
+        }
+        var replacing = mode == Mode.MOVE ? old.id() : ToyLayout.Update.CLEAR;
+        var view = new BuildOffer(UUID.randomUUID(), replacing, layout, title, mode, issue, count, missing, full);
+        OFFERS.put(server, new Offer(new Session(player), view, old, fixed, kit, key, turns));
+        PacketDistributor.sendToPlayer(player, view);
+    }
+
+    static void handle(ServerPlayer player, BuildOffer.Reply reply) {
+        var server = player.level().getServer();
+        var offer = OFFERS.get(server);
+        if (offer == null || !offer.view.token().equals(reply.token())) return;
+        stop(server);
+        if (reply.action() == Action.CANCEL) return;
+        if (!offer.session.matches(player) || !Pages.ready(player)
+                || offer.kit != null && offer.kit != player.getMainHandItem()) {
+            player.sendOverlayMessage(text("expired"));
+            return;
+        }
+        try {
+            var db = new ProjectStore(player);
+            if (offer.previous != null && !db.state().builds().contains(offer.previous)) {
+                player.sendOverlayMessage(text("expired"));
+                return;
+            }
+            var layout = offer.view.layout();
+            var mode = offer.view.mode();
+            if (reply.action() == Action.ROTATE && mode == Mode.PLACE && offer.key != null) {
+                design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (offer.turns + 1) & 3);
+            } else if (reply.action() == Action.RETARGET && (mode != Mode.RECOVER || offer.fixed != null)) {
+                SELECTIONS.put(server, new Selection(new Session(player), offer.fixed, offer.previous,
+                        offer.kit, offer.key, offer.turns));
+                player.sendSystemMessage(text(offer.kit == null ? "choose" : "move_end"));
+            } else if (reply.action() == Action.CONFIRM && offer.view.ready()
+                    && check(player, layout, mode, offer.previous).clear()) {
+                if (mode == Mode.MOVE) db.relocate(offer.previous, layout.span());
+                else {
+                    boolean removing = mode == Mode.RECOVER;
+                    var order = removing ? offer.previous : build(player, db, layout, offer.key, offer.turns);
+                    if (!db.commit(order, removing)) {
+                        player.sendSystemMessage(text("changed"));
+                        return;
+                    }
+                }
+                ToySites.reload(player, db.state());
+                player.sendSystemMessage(text(mode == Mode.RECOVER ? "returned" : mode == Mode.MOVE ? "moved" : "placed"));
+            } else view(player, db, layout, mode, offer.previous, offer.fixed, offer.kit, offer.key, offer.turns);
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
+    }
+
+    static Component text(String key, Object... args) { return Component.translatable("vroomkit.place." + key, args); }
+}

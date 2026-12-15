@@ -21,6 +21,7 @@ final class ToyRenderer {
     interface Preview {
         ToyLayout layout();
         Check problem();
+        UUID replacing();
     }
 
     private static final ContextKey<List<Frame>> KEY = new ContextKey<>(
@@ -84,9 +85,9 @@ final class ToyRenderer {
         var span = layout.span();
         if (span.problem() != VroomKit.challenge.Span.Problem.NONE) return;
         int n = span.slices();
-        float step = (float) (span.distance() / n);
+        float step = (float) span.step();
         for (int i = 0; i < n; i++) {
-            float x = step * i;
+            float x = (float) span.start(i);
             float y = (float) span.height(x + step / 2);
             mesh.box(x, y - .0625f, -.5f, x + step, y, .5f, i % 4 == 0 ? 0xFFB87039 : 0xFFDC9C58);
             for (int side : new int[]{-1, 1}) {
@@ -104,7 +105,9 @@ final class ToyRenderer {
         var game = Minecraft.getInstance();
         var display = new ArrayList<Frame>();
         if (game.player != null) {
-            for (var frame : installed.values()) {
+            for (var entry : installed.entrySet()) {
+                if (game.gui.screen() instanceof Preview preview && entry.getKey().equals(preview.replacing())) continue;
+                var frame = entry.getValue();
                 if (game.player.blockPosition().distSqr(frame.layout.origin()) <= 192 * 192) display.add(frame);
             }
         }

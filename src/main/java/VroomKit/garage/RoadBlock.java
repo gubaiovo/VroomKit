@@ -26,25 +26,27 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Loose track is a thin, recoverable floor tile. Its outline is also its driving surface. */
-public final class RoadBlock extends HorizontalDirectionalBlock {
+public class RoadBlock extends HorizontalDirectionalBlock {
     private static final VoxelShape TILE = box(0, 0, 0, 16, 1, 16);
 
     private static final Map<Direction, VoxelShape> SIGNS = Shapes.rotateHorizontal(
             Shapes.or(box(2, 0, 5, 14, 2, 11), box(2, 2, 7, 14, 15, 9)));
-    private final boolean lamp;
+    private final boolean lamp, bridge;
 
     public static void register(IEventBus bus, DeferredRegister.Items items) {
         var blocks = DeferredRegister.createBlocks(VroomKitMod.MOD_ID);
-        for (var name : List.of("launch", "straight", "corner", "star_straight", "star_corner", "star_lamp")) {
-            items.registerSimpleBlockItem(blocks.registerBlock(name, p -> new RoadBlock(p, name.equals("star_lamp"))));
+        for (var name : List.of("launch", "straight", "corner", "star_straight", "star_corner", "star_lamp", "bridge")) {
+            items.registerSimpleBlockItem(blocks.registerBlock(name, p -> new RoadBlock(p, name.equals("star_lamp"), name.equals("bridge"))));
         }
+        items.registerSimpleBlockItem(blocks.registerBlock("track_slope", TrackSlope::new));
         blocks.register(bus);
     }
 
-    private RoadBlock(Properties properties, boolean lamp) {
+    RoadBlock(Properties properties, boolean lamp, boolean bridge) {
         super(properties.noOcclusion().noLootTable().strength(.5f, 4).sound(BlockSoundSets.WOOD)
                 .pushReaction(PushReaction.IMMOVEABLE).lightLevel(state -> lamp ? 12 : 0));
         this.lamp = lamp;
+        this.bridge = bridge;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
@@ -62,6 +64,7 @@ public final class RoadBlock extends HorizontalDirectionalBlock {
     }
 
     @Override protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        if (bridge) return true;
         var below = pos.below();
         var floor = level.getBlockState(below);
         return !floor.hasBlockEntity() && floor.getFluidState().isEmpty() && floor.isFaceSturdy(level, below, Direction.UP);

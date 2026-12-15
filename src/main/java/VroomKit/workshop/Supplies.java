@@ -3,6 +3,7 @@ package VroomKit.workshop;
 import VroomKit.VroomKitMod;
 import VroomKit.garage.RoadBlock;
 import VroomKit.garage.SceneBlock;
+import VroomKit.garage.SpanItem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -12,6 +13,7 @@ public final class Supplies {
 
     public static void register(IEventBus bus) {
         var items = DeferredRegister.createItems(VroomKitMod.MOD_ID);
+        items.registerItem("span", SpanItem::new);
         items.registerSimpleItem("series_key");
         items.registerSimpleItem("tire_tread");
         items.registerSimpleItem("tire_road");

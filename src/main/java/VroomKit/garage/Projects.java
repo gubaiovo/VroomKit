@@ -127,6 +127,14 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         return new Projects(updated, builds, receipt, null);
     }
 
+    Projects relocate(Build old, Span target) {
+        if (pending != null || old.end == null || !builds.contains(old)) throw new WorldFile.Fault("Unknown bridge");
+        var next = new ArrayList<>(builds);
+        next.set(next.indexOf(old), new Build(old.id, null, null, old.dimension,
+                new Point(target.from()), 0, new Point(target.to())));
+        return new Projects(shelf, next, receipt, null);
+    }
+
     Projects prepare(Order order) {
         if (pending != null) throw new WorldFile.Fault("Outstanding build transaction");
         return new Projects(shelf, builds, receipt, Objects.requireNonNull(order));

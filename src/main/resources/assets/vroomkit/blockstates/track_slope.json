@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,high=false": {
+      "model": "vroomkit:block/track_slope"
+    },
+    "facing=north,high=true": {
+      "model": "vroomkit:block/track_slope_high"
+    },
+    "facing=south,high=false": {
+      "model": "vroomkit:block/track_slope",
+      "y": 180
+    },
+    "facing=south,high=true": {
+      "model": "vroomkit:block/track_slope_high",
+      "y": 180
+    },
+    "facing=west,high=false": {
+      "model": "vroomkit:block/track_slope",
+      "y": 270
+    },
+    "facing=west,high=true": {
+      "model": "vroomkit:block/track_slope_high",
+      "y": 270
+    },
+    "facing=east,high=false": {
+      "model": "vroomkit:block/track_slope",
+      "y": 90
+    },
+    "facing=east,high=true": {
+      "model": "vroomkit:block/track_slope_high",
+      "y": 90
+    }
+  }
+}

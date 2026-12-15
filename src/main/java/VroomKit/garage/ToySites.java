@@ -159,13 +159,29 @@ final class ToySites {
     }
 
     static Check inspect(ServerPlayer player, ToyLayout layout) {
+        return inspect(player, layout, null);
+    }
+
+    static Check inspect(ServerPlayer player, ToyLayout layout, UUID moving) {
         var site = new Site(Update.CLEAR, layout);
         var result = site.inspect(player, true);
         if (!result.clear()) return result;
         if (layout.pins() == null) {
-            for (var cell : site.cells) if (reserved(player.level(), cell)) return new Check(Problem.OVERLAP, cell);
+            var state = LOADED.get(player.level().getServer());
+            for (var cell : site.cells) {
+                if (!reserved(player.level(), cell)) continue;
+                if (moving != null && state.sites.stream().anyMatch(s -> s.id.equals(moving) && s.cells.contains(cell))) continue;
+                return new Check(Problem.OVERLAP, cell);
+            }
         }
         return Check.CLEAR;
+    }
+
+    static UUID find(ServerPlayer player, BlockPos pos) {
+        var state = LOADED.get(player.level().getServer());
+        if (state == null || state.player != player || state.level != player.level()) return null;
+        for (var site : state.sites) if (site.supports.contains(pos)) return site.id;
+        return null;
     }
 
     static boolean reserved(ServerLevel level, BlockPos pos) {
