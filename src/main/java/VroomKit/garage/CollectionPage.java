@@ -58,7 +58,8 @@ final class CollectionPage {
             }
         }
         PacketDistributor.sendToPlayer(player, new CarCard(token, page + 1, cars.size(), rows,
-                focus == null ? 0 : visible.indexOf(focus), info, menus.editable(), !garage.blueprints().isEmpty()));
+                focus == null ? 0 : visible.indexOf(focus), info, menus.editable(), !garage.blueprints().isEmpty(),
+                LocalRules.mode(player)));
     }
 
     static CarCard.Info info(ServerPlayer player, Garage garage, Vehicle car) {

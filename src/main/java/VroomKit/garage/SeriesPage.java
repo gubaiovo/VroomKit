@@ -41,7 +41,7 @@ public final class SeriesPage {
     static void stop(MinecraftServer server) { OFFERS.remove(server); }
 
     static void preview(ServerPlayer player, UUID box) {
-        if (!ready(player)) return;
+        if (!ready(player) || !LocalRules.challenges(player)) return;
         var server = player.level().getServer();
         stop(server);
         if (box == null || !Starbridge.available()) {
@@ -77,7 +77,7 @@ public final class SeriesPage {
     }
 
     private static int confirm(ServerPlayer player, String token) {
-        if (!ready(player)) return 0;
+        if (!ready(player) || !LocalRules.challenges(player)) return 0;
         var server = player.level().getServer();
         var ticket = OFFERS.get(server);
         try {
@@ -111,7 +111,7 @@ public final class SeriesPage {
     }
 
     private static int album(ServerPlayer player) {
-        if (!ready(player)) return 0;
+        if (!ready(player) || !LocalRules.challenges(player)) return 0;
         try {
             var album = new SeriesLedger(player).album();
             var entries = new ArrayList<DialogBody>();

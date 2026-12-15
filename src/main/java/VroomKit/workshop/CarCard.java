@@ -1,5 +1,6 @@
 package VroomKit.workshop;
 
+import VroomKit.Handbook.Mode;
 import VroomKit.VroomKitMod;
 import VroomKit.motion.Tires;
 import java.util.ArrayList;
@@ -12,7 +13,7 @@ import net.minecraft.resources.Identifier;
 
 /** A single page of short labels and one full-size preview. Only the plate goes back to the server. */
 public record CarCard(UUID token, int page, int total, List<Row> rows, int index, Info car,
-                      boolean creative, boolean archive) implements CustomPacketPayload {
+                      boolean creative, boolean archive, Mode mode) implements CustomPacketPayload {
     public static final int PAGE = 5;
     public enum State { UNPAIRED, MISSING, MISSING_DISPLAYED, BOXED, DISPLAYED, DRIVING }
     public record Row(String id, String name) {
@@ -53,7 +54,7 @@ public record CarCard(UUID token, int page, int total, List<Row> rows, int index
 
     private CarCard(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readVarInt(), in.readVarInt(), readRows(in), in.readVarInt(),
-                in.readBoolean() ? new Info(in) : null, in.readBoolean(), in.readBoolean());
+                in.readBoolean() ? new Info(in) : null, in.readBoolean(), in.readBoolean(), in.readEnum(Mode.class));
     }
 
     private static List<Row> readRows(RegistryFriendlyByteBuf in) {
@@ -78,6 +79,7 @@ public record CarCard(UUID token, int page, int total, List<Row> rows, int index
         if (car != null) car.write(out);
         out.writeBoolean(creative);
         out.writeBoolean(archive);
+        out.writeEnum(mode);
     }
 
     @Override public Type<CarCard> type() { return TYPE; }

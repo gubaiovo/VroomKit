@@ -55,6 +55,8 @@ final class GuideBook extends Item {
             DriveServer.withdraw(player);
         } else if (DriveServer.busy(player)) {
             player.sendOverlayMessage(CarKit.message("deployed"));
+        } else if (!LocalRules.challenges(player)) {
+            PENDING.remove(player.level().getServer());
         } else if (player.isShiftKeyDown()) {
             RewardPage.open(player, 0);
         } else {
@@ -83,7 +85,7 @@ final class GuideBook extends Item {
         var ticket = PENDING.get(server);
         if (ticket == null || ticket.owner != player || !ticket.token.equals(choice.token())) return;
         PENDING.remove(server);
-        if (choice.action() == Action.CLOSE) return;
+        if (choice.action() == Action.CLOSE || !LocalRules.challenges(player)) return;
         if (!ticket.held() || server.getTickCount() > ticket.expires || DriveServer.busy(player)
                 || choice.turns() < 0 || choice.turns() > 3) {
             player.sendOverlayMessage(Component.translatable("vroomkit.course.expired"));

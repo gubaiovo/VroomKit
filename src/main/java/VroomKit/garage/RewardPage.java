@@ -36,7 +36,7 @@ public final class RewardPage {
     }
 
     private static int take(ServerPlayer player, int page, String revision, String id, int line, int count) {
-        if (!ready(player)) return 0;
+        if (!ready(player) || !LocalRules.challenges(player)) return 0;
         try {
             var inbox = new Inbox(player);
             var result = inbox.claim(UUID.fromString(revision), UUID.fromString(id), line, count);
@@ -56,18 +56,19 @@ public final class RewardPage {
     public static int handbook(ServerPlayer player, String version) {
         if (!ready(player)) return 0;
         Placement.stop(player.level().getServer());
+        var mode = LocalRules.mode(player);
         int waiting = 0;
         try {
-            waiting = new Inbox(player).account().waiting().size();
+            if (!mode.freePlay()) waiting = new Inbox(player).account().waiting().size();
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);
         }
-        PacketDistributor.sendToPlayer(player, new Handbook(version, waiting, CourseJournal.rewarding(player)));
+        PacketDistributor.sendToPlayer(player, new Handbook(version, waiting, mode));
         return 1;
     }
 
     static int open(ServerPlayer player, int page) {
-        if (!ready(player)) return 0;
+        if (!ready(player) || !LocalRules.challenges(player)) return 0;
         try {
             return show(player, page, new Inbox(player).account(), null);
         } catch (WorldFile.Fault fault) {

@@ -7,7 +7,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /** One local guide. A summary is informational only. Claims always re-read the world ledger. */
-public record Handbook(String version, int waiting, boolean rewarding) implements CustomPacketPayload {
+public record Handbook(String version, int waiting, Mode mode) implements CustomPacketPayload {
+    public enum Mode {
+        SURVIVAL, PRACTICE, PLAIN_BOX, SCENE_BOX;
+
+        public boolean freePlay() { return this == PLAIN_BOX || this == SCENE_BOX; }
+        public boolean scenes() { return this != PLAIN_BOX; }
+    }
+
     public enum Section {
         START("starter_box", "guide"),
         PARTS("brick", "tile", "slope", "curve_shell", "window", "light", "sticker"),
@@ -24,13 +31,13 @@ public record Handbook(String version, int waiting, boolean rewarding) implement
             StreamCodec.ofMember(Handbook::write, Handbook::new);
 
     private Handbook(RegistryFriendlyByteBuf in) {
-        this(in.readUtf(64), in.readVarInt(), in.readBoolean());
+        this(in.readUtf(64), in.readVarInt(), in.readEnum(Mode.class));
     }
 
     private void write(RegistryFriendlyByteBuf out) {
         out.writeUtf(version, 64);
         out.writeVarInt(waiting);
-        out.writeBoolean(rewarding);
+        out.writeEnum(mode);
     }
 
     @Override public Type<Handbook> type() { return TYPE; }

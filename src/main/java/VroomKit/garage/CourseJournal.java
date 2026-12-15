@@ -1,12 +1,10 @@
 package VroomKit.garage;
 
+import VroomKit.Handbook;
 import VroomKit.challenge.TrialStatus;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameType;
 
 /** Local hosts have at most one site. An interrupted confirmation takes priority over a new start. */
 final class CourseJournal {
@@ -23,9 +21,7 @@ final class CourseJournal {
     }
 
     static boolean rewarding(ServerPlayer player) {
-        return player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
-                && Files.notExists(WorldFile.folder(player.level().getServer()).resolve("practice"),
-                        LinkOption.NOFOLLOW_LINKS);
+        return LocalRules.mode(player) == Handbook.Mode.SURVIVAL;
     }
 
     static CourseJournal begin(ServerPlayer player, CourseSite site) {

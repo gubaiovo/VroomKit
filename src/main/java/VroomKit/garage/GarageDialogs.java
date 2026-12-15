@@ -92,7 +92,9 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
             }
             buttons.add(run(SceneActions.text("confirm"), prefix + "confirm"));
         } else {
+            boolean scenes = LocalRules.mode(player).scenes();
             for (var kind : ScenePiece.Kind.values()) {
+                if (!scenes && kind != ScenePiece.Kind.CASE) continue;
                 String key = SceneActions.key(kind);
                 boolean placed = parts.stream().anyMatch(p -> p.kind() == kind);
                 buttons.add(run(SceneActions.text((placed ? "move_" : "put_") + key), prefix + key));

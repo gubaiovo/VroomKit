@@ -126,6 +126,10 @@ final class SceneActions {
 
     private static void put(ServerPlayer player, Garage garage, Ticket ticket, Kind kind, List<ScenePiece> old,
                             BlockPos at, Direction facing) {
+        if (kind != Kind.CASE && !LocalRules.mode(player).scenes()) {
+            player.sendOverlayMessage(text("plain"));
+            return;
+        }
         var part = new ScenePiece(ticket.key().id(), kind, ticket.dimension(), at,
                 kind == Kind.CASE ? facing.getOpposite() : facing, UUID.randomUUID());
         apply(player, garage, ticket, old, part);

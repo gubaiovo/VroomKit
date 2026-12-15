@@ -53,15 +53,17 @@ final class GuideScreen extends PanelScreen {
         button("done", Component.literal("×"), right - 31, top + 5, 23, 19, false, this::onClose);
         if (book.waiting() > 0) button("rewards", t("waiting", book.waiting()), right - 122, top + 5, 88, 19,
                 true, () -> open("rewards"));
-        for (var group : Section.values()) addRenderableWidget(new Tab(group));
+        for (var group : Section.values()) {
+            if (group != Section.PRIZES || !book.mode().freePlay()) addRenderableWidget(new Tab(group));
+        }
         recipes = section.items.stream().map(Recipe::of).toList();
         model = section == Section.PRIZES
                 ? CarItemModel.workshop(Sprout.CAR.body(), Sprout.CAR.paint(), Sprout.CAR.tires(), WorkshopPlan.AUTO)
                 : CarItemModel.workshop(Shell.STOCK, "amber", Tires.ROAD, WorkshopPlan.AUTO);
-        int unit = (inner + 4) / 3;
+        int unit = (inner + 4) / (book.mode().freePlay() ? 2 : 3);
         destination(0, unit, "garage", "garage.title");
         destination(1, unit, "works", "studio.title");
-        destination(2, unit, "album", "series.album");
+        if (!book.mode().freePlay()) destination(2, unit, "album", "series.album");
     }
 
     private void destination(int index, int unit, String key, String title) {
@@ -69,11 +71,13 @@ final class GuideScreen extends PanelScreen {
                 unit - 4, 22, index == 0, () -> open(key));
     }
 
+    private int columns() { return Section.values().length - (book.mode().freePlay() ? 1 : 0); }
+
     private final class Tab extends Choice {
         Tab(Section group) {
             super(group.name(), t("tab." + group.name().toLowerCase(Locale.ROOT)),
-                    left + 10 + inner * group.ordinal() / Section.values().length, top + 31,
-                    inner / Section.values().length, 21, group == section, () -> {
+                    left + 10 + inner * group.ordinal() / columns(), top + 31,
+                    inner / columns(), 21, group == section, () -> {
                         section = group;
                         rebuildWidgets();
                     });
@@ -112,12 +116,18 @@ final class GuideScreen extends PanelScreen {
                 hint(g, textX, width, 1, tall, t("drive", DriveKeys.CONNECT.getTranslatedKeyMessage(),
                         DriveKeys.STORE.getTranslatedKeyMessage()), WHITE);
                 hint(g, textX, width, 2, tall, t("edit"), GREY);
-                hint(g, textX, width, 3, tall, t("first_course"), MINT);
-                hint(g, textX, width, 4, tall, t("borrow"), WHITE);
-                recipe(g, recipes.getFirst(), x, foot - 35, unit - 4, 28);
-                recipe(g, recipes.getLast(), textX, foot - 35, width, 28);
+                if (book.mode().freePlay()) {
+                    hint(g, textX, width, 3, tall, t("collect"), MINT);
+                    hint(g, textX, width, 4, tall, t("collect_hint"), WHITE);
+                    recipe(g, recipes.getFirst(), x, foot - 35, inner, 28);
+                } else {
+                    hint(g, textX, width, 3, tall, t("first_course"), MINT);
+                    hint(g, textX, width, 4, tall, t("borrow"), WHITE);
+                    recipe(g, recipes.getFirst(), x, foot - 35, unit - 4, 28);
+                    recipe(g, recipes.getLast(), textX, foot - 35, width, 28);
+                }
             } else {
-                hint(g, textX, width, 0, tall, t(book.rewarding() ? "win" : "practice"), GOLD);
+                hint(g, textX, width, 0, tall, t(book.mode() == Handbook.Mode.SURVIVAL ? "win" : "practice"), GOLD);
                 hint(g, textX, width, 1, tall, t("finish"), WHITE);
                 hint(g, textX, width, 2, tall, t("prize_car"), MINT);
                 hint(g, textX, width, 3, tall, t("prize_parts"), WHITE);
@@ -132,7 +142,7 @@ final class GuideScreen extends PanelScreen {
             for (int i = 0; i < recipes.size(); i++) {
                 recipe(g, recipes.get(i), x + (i % 2) * unit, content + (i / 2) * step, unit - 4, step - 2);
             }
-            String key = section.name().toLowerCase(Locale.ROOT);
+            String key = section == Section.BOX && !book.mode().scenes() ? "plain" : section.name().toLowerCase(Locale.ROOT);
             fit(g, t("tip." + key), left + w / 2, foot - 13, inner, GREY);
         }
         super.extractRenderState(g);

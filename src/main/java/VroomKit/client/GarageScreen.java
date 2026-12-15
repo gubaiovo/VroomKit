@@ -114,7 +114,7 @@ final class GarageScreen extends PanelScreen {
         action(count - 2, count, "shell", () -> child("shell"));
         if (kit) action(count - 1, count, state == State.UNPAIRED ? "pair" : "find", () -> run("kit " + vehicle()));
         else if (shelved) action(1, count, "take", () -> run("scene take " + vehicle()));
-        else action(3, count, "scene", () -> run("scene for " + vehicle()));
+        else action(3, count, view.mode().scenes() ? "scene" : "display", () -> run("scene for " + vehicle()));
     }
 
     private void action(int i, int count, String key, Runnable run) {
@@ -224,7 +224,7 @@ final class GarageScreen extends PanelScreen {
             line(g, t("total", view.total()), left + 12, top + 10, w - 174, MINT);
             if (car == null) {
                 fit(g, t(view.creative() ? "empty" : "empty_readonly"), left + w / 2, top + h / 2 - 8, w - 32, WHITE);
-                fit(g, t("challenge_hint"), left + w / 2, top + h / 2 + 14, w - 32, GREY);
+                fit(g, t(view.mode().freePlay() ? "craft_hint" : "challenge_hint"), left + w / 2, top + h / 2 + 14, w - 32, GREY);
             } else {
                 card(g);
             }

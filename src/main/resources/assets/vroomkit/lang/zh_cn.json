@@ -661,5 +661,13 @@
   "key.vroomkit.handbook": "打开玩具车手册",
 
   "vroomkit.course.practice_car": "借车和赛道仅限本场使用",
-  "vroomkit.course.practice_end": "按 %s 结束试跑并收起赛道"
+  "vroomkit.course.practice_end": "按 %s 结束试跑并收起赛道",
+
+  "vroomkit.guide.free_play": "自由试玩档不开放挑战、领奖和开箱。",
+  "vroomkit.guide.collect": "收车后可以继续改装和陈列",
+  "vroomkit.guide.collect_hint": "从车库打开铭牌或摆放展盒",
+  "vroomkit.guide.tip.plain": "车盒可以陈列。小斜坡和托盘可单独合成，右击方块顶面放置。",
+  "vroomkit.garage.craft_hint": "查看手册里的背包配方即可合成一辆。",
+  "vroomkit.garage.display": "陈列",
+  "vroomkit.scene.plain": "普通车盒只含展盒。小斜坡和托盘可单独合成。"
 }
