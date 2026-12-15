@@ -1,0 +1,164 @@
+package VroomKit.client;
+
+import VroomKit.workshop.Draft;
+import VroomKit.workshop.Part;
+import VroomKit.workshop.Piece;
+import VroomKit.workshop.Shell;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+import static VroomKit.client.WorkshopPlan.AUTO;
+
+/** Top and side projections use the same coordinates as the car mesh. Positive Z goes toward the tail. */
+final class WorkshopDiagram {
+    static final int GX = 230, GY = 54, CELL = 15;
+    static final int RIGHT = GX + CELL * Shell.LENGTH, BOTTOM = GY + CELL * Shell.WIDTH;
+    static final int PAPER = 0xFFF2F6EC, MUTED = 0xFFB1C9D2, DARK = 0xFF101F2D;
+    static final int GOLD = 0xFFFFCB64, MINT = 0xFF66E8BF, BAD = 0xFFFF7786;
+    private static final int INK = 0xFF0A1622;
+
+    private WorkshopDiagram() {}
+
+    static int color(Part part) {
+        return switch (part) {
+            case BRICK -> 0xFF47ADA6;
+            case TILE -> 0xFFBCDCD9;
+            case SLOPE -> 0xFFFFA248;
+            case CURVE_SHELL -> 0xFFB499EA;
+            case WINDOW -> 0xFF63C6F0;
+            case LIGHT -> 0xFFFFDF72;
+            case STICKER -> 0xFFFF819F;
+        };
+    }
+
+    static void plan(GuiGraphicsExtractor g, Draft draft, int layer, WorkshopPlan.Placement target) {
+        g.fill(GX - 1, GY - 1, RIGHT + 1, BOTTOM + 1, INK);
+        for (int x = 0; x < Shell.WIDTH; x++) {
+            for (int z = 0; z < Shell.LENGTH; z++) {
+                int u = RIGHT - (z + 1) * CELL, v = GY + x * CELL;
+                var reserved = Shell.reserved(x, z, Math.max(0, layer));
+                if (reserved == null) {
+                    g.fill(u, v, u + CELL - 1, v + CELL - 1, 0xFF294556);
+                    g.fill(u + 5, v + 5, u + 9, v + 9, 0xFF426479);
+                    g.fill(u + 5, v + 5, u + 9, v + 6, 0xFF588097);
+                } else {
+                    g.fill(u, v, u + CELL - 1, v + CELL - 1, 0xFF1D2B3B);
+                    g.fill(u + 4, v + 6, u + 10, v + 8, 0xFF637180);
+                }
+            }
+        }
+
+        // Draw whole parts in height order. A roof can hide just one end of a longer part.
+        var pieces = draft.current().pieces();
+        for (int y = 0; y < Shell.LAYERS; y++) {
+            if (layer != AUTO && y > layer) break;
+            for (int i = 0; i < pieces.size(); i++) {
+                var p = pieces.get(i);
+                if (p.y() != y) continue;
+                int u = RIGHT - (p.z() + p.length()) * CELL, v = GY + p.x() * CELL;
+                boolean issue = draft.issues().containsKey(i);
+                part(g, p, u, v, CELL, issue ? BAD : color(p.part()));
+                if (p.top() <= layer) {
+                    g.fill(u, v, u + p.length() * CELL - 1, v + p.width() * CELL - 1, 0xB60D1C2A);
+                }
+            }
+        }
+        if (target != null) footprint(g, target);
+    }
+
+    private static void footprint(GuiGraphicsExtractor g, WorkshopPlan.Placement target) {
+        var p = target.piece();
+        int right = RIGHT - p.z() * CELL, top = GY + p.x() * CELL;
+        int w = p.length() * CELL, h = p.width() * CELL, left = right - w;
+        int accent = target.allowed() ? MINT : BAD;
+        g.enableScissor(GX - 1, GY - 1, RIGHT + 1, BOTTOM + 1);
+        g.fill(left, top, right, top + h, target.allowed() ? 0x9050F8CE : 0xACF45368);
+        g.outline(left - 1, top - 1, w + 1, h + 1, INK);
+        g.outline(left, top, w - 1, h - 1, accent);
+        g.outline(left + 1, top + 1, w - 3, h - 3, accent);
+        if (w >= 2 * CELL && h >= 2 * CELL) {
+            int cx = left + w / 2, cy = top + h / 2;
+            g.fill(cx - 9, cy - 9, cx + 9, cy + 9, INK);
+            if (target.allowed()) arrow(g, cx, cy, p.turn(), accent);
+            else cross(g, cx, cy, accent);
+        }
+        // The pin stays on the clicked stud when a rectangular footprint turns.
+        g.fill(right - 9, top + 2, right - 3, top + 8, INK);
+        g.fill(right - 8, top + 3, right - 4, top + 7, PAPER);
+        g.disableScissor();
+    }
+
+    static void side(GuiGraphicsExtractor g, WorkshopPlan plan, int y, int left, int top,
+                     WorkshopPlan.Placement target) {
+        var p = target == null ? null : target.piece();
+        for (int z = 0; z < Shell.LENGTH; z++) {
+            int u = left + 2 * (Shell.LENGTH - 1 - z);
+            boolean filled = plan.occupied(z, y);
+            boolean over = p != null && y >= p.y() && y < p.top() && z >= p.z() && z < p.z() + p.length();
+            int color = over ? target.allowed() ? MINT : BAD : filled ? 0xFF8EAFBF : 0xFF476274;
+            int h = over ? 5 : filled ? 3 : 1;
+            g.fill(u, top + 5 - h, u + 2, top + 5 + h, color);
+        }
+    }
+
+    static void part(GuiGraphicsExtractor g, Piece p, int u, int v, int cell, int color) {
+        int w = p.length() * cell - 1, h = p.width() * cell - 1;
+        int cx = u + w / 2, cy = v + h / 2;
+        g.fill(u, v, u + w, v + h, color);
+        g.fill(u, v, u + w, v + 1, 0x62FFFFFF);
+        g.fill(u, v + 1, u + 1, v + h - 2, 0x42FFFFFF);
+        g.fill(u, v + h - 2, u + w, v + h, 0x48091D2D);
+        g.fill(u + w - 1, v + 1, u + w, v + h - 2, 0x30091D2D);
+        switch (p.part()) {
+            case SLOPE, CURVE_SHELL -> {
+                boolean slope = p.part() == Part.SLOPE;
+                int end = ((p.turn() & 1) == 0 ? w : h) / 2;
+                int span = ((p.turn() & 1) == 0 ? h : w) / 2 - 2;
+                strip(g, cx, cy, p.turn(), -end + 2, -end + 4, span, 0x78FFFFFF);
+                if (!slope) strip(g, cx, cy, p.turn(), -end + 6, -end + 7, span, 0x55FFFFFF);
+                if (end >= 9) arrow(g, cx, cy, p.turn(), 0xC5122535);
+            }
+            case BRICK -> {
+                for (int x = 0; x < p.width(); x++) {
+                    for (int z = 0; z < p.length(); z++) {
+                        int px = u + z * cell + cell / 2, py = v + x * cell + cell / 2;
+                        int r = Math.max(1, cell / 4);
+                        g.fill(px - r, py - r, px + r, py + r + 1, 0x680E3140);
+                        g.fill(px - r, py - r, px + r, py + r - 1, 0x88DCFFFF);
+                    }
+                }
+            }
+            case TILE -> g.fill(u + 3, v + 3, u + w / 2, v + 4, 0x90FFFFFF);
+            case WINDOW, STICKER -> {
+                int end = Math.max(w, h) / 2 - 1;
+                int band = Math.max(1, Math.min(w, h) / 4);
+                strip(g, cx, cy, p.turn() + 1, -end, end, band, p.part() == Part.WINDOW ? 0xBB275976 : PAPER);
+            }
+            case LIGHT -> {
+                int r = Math.max(1, cell / 4);
+                g.fill(cx - r, cy - r, cx + r, cy + r, 0xFFFFFABF);
+            }
+        }
+    }
+
+    // A quarter turn is clockwise in plan space, exactly as in Piece and CarMesh.
+    private static void strip(GuiGraphicsExtractor g, int x, int y, int turn, int from, int to, int r, int c) {
+        switch (turn & 3) {
+            case 0 -> g.fill(x + from, y - r, x + to, y + r, c);
+            case 1 -> g.fill(x - r, y + from, x + r, y + to, c);
+            case 2 -> g.fill(x - to, y - r, x - from, y + r, c);
+            case 3 -> g.fill(x - r, y - to, x + r, y - from, c);
+        }
+    }
+
+    static void arrow(GuiGraphicsExtractor g, int x, int y, int turn, int color) {
+        strip(g, x, y, turn, -6, 0, 1, color);
+        for (int i = 0; i < 5; i++) strip(g, x, y, turn, i, i + 1, 5 - i, color);
+    }
+
+    private static void cross(GuiGraphicsExtractor g, int x, int y, int color) {
+        for (int d = -4; d <= 4; d++) {
+            g.fill(x + d - 1, y + d - 1, x + d + 1, y + d + 1, color);
+            g.fill(x + d - 1, y - d - 1, x + d + 1, y - d + 1, color);
+        }
+    }
+}

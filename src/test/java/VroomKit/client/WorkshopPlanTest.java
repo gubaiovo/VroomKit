@@ -72,6 +72,20 @@ class WorkshopPlanTest {
     }
 
     @Test
+    void sideProfileShowsTheFullHeightOfEachRotatedPart() {
+        var plan = new WorkshopPlan(Draft.cat());
+        for (int z = 0; z < Shell.LENGTH; z++) {
+            for (int y = 0; y < Shell.LAYERS; y++) {
+                boolean present = false;
+                for (int x = 0; x < Shell.WIDTH; x++) present |= plan.pick(x, z, y) >= 0;
+                assertEquals(present, plan.occupied(z, y));
+            }
+        }
+        assertTrue(plan.occupied(6, 5));
+        assertFalse(plan.occupied(5, 5));
+    }
+
+    @Test
     void changingLayersStartsFromTheSnapAndDoesNotWrapAtTheRoof() {
         assertEquals(0, WorkshopPlan.step(AUTO, -1, 1));
         assertEquals(3, WorkshopPlan.step(AUTO, 4, -1));

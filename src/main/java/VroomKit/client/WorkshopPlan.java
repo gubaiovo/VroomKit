@@ -19,6 +19,7 @@ final class WorkshopPlan {
     private final Shell shell;
     private Placement cached;
     private int cachedLayer;
+    private final int[] profile = new int[Shell.LAYERS];
     private final int[] cells = new int[Shell.LAYERS * Shell.WIDTH * Shell.LENGTH];
 
     WorkshopPlan(Shell shell) {
@@ -28,12 +29,17 @@ final class WorkshopPlan {
             var p = shell.pieces().get(i);
             for (int y = p.y(); y < Math.min(Shell.LAYERS, p.top()); y++) {
                 for (int z = p.z(); z < Math.min(Shell.LENGTH, p.z() + p.length()); z++) {
+                    profile[y] |= 1 << z;
                     for (int x = p.x(); x < Math.min(Shell.WIDTH, p.x() + p.width()); x++) {
                         cells[index(x, z, y)] = i;
                     }
                 }
             }
         }
+    }
+
+    boolean occupied(int z, int layer) {
+        return (profile[layer] & (1 << z)) != 0;
     }
 
     private static int index(int x, int z, int y) {
