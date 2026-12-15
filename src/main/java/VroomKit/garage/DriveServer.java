@@ -10,6 +10,7 @@ import VroomKit.workshop.Workbench;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -80,6 +81,10 @@ public final class DriveServer {
         return current != null && current.permit instanceof CourseLoan;
     }
 
+    static Component busyMessage(ServerPlayer player) {
+        return loaned(player) ? CourseLoan.text("leave_first") : message("deployed");
+    }
+
     static void withdraw(ServerPlayer player) {
         var session = current(player);
         if (session != null && session.permit instanceof CourseLoan) session.end(true);
@@ -112,7 +117,7 @@ public final class DriveServer {
             return;
         }
         if (!allowed(player) || busy(player)) {
-            player.sendOverlayMessage(message("deployed"));
+            player.sendOverlayMessage(busyMessage(player));
             return;
         }
         PacketDistributor.sendToPlayer(player, garage.begin(player.getUUID(), id));
@@ -139,7 +144,7 @@ public final class DriveServer {
             return;
         }
         if (loaned(player)) {
-            player.sendOverlayMessage(message("deployed"));
+            player.sendOverlayMessage(busyMessage(player));
             return;
         }
         var key = CarKit.read(player.getMainHandItem());
@@ -197,6 +202,10 @@ public final class DriveServer {
 
     static void recall(ServerPlayer owner, Vehicle.Id id) {
         var session = current(owner);
+        if (session != null && session.permit instanceof CourseLoan) {
+            owner.sendSystemMessage(CourseLoan.text("leave_first"));
+            return;
+        }
         if (session == null || !(session.permit instanceof DrivePermit.Owned box)
                 || !box.key.id().equals(id) || !session.deployed()) {
             owner.sendSystemMessage(message("stale"));

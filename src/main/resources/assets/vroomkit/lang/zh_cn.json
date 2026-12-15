@@ -348,5 +348,7 @@
   "vroomkit.course.edge": "已到场地边缘，松开方向键再开。",
   "vroomkit.course.reset": "已复位，请松开方向键。进度保留。",
   "vroomkit.course.steady": "已停稳 %s%%  ·  请保持静止",
-  "vroomkit.course.drive": "%s / %s  前后    %s / %s  转向    %s  刹车"
+  "vroomkit.course.drive": "%s / %s  前后    %s / %s  转向    %s  刹车",
+  "vroomkit.course.leave_first": "请先退出试跑。借车不能装盒、改装或拆件。",
+  "vroomkit.course.loading": "豆芽号正在就位。看到小车后请再次接管。"
 }

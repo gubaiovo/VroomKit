@@ -348,5 +348,7 @@
   "vroomkit.course.edge": "Course edge. Release direction keys to drive.",
   "vroomkit.course.reset": "Recovered. Release direction keys to drive.",
   "vroomkit.course.steady": "Stopped %s%%   /   Hold still",
-  "vroomkit.course.drive": "%s / %s Drive    %s / %s Steer    %s Brake"
+  "vroomkit.course.drive": "%s / %s Drive    %s / %s Steer    %s Brake",
+  "vroomkit.course.leave_first": "Exit the trial first. The loan cannot be packed, modified or dismantled.",
+  "vroomkit.course.loading": "Sprout is loading. Take control once the car appears."
 }

@@ -35,7 +35,7 @@ final class SceneActions {
     void open(ServerPlayer player, Garage garage, Vehicle.Id expected, BlockPos support) {
         pending = null;
         if (!DriveServer.allowed(player) || DriveServer.busy(player)) {
-            player.sendSystemMessage(CarKit.message("deployed"));
+            player.sendSystemMessage(DriveServer.busyMessage(player));
             return;
         }
         var held = CarKit.read(player.getMainHandItem());

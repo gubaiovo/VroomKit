@@ -65,7 +65,8 @@ final class DriveSession {
         if (!valid()) return;
         if (!held()) {
             if (packet.keys() == PACK || packet.keys() == CONFIRM) {
-                owner.sendOverlayMessage(message("wrong_kit", permit.code()));
+                owner.sendOverlayMessage(permit instanceof CourseLoan ? CourseLoan.text("closed")
+                        : message("wrong_kit", permit.code()));
             }
             return;
         }
@@ -113,6 +114,11 @@ final class DriveSession {
     void connect() {
         if (mode == Mode.DRIVE || !valid() || !held()) return;
         if (mode == Mode.PREVIEW) {
+            // The placement packet can reach the player one tick before the display is tracked.
+            if (permit instanceof CourseLoan && !tracked()) {
+                owner.sendOverlayMessage(CourseLoan.text("loading"));
+                return;
+            }
             if (!permit.launch(owner, surface, display, state)) {
                 end(true);
                 return;
