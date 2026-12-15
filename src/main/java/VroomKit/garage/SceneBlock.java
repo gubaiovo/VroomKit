@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -119,6 +121,17 @@ public final class SceneBlock extends HorizontalDirectionalBlock implements Enti
                                                 RandomSource random) {
         if (side == Direction.DOWN && !canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
         return state;
+    }
+
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                                          Player player, BlockHitResult hit) {
+        if (kind != Kind.CASE || !state.getValue(LINKED) || !player.getMainHandItem().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer owner && level.getBlockEntity(pos) instanceof SceneMarker marker) {
+            marker.inspect(owner);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,

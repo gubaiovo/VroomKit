@@ -9,6 +9,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,6 +30,7 @@ public final class SceneMarker extends BlockEntity {
     private String code = "";
     private String title = "";
     private String author = "";
+    private String series = "starter";
 
     SceneMarker(BlockPos pos, BlockState state) {
         super(SceneBlock.MARKER.get(), pos, state);
@@ -38,6 +40,7 @@ public final class SceneMarker extends BlockEntity {
     public String code() { return code; }
     public String title() { return title; }
     public String author() { return author; }
+    public String series() { return series; }
 
     void bind(ScenePiece part) {
         car = part.car();
@@ -62,6 +65,25 @@ public final class SceneMarker extends BlockEntity {
         refresh();
     }
 
+    void inspect(ServerPlayer player) {
+        if (!Pages.ready(player) || player.level() != level
+                || !player.isWithinBlockInteractionRange(worldPosition, 0)) return;
+        var part = reference();
+        if (part != null && part.kind() == ScenePiece.Kind.CASE) {
+            try {
+                var garage = GarageData.open(player.level().getServer());
+                var vehicle = garage.linked(part).filter(v -> v.owner().equals(player.getUUID()));
+                if (vehicle.isPresent()) {
+                    new GarageDialogs(player, garage, CollectionPage.creative(player)).vehicle(vehicle.get());
+                    return;
+                }
+            } catch (GarageData.Unavailable ignored) {
+                // The caption alone cannot authorize access to a vehicle.
+            }
+        }
+        player.sendOverlayMessage(SceneActions.text("stale"));
+    }
+
     void refresh() {
         if (!(level instanceof ServerLevel world)) return;
         var part = reference();
@@ -76,6 +98,7 @@ public final class SceneMarker extends BlockEntity {
             var vehicle = linked.get();
             var spec = vehicle.spec();
             image.putString("title", vehicle.name());
+            image.putString("series", vehicle.series());
             image.putString("author", vehicle.plate().author());
             image.putString("code", vehicle.id().shortCode());
             image.putString("paint", GarageDialogs.colorId(spec.paint()));
@@ -116,6 +139,7 @@ public final class SceneMarker extends BlockEntity {
                 model = look.model().create();
                 code = input.getStringOr("code", "");
                 title = input.getStringOr("title", "");
+                series = input.getStringOr("series", "starter");
                 author = input.getStringOr("author", "");
             } else if (getBlockState().getValue(SceneBlock.LINKED)) {
                 car = new Vehicle.Id(input.getStringOr("car", ""));

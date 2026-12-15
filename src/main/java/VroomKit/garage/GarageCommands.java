@@ -64,7 +64,9 @@ public final class GarageCommands {
         var scene = literal("scene")
                 .executes(action(false, (a, ctx) -> a.garage.scenes.open(a.dialogs.player(), a.garage, null, null)))
                 .then(literal("for").then(argument("car", word()).executes(action(false, (a, ctx) ->
-                        a.garage.scenes.open(a.dialogs.player(), a.garage, carId(ctx), null)))))
+                        a.garage.scenes.fromGarage(a.dialogs.player(), a.garage, carId(ctx), false)))))
+                .then(literal("take").then(argument("car", word()).executes(action(false, (a, ctx) ->
+                        a.garage.scenes.fromGarage(a.dialogs.player(), a.garage, carId(ctx), true)))))
                 .then(literal("at").then(argument("support", BlockPosArgument.blockPos()).executes(action(false,
                         (a, ctx) -> a.garage.scenes.open(a.dialogs.player(), a.garage, null,
                                 BlockPosArgument.getBlockPos(ctx, "support"))))))

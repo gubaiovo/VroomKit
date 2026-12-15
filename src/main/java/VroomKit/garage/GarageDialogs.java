@@ -83,20 +83,26 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
             body.add(message(label.copy().withColor(MINT).append("  ").append(detail)));
         }
         if (ticket.confirm()) {
+            if (parts.size() > 1) {
+                for (int i = 0; i < parts.size(); i++) {
+                    if (ticket.states().get(i) != SceneActions.Status.HERE) continue;
+                    String take = "take_" + SceneActions.key(parts.get(i).kind());
+                    buttons.add(run(SceneActions.text(take), prefix + take));
+                }
+            }
             buttons.add(run(SceneActions.text("confirm"), prefix + "confirm"));
-            buttons.add(new ActionButton(new CommonButtonData(text("cancel"), 120), Optional.empty()));
         } else {
             for (var kind : ScenePiece.Kind.values()) {
                 String key = SceneActions.key(kind);
                 boolean placed = parts.stream().anyMatch(p -> p.kind() == kind);
-                if (ticket.target() != null) {
-                    buttons.add(run(SceneActions.text((placed ? "move_" : "put_") + key), prefix + key));
-                }
-                if (placed) buttons.add(run(SceneActions.text("take_" + key), prefix + "take_" + key));
+                buttons.add(run(SceneActions.text((placed ? "move_" : "put_") + key), prefix + key));
             }
-            if (!parts.isEmpty()) buttons.add(run(SceneActions.text("fold"), prefix + "review"));
-            if (!garage.shelved(car.id())) buttons.add(run(text("workshop"), "workshop " + car.id().value()));
-            buttons.add(run(text("vehicle"), "select " + car.id().value()));
+            if (parts.size() == 1 && ticket.states().getFirst() == SceneActions.Status.HERE) {
+                String take = "take_" + SceneActions.key(parts.getFirst().kind());
+                buttons.add(run(SceneActions.text(take), prefix + take));
+            } else if (!parts.isEmpty()) {
+                buttons.add(run(SceneActions.text("fold"), prefix + "review"));
+            }
         }
         open(ticket.confirm() ? "collection" : "scene", body, buttons);
     }

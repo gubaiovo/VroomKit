@@ -38,6 +38,7 @@ final class WorkshopScreen extends Screen {
     }
 
     private final Workbench.View view;
+    private final Runnable returnToCar;
     private final Draft draft;
     private final List<Control> controls;
     private enum Tool { BUILD, REMOVE, SETUP }
@@ -61,9 +62,10 @@ final class WorkshopScreen extends Screen {
     private Piece placed;
     private int flash;
 
-    WorkshopScreen(Workbench.View view) {
+    WorkshopScreen(Workbench.View view, Runnable returnToCar) {
         super(t("title"));
         this.view = view;
+        this.returnToCar = returnToCar;
         draft = new Draft(view.body(), view.tires());
         controls = List.of(
                 new Control("undo", 393, 5, 52, 19, draft::undo),
@@ -81,6 +83,11 @@ final class WorkshopScreen extends Screen {
                 new Control("close", 10, 285, 76, 21, this::onClose),
                 new Control("save", 405, 285, 97, 21, this::save));
         refresh();
+    }
+
+    @Override public void onClose() {
+        super.onClose();
+        returnToCar.run();
     }
 
     @Override protected void init() {

@@ -52,7 +52,7 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         }
 
         String shell() {
-            return body.equals(Shell.STOCK) ? "vroomkit:stock" : "vroomkit:custom";
+            return body.sameLayout(Shell.STOCK) ? "vroomkit:stock" : "vroomkit:custom";
         }
 
         Spec painted(Paint color) {

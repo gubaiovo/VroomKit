@@ -57,7 +57,8 @@ final class CaseRenderer implements BlockEntityRenderer<SceneMarker, CaseRendere
         if (marker.model().isEmpty()) return;
         view.facing = marker.getBlockState().getValue(SceneBlock.FACING);
         view.title = marker.title() + "  #" + marker.code();
-        view.spine = "S-01  /  " + marker.title();
+        view.spine = Component.translatable("vroomkit.garage.series." + marker.series()).getString()
+                + "  /  " + marker.title();
         view.credit = marker.author().isEmpty() ? view.title : marker.title() + "  /  " + marker.author();
         resolver.updateForTopItem(view.item, marker.model(), ItemDisplayContext.FIXED, marker.getLevel(), null, 0);
     }

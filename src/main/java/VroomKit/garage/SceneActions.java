@@ -22,7 +22,7 @@ final class SceneActions {
 
     enum Status { HERE, DIFFERENT, UNLOADED, PROTECTED, OTHER_WORLD }
     record Ticket(UUID token, Garage.Key key, Vehicle car, String dimension, BlockPos target, Direction facing,
-                  List<ScenePiece> pieces, List<Status> states, boolean confirm) {}
+                  List<ScenePiece> pieces, List<Status> states, boolean held, boolean confirm) {}
 
     static Component text(String key, Object... args) {
         return Component.translatable("vroomkit.scene." + key, args);
@@ -32,28 +32,66 @@ final class SceneActions {
         return value.name().toLowerCase(Locale.ROOT);
     }
 
+    /** Hand interactions must keep the very same box selected through confirmation. */
     void open(ServerPlayer player, Garage garage, Vehicle.Id expected, BlockPos support) {
         pending = null;
-        if (!DriveServer.allowed(player) || DriveServer.busy(player)) {
-            player.sendSystemMessage(DriveServer.busyMessage(player));
-            return;
-        }
+        if (!Pages.ready(player)) return;
         var held = CarKit.read(player.getMainHandItem());
         if (held == null || expected != null && !expected.equals(held.id())) {
             player.sendSystemMessage(text("hold"));
             return;
         }
-        var car = garage.resolveKey(player.getUUID(), held);
-        if (car.state() != Vehicle.State.BOXED) throw new IllegalArgumentException("Pack first");
-        var pieces = garage.parts(car.id());
+        var ticket = snapshot(player, garage, garage.resolveKey(player.getUUID(), held), support, true, false);
+        present(player, garage, ticket);
+    }
+
+    void fromGarage(ServerPlayer player, Garage garage, Vehicle.Id id, boolean takeDisplay) {
+        pending = null;
+        if (!Pages.ready(player)) return;
+        var car = garage.owned(player.getUUID(), id);
+        var ticket = snapshot(player, garage, car, null, false, false);
+        if (!valid(player, garage, ticket)) return;
+        if (!takeDisplay) {
+            present(player, garage, ticket);
+            return;
+        }
+        var cases = ticket.pieces().stream().filter(p -> p.kind() == Kind.CASE).toList();
+        if (cases.isEmpty()) throw new IllegalArgumentException("No display");
+        if (ticket.states().get(ticket.pieces().indexOf(cases.getFirst())) == Status.DIFFERENT) {
+            present(player, garage, snapshot(player, garage, car, null, false, true));
+            return;
+        }
+        apply(player, garage, ticket, cases, null);
+        if (!garage.shelved(id)) new GarageDialogs(player, garage, CollectionPage.creative(player)).vehicle(car);
+    }
+
+    private static Ticket snapshot(ServerPlayer player, Garage garage, Vehicle car, BlockPos support,
+                                   boolean held, boolean confirm) {
+        if (car.state() != Vehicle.State.BOXED || car.holderVersion() < 2) {
+            throw new IllegalArgumentException("Pack first");
+        }
+        var parts = garage.parts(car.id());
         var target = support == null ? null : support.above().immutable();
-        present(player, garage, new Ticket(UUID.randomUUID(), held, car, dimension(player.level()), target,
-                player.getDirection(), pieces, inspect(player, pieces), false));
+        return new Ticket(UUID.randomUUID(), new Garage.Key(car.id(), car.holderVersion()), car,
+                dimension(player.level()), target, player.getDirection(), parts, inspect(player, parts), held, confirm);
     }
 
     private void present(ServerPlayer player, Garage garage, Ticket ticket) {
+        Placement.stop(player.level().getServer());
         pending = ticket;
         new GarageDialogs(player, garage, false).scene(ticket);
+    }
+
+    private static boolean valid(ServerPlayer player, Garage garage, Ticket ticket) {
+        boolean present = ticket.held() ? ticket.key().equals(CarKit.read(player.getMainHandItem()))
+                : CarKit.carries(player, ticket.key());
+        if (!present || !ticket.dimension().equals(dimension(player.level()))
+                || garage.owned(player.getUUID(), ticket.key().id()) != ticket.car()
+                || !garage.parts(ticket.key().id()).equals(ticket.pieces())) {
+            player.sendSystemMessage(text("stale"));
+            return false;
+        }
+        return true;
     }
 
     void choose(ServerPlayer player, Garage garage, String token, String choice) {
@@ -63,21 +101,12 @@ final class SceneActions {
             return;
         }
         pending = null;
-        if (!DriveServer.allowed(player) || DriveServer.busy(player)
-                || !ticket.dimension().equals(dimension(player.level()))
-                || !ticket.key().equals(CarKit.read(player.getMainHandItem()))
-                || garage.resolveKey(player.getUUID(), ticket.key()) != ticket.car()
-                || !garage.parts(ticket.key().id()).equals(ticket.pieces())) {
-            player.sendSystemMessage(text("stale"));
-            return;
-        }
+        if (!Pages.ready(player) || !valid(player, garage, ticket)) return;
         if ("review".equals(choice) && !ticket.confirm() && !ticket.pieces().isEmpty()) {
-            present(player, garage, new Ticket(UUID.randomUUID(), ticket.key(), ticket.car(), ticket.dimension(),
-                    null, ticket.facing(), ticket.pieces(), inspect(player, ticket.pieces()), true));
+            present(player, garage, snapshot(player, garage, ticket.car(), null, ticket.held(), true));
             return;
         }
-        if (ticket.confirm()) {
-            if (!"confirm".equals(choice) || ticket.pieces().isEmpty()) throw new IllegalArgumentException("Bad confirmation");
+        if (ticket.confirm() && "confirm".equals(choice) && !ticket.pieces().isEmpty()) {
             apply(player, garage, ticket, ticket.pieces(), null);
             return;
         }
@@ -87,11 +116,19 @@ final class SceneActions {
         if (remove) {
             if (old.isEmpty()) throw new IllegalArgumentException("No such piece");
             apply(player, garage, ticket, old, null);
-        } else if (ticket.target() != null) {
-            var facing = kind == Kind.CASE ? ticket.facing().getOpposite() : ticket.facing();
-            var part = new ScenePiece(ticket.key().id(), kind, ticket.dimension(), ticket.target(), facing, UUID.randomUUID());
-            apply(player, garage, ticket, old, part);
+        } else if (!ticket.confirm()) {
+            if (ticket.target() != null) put(player, garage, ticket, kind, old, ticket.target(), ticket.facing());
+            else Placement.aim(player, at -> {
+                if (valid(player, garage, ticket)) put(player, garage, ticket, kind, old, at, player.getDirection());
+            });
         }
+    }
+
+    private static void put(ServerPlayer player, Garage garage, Ticket ticket, Kind kind, List<ScenePiece> old,
+                            BlockPos at, Direction facing) {
+        var part = new ScenePiece(ticket.key().id(), kind, ticket.dimension(), at,
+                kind == Kind.CASE ? facing.getOpposite() : facing, UUID.randomUUID());
+        apply(player, garage, ticket, old, part);
     }
 
     private static String dimension(ServerLevel level) {

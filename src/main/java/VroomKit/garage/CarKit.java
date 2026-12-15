@@ -121,6 +121,11 @@ final class CarKit extends Item {
         }
     }
 
+    static boolean carries(ServerPlayer player, Garage.Key key) {
+        return key.equals(read(player.getOffhandItem())) || player.getInventory().getNonEquipmentItems()
+                .stream().anyMatch(stack -> key.equals(read(stack)));
+    }
+
     static Garage.Key read(ItemStack stack) {
         if (!(stack.getItem() instanceof CarKit)) return null;
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)

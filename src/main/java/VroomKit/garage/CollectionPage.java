@@ -64,8 +64,7 @@ final class CollectionPage {
     static CarCard.Info info(ServerPlayer player, Garage garage, Vehicle car) {
         var key = new Garage.Key(car.id(), car.holderVersion());
         boolean held = key.equals(CarKit.read(player.getMainHandItem()));
-        boolean present = held || key.equals(CarKit.read(player.getOffhandItem())) || player.getInventory()
-                .getNonEquipmentItems().stream().anyMatch(s -> key.equals(CarKit.read(s)));
+        boolean present = held || CarKit.carries(player, key);
         var state = car.state() == Vehicle.State.DEPLOYED ? State.DRIVING
                 : car.holderVersion() == 1 ? State.UNPAIRED
                 : garage.shelved(car.id()) ? (present ? State.DISPLAYED : State.MISSING_DISPLAYED)
@@ -96,7 +95,9 @@ final class CollectionPage {
             }
         };
         var current = GarageDialogs.appearance(car.spec());
-        return new CarCard.Info(state, car.series(), reference, factory != null && !current.equals(factory), held,
+        boolean modified = factory != null && (current.tires() != factory.tires()
+                || !current.paint().equals(factory.paint()) || !current.body().sameLayout(factory.body()));
+        return new CarCard.Info(state, car.series(), reference, modified, held,
                 car.plate().author(), car.plate().note(), current.paint(), current.body(), current.tires());
     }
 

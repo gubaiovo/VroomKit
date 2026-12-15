@@ -11,6 +11,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ShellTest {
     @Test
+    void restoringInADifferentOrderKeepsTheFactoryShape() {
+        var reverse = new Shell(Shell.STOCK.pieces().reversed()).checked();
+        assertTrue(reverse.sameLayout(Shell.STOCK));
+        assertFalse(reverse.sameLayout(Draft.cat()));
+        var a = new Shell(List.of(new Piece(SLOPE, 2, 4, 0, 0)));
+        var b = new Shell(List.of(new Piece(SLOPE, 2, 4, 0, 2)));
+        assertFalse(a.sameLayout(b));
+    }
+
+    @Test
     void changingTheShellDoesNotResetTiresAndUndoFollowsBoth() {
         var draft = new Draft(Shell.STOCK, Tires.ROAD);
         draft.swapTires();

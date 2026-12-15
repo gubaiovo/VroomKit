@@ -281,7 +281,7 @@
   "vroomkit.garage.scene": "Display",
   "vroomkit.garage.collection": "Pack this set",
   "vroomkit.garage.plate": "Plate",
-  "vroomkit.garage.shelf_hint": "Take the display down to customize this car.",
+  "vroomkit.garage.shelf_hint": "Use the case empty-handed to read its plate. Take it down to edit.",
   "vroomkit.garage.by": "By %s",
   "vroomkit.garage.author": "Credit (up to 16 characters)",
   "vroomkit.garage.note": "Note (up to 48 characters)",
@@ -295,11 +295,11 @@
   "vroomkit.scene.hold": "Hold the matching car box in your main hand.",
   "vroomkit.scene.shelved": "Car %s is on display. Take the case down first.",
   "vroomkit.scene.stale": "The box, car or scene has changed. Open the box again.",
-  "vroomkit.scene.aim": "Sneak and use the box on the top of a block to place or move a part.",
+  "vroomkit.scene.aim": "Select a piece, then use a top face to place it. Sneak-use to cancel.",
   "vroomkit.scene.target": "Location  %1$s    Uphill  %2$s",
-  "vroomkit.scene.review": "Only the listed originals will be packed. Changed positions will be unlinked and left untouched.",
-  "vroomkit.scene.confirm": "Confirm packing",
-  "vroomkit.scene.fold": "Review parts",
+  "vroomkit.scene.review": "Take back a single original or pack the set. Replaced blocks stay where they are.",
+  "vroomkit.scene.confirm": "Pack all",
+  "vroomkit.scene.fold": "Pack pieces",
   "vroomkit.scene.lid": "Lid ramp",
   "vroomkit.scene.tray": "Parking tray",
   "vroomkit.scene.case": "Window case",
@@ -632,5 +632,7 @@
   "vroomkit.garage.in_hand": "Use on ground to drive. Sneak-use for the scene kit.",
   "vroomkit.garage.kit_ready": "Hold the matching case and use it on the ground to drive.",
   "vroomkit.garage.pair_hint": "Pair this car to get its case.",
-  "vroomkit.garage.replace_hint": "Replacement invalidates the old case. The car ID stays the same."
+  "vroomkit.garage.replace_hint": "Replacement invalidates the old case. The car ID stays the same.",
+
+  "vroomkit.garage.take": "Take down"
 }

@@ -31,6 +31,7 @@ final class StudioScreen extends PanelScreen {
     private record Cost(Component label, String quantity, int lack) {}
 
     private final Studio view;
+    private final Runnable returnToCar;
     private final LocalWork work;
     private final List<Cost> bill = new ArrayList<>();
     private Page page;
@@ -45,9 +46,10 @@ final class StudioScreen extends PanelScreen {
     private double startX, startY;
     private String error = "";
 
-    StudioScreen(Studio view) {
+    StudioScreen(Studio view, Runnable returnToCar) {
         super(t("title"));
         this.view = view;
+        this.returnToCar = returnToCar;
         work = view.document().isEmpty() ? null : LocalWork.read(view.document());
         page = work == null ? Page.LIST : view.mode() == Mode.SHELL ? Page.EDIT : Page.DETAIL;
         if (work != null) {
@@ -116,7 +118,10 @@ final class StudioScreen extends PanelScreen {
     }
 
     private void back() {
-        if (page == Page.LIST || view.mode() == Mode.SHELL) onClose();
+        if (view.mode() == Mode.SHELL) {
+            onClose();
+            returnToCar.run();
+        } else if (page == Page.LIST) onClose();
         else if (page == Page.DETAIL) list(view.tab(), view.page());
         else if (work == null) {
             route = null;

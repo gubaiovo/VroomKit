@@ -80,7 +80,7 @@ public final class DriveClient {
             });
             event.register(Studio.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
-                if (game.player != null && driver == null) game.gui.setScreen(new StudioScreen(packet));
+                if (game.player != null && driver == null) game.gui.setScreen(new StudioScreen(packet, GarageScreen.returnToCar(game)));
             });
             event.register(BuildOffer.Aiming.TYPE, (packet, context) -> aiming = packet.active());
             event.register(BuildOffer.TYPE, (packet, context) -> {
@@ -97,7 +97,7 @@ public final class DriveClient {
             event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
             event.register(Workbench.View.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
-                if (game.player != null && driver == null) game.gui.setScreen(new WorkshopScreen(packet));
+                if (game.player != null && driver == null) game.gui.setScreen(new WorkshopScreen(packet, GarageScreen.returnToCar(game)));
             });
             event.register(Workbench.Receipt.TYPE, (packet, context) -> {
                 if (Minecraft.getInstance().gui.screen() instanceof WorkshopScreen screen) screen.receive(packet);

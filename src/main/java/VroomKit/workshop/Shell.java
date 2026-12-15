@@ -48,6 +48,16 @@ public record Shell(List<Piece> pieces) {
         return pieces.stream().mapToInt(Piece::packed).toArray();
     }
 
+    /** Reattaching a light changes edit order, not the assembled model. */
+    public boolean sameLayout(Shell other) {
+        if (pieces.size() != other.pieces.size()) return false;
+        var a = packed();
+        var b = other.packed();
+        Arrays.sort(a);
+        Arrays.sort(b);
+        return Arrays.equals(a, b);
+    }
+
     public static Conflict reserved(int x, int z, int y) {
         if (x < 0 || z < 0 || y < 0 || x >= WIDTH || z >= LENGTH || y >= LAYERS) return Conflict.EDGE;
         if (y < 2 && (x < 2 || x >= 6) && (z >= 1 && z <= 4 || z >= 9 && z <= 12)) return Conflict.WHEEL;

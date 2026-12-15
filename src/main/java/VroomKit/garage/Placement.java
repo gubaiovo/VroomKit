@@ -11,6 +11,7 @@ import VroomKit.garage.Projects.Build;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,7 @@ final class Placement {
         }
     }
 
-    private record Selection(Session session, BlockPos fixed, Build previous, ItemStack kit, LocalWork.Key key, int turns) {}
+    private record Selection(Session session, ItemStack kit, Consumer<BlockPos> place) {}
     private record Offer(Session session, BuildOffer view, Build previous, BlockPos fixed, ItemStack kit, LocalWork.Key key, int turns) {}
 
     private Placement() {}
@@ -74,11 +75,11 @@ final class Placement {
         var stack = player.getMainHandItem();
         if (next == null || !next.session.matches(player) || player.isShiftKeyDown() || next.kit != stack) {
             stop(server);
-            SELECTIONS.put(server, new Selection(new Session(player), point, null, stack, null, 0));
+            SELECTIONS.put(server, bridge(player, point, null, stack));
             player.sendOverlayMessage(text("first", point.below().toShortString()));
             return;
         }
-        select(player, next, point);
+        next.place.accept(point);
     }
 
     /** Re-aiming a placement never costs an item. Empty-hand sneak-use is reserved for an existing support. */
@@ -97,7 +98,7 @@ final class Placement {
             }
             stop(server);
             if (player.isShiftKeyDown()) player.sendOverlayMessage(text("cancelled"));
-            else if (Pages.ready(player)) select(player, selection, start);
+            else if (Pages.ready(player)) selection.place.accept(start);
             return;
         }
         if (event.getFace() != Direction.UP || !player.getMainHandItem().isEmpty() || !player.isShiftKeyDown()) return;
@@ -108,25 +109,33 @@ final class Placement {
         if (Pages.ready(player)) recover(player, id, start);
     }
 
-    static void aim(ServerPlayer player, LocalWork.Key key, int turns) {
+    static void aim(ServerPlayer player, Consumer<BlockPos> place) {
         stop(player.level().getServer());
-        target(new Selection(new Session(player), null, null, null, key, turns));
+        target(new Selection(new Session(player), null, place));
     }
 
-    private static void select(ServerPlayer player, Selection next, BlockPos at) {
-        try {
-            var db = new ProjectStore(player);
-            if (next.key != null) {
-                var entry = db.shelf().find(next.key);
-                if (entry != null) design(player, db, entry.work(), at, next.turns);
-                return;
+    static void aim(ServerPlayer player, LocalWork.Key key, int turns) {
+        aim(player, at -> {
+            try {
+                var db = new ProjectStore(player);
+                var entry = db.shelf().find(key);
+                if (entry != null) design(player, db, entry.work(), at, turns);
+            } catch (WorldFile.Fault fault) {
+                CourseJournal.report(player, fault);
             }
-            var layout = ToyLayout.bridge(new Span(next.fixed, at));
-            view(player, db, layout, next.previous == null ? Mode.PLACE : Mode.MOVE, next.previous,
-                    next.fixed, next.kit, null, 0);
-        } catch (WorldFile.Fault fault) {
-            CourseJournal.report(player, fault);
-        }
+        });
+    }
+
+    private static Selection bridge(ServerPlayer player, BlockPos fixed, Build old, ItemStack kit) {
+        return new Selection(new Session(player), kit, at -> {
+            try {
+                var db = new ProjectStore(player);
+                var layout = ToyLayout.bridge(new Span(fixed, at));
+                view(player, db, layout, old == null ? Mode.PLACE : Mode.MOVE, old, fixed, kit, null, 0);
+            } catch (WorldFile.Fault fault) {
+                CourseJournal.report(player, fault);
+            }
+        });
     }
 
     static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns) {
@@ -205,8 +214,8 @@ final class Placement {
             if (reply.action() == Action.ROTATE && mode == Mode.PLACE && offer.key != null) {
                 design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (offer.turns + 1) & 3);
             } else if (reply.action() == Action.RETARGET && (mode != Mode.RECOVER || offer.fixed != null)) {
-                target(new Selection(new Session(player), offer.fixed, offer.previous,
-                        offer.kit, offer.key, offer.turns));
+                if (offer.key != null) aim(player, offer.key, offer.turns);
+                else target(bridge(player, offer.fixed, offer.previous, offer.kit));
             } else if (reply.action() == Action.CONFIRM && offer.view.ready()
                     && check(player, layout, mode, offer.previous).clear()) {
                 if (mode == Mode.MOVE) db.relocate(offer.previous, layout.span());

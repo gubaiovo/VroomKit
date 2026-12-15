@@ -24,6 +24,7 @@ final class GarageScreen extends PanelScreen {
     private EditBox name, author, note;
     private boolean editing, error, dragging, sent;
     private int rail, x, area, modelTop, modelHeight;
+    private int waiting;
 
     GarageScreen(CarCard view) {
         super(t("title"));
@@ -44,10 +45,31 @@ final class GarageScreen extends PanelScreen {
     String vehicle() { return view.rows().get(view.index()).id(); }
 
     private void run(String command) {
-        if (sent || minecraft.player == null) return;
+        if (sent || waiting > 0 || minecraft.player == null) return;
         sent = true;
         super.onClose();
         minecraft.player.connection.sendCommand("vroomkit garage " + command);
+    }
+
+    private void child(String command) {
+        if (sent || waiting > 0 || minecraft.player == null) return;
+        waiting = 40;
+        minecraft.player.connection.sendCommand("vroomkit garage " + command + " " + vehicle());
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (waiting > 0) waiting--;
+    }
+
+    /** A child entered from the garage requests a fresh card after saving or backing out. */
+    static Runnable returnToCar(net.minecraft.client.Minecraft game) {
+        if (!(game.gui.screen() instanceof GarageScreen parent) || parent.waiting == 0) return () -> {};
+        var connection = game.getConnection();
+        String id = parent.vehicle();
+        return () -> {
+            if (connection != null && game.getConnection() == connection) connection.sendCommand("vroomkit garage select " + id);
+        };
     }
 
     @Override protected void init() {
@@ -81,15 +103,16 @@ final class GarageScreen extends PanelScreen {
         int count = shelved ? 2 : 4;
         boolean kit = state == State.UNPAIRED || state == State.MISSING || state == State.MISSING_DISPLAYED;
         if (!shelved) {
-            action(0, count, "workshop", () -> run("workshop " + vehicle()));
+            action(0, count, "workshop", () -> child("workshop"));
             action(1, count, "plate", () -> {
                 editing = true;
                 rebuildWidgets();
             });
         }
-        action(count - 2, count, "shell", () -> run("shell " + vehicle()));
-        action(count - 1, count, kit ? state == State.UNPAIRED ? "pair" : "find" : "scene",
-                () -> run((kit ? "kit " : "scene for ") + vehicle()));
+        action(count - 2, count, "shell", () -> child("shell"));
+        if (kit) action(count - 1, count, state == State.UNPAIRED ? "pair" : "find", () -> run("kit " + vehicle()));
+        else if (shelved) action(1, count, "take", () -> run("scene take " + vehicle()));
+        else action(3, count, "scene", () -> run("scene for " + vehicle()));
     }
 
     private void action(int i, int count, String key, Runnable run) {
