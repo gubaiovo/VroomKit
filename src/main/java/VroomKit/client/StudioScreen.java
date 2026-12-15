@@ -342,7 +342,7 @@ final class StudioScreen extends PanelScreen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.isEscape() && (page == Page.EXPORT || page == Page.EDIT)) {
+        if (event.isEscape() && page != Page.LIST) {
             back();
             return true;
         }

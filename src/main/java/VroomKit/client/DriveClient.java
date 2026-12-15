@@ -1,5 +1,6 @@
 package VroomKit.client;
 
+import VroomKit.Handbook;
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.CourseBook;
@@ -70,6 +71,10 @@ public final class DriveClient {
                 Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "shells"),
                 (ResourceManagerReloadListener) manager -> CarItemModel.clear()));
         bus.addListener((RegisterClientPayloadHandlersEvent event) -> {
+            event.register(Handbook.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null) game.gui.setScreen(new GuideScreen(packet));
+            });
             event.register(CourseBook.Survey.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
@@ -184,6 +189,10 @@ public final class DriveClient {
         boolean cycle = clicked(VIEW);
         boolean recover = clicked(RESET);
         boolean tip = clicked(ROLL);
+        if (clicked(HANDBOOK) && status == null && game.player != null && game.hasSingleplayerServer()
+                && game.gui.screen() == null && game.gui.overlay() == null) {
+            game.player.connection.sendCommand("vroomkit");
+        }
         if (status == null) return;
         if (game.level == null || game.player == null || (driver != null && game.player != driver)) {
             reset();

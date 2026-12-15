@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "Stock short car  ·  0.50 × 0.30 blocks\nCraft a box from planks, an iron ingot and redstone dust. Hold it and use it on the ground.",
   "vroomkit.guide.help": "Use /vroomkit for this guide or /vroomkit version for build details.",
   "vroomkit.guide.changes": "What’s new",
-  "vroomkit.guide.notes": "Sneak and use a car box in the air. Align matches the plan. Arrows point downhill on slopes. R turns the part. Pick a starting layer with 1–6, or press 0 for Auto. Hover to preview before placing.",
+  "vroomkit.guide.notes": "Use the handbook key or /vroomkit for crafting and challenges. Edit, sign or display a car from the garage. Right-click a piece to remove it.",
   "vroomkit.guide.close": "Done",
   "vroomkit.guide.install": "Install only one version of VroomKit in the mods folder. Use a copy of your world to test a new build.",
   "vroomkit.guide.room": "Test room",
@@ -351,7 +351,7 @@
   "vroomkit.course.choose": "Pick a site",
   "vroomkit.course.place": "Place and try",
   "vroomkit.course.recheck": "Check again",
-  "vroomkit.course.back": "Back",
+  "vroomkit.course.back": "Cancel",
   "vroomkit.course.personal": "Player design   /   Local preview",
   "vroomkit.course.readonly": "Read only   /   No rewards",
   "vroomkit.course.flat": "Flat route",
@@ -634,5 +634,32 @@
   "vroomkit.garage.pair_hint": "Pair this car to get its case.",
   "vroomkit.garage.replace_hint": "Replacement invalidates the old case. The car ID stays the same.",
 
-  "vroomkit.garage.take": "Take down"
+  "vroomkit.garage.take": "Take down",
+
+  "vroomkit.guide.waiting": "Claim  %s",
+  "vroomkit.guide.tab.start": "Start",
+  "vroomkit.guide.tab.parts": "Parts",
+  "vroomkit.guide.tab.tracks": "Tracks",
+  "vroomkit.guide.tab.box": "Box",
+  "vroomkit.guide.tab.prizes": "Challenge",
+  "vroomkit.guide.first_car": "Craft in your 2×2 in any order",
+  "vroomkit.guide.drive": "Use box on floor · %s drive · %s pack",
+  "vroomkit.guide.edit": "Sneak-use in air to edit the car",
+  "vroomkit.guide.first_course": "Borrow your first car",
+  "vroomkit.guide.borrow": "Use the guide on level ground",
+  "vroomkit.guide.win": "C01  ·  Survival prizes",
+  "vroomkit.guide.practice": "Practice mode · No prizes",
+  "vroomkit.guide.finish": "Take both bends, then park",
+  "vroomkit.guide.prize_car": "Survival grants Sprout and a case",
+  "vroomkit.guide.prize_parts": "Plus 9 start, straight, bend and tray parts",
+  "vroomkit.guide.prize_box": "Use the case to preview its contents",
+  "vroomkit.guide.cycle": "One key per case · 5 unique per cycle",
+  "vroomkit.guide.tip.parts": "Craft in any order. Right-click a piece to remove it. Parts settle on save.",
+  "vroomkit.guide.tip.tracks": "Draw in Local Works. Use a bridge kit at two ends. Sneak-use an anchor empty-handed to recover.",
+  "vroomkit.guide.tip.box": "Sneak-use the box on top of a block for its ramp, tray or case. Use the case empty-handed to collect.",
+
+  "key.vroomkit.handbook": "Open car handbook",
+
+  "vroomkit.course.practice_car": "Loaner and track are temporary",
+  "vroomkit.course.practice_end": "%s ends the run and packs the track"
 }

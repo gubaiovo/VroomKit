@@ -12,6 +12,7 @@ import static VroomKit.control.DriveInput.*;
 final class DriveKeys {
     private static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driving"));
+    static final KeyMapping HANDBOOK = key("handbook", InputConstants.KEY_U);
     static final KeyMapping CONNECT = key("connect", InputConstants.KEY_K);
     static final KeyMapping VIEW = key("view", InputConstants.KEY_V);
     static final KeyMapping RELEASE = key("release", InputConstants.KEY_J);
@@ -27,6 +28,7 @@ final class DriveKeys {
 
     static void register(RegisterKeyMappingsEvent event) {
         event.registerCategory(CATEGORY);
+        event.register(HANDBOOK);
         event.register(CONNECT);
         event.register(VIEW);
         event.register(RELEASE);

@@ -75,7 +75,7 @@ final class GarageScreen extends PanelScreen {
     @Override protected void init() {
         size(490, 304);
         rail = Math.clamp(w * 27 / 100, 89, 130);
-        x = left + rail + 18;
+        x = left + (view.total() > 1 ? rail + 18 : 10);
         area = right - 10 - x;
         modelTop = top + 60;
         modelHeight = Math.min(h - 159, area / 2);
@@ -88,8 +88,10 @@ final class GarageScreen extends PanelScreen {
         if (view.creative()) button("new", t("new"), column -= 71, top + 5, 68, 19, false, () -> run("new"));
         if (view.archive()) button("archive", t("archive"), column - 70, top + 5, 66, 19, false, () -> run("blueprints"));
         if (car == null) return;
-        int rowHeight = (h - 68) / CarCard.PAGE;
-        for (int i = 0; i < view.rows().size(); i++) addRenderableWidget(new Entry(i, rowHeight));
+        if (view.total() > 1) {
+            int rowHeight = (h - 68) / CarCard.PAGE;
+            for (int i = 0; i < view.rows().size(); i++) addRenderableWidget(new Entry(i, rowHeight));
+        }
         if (view.page() > 1) button("prev", Component.literal("<"), left + 8, bottom - 28, 22, 19, false,
                 () -> run("page " + (view.page() - 1)));
         if (view.page() * CarCard.PAGE < view.total()) button("next", Component.literal(">"), left + rail - 14,
@@ -238,7 +240,9 @@ final class GarageScreen extends PanelScreen {
         var state = t("status." + car.state().name().toLowerCase(Locale.ROOT));
         int stateWidth = Math.min(area / 3, font.width(state) + 12);
         var row = view.rows().get(view.index());
-        line(g, Component.literal(row.name()), x + 2, top + 42, area - stateWidth - 8, WHITE);
+        int codeWidth = view.total() == 1 ? 65 : 0;
+        if (codeWidth > 0) line(g, Component.literal("#" + row.code()), x + 2, top + 42, codeWidth, GREY);
+        line(g, Component.literal(row.name()), x + 2 + codeWidth, top + 42, area - stateWidth - codeWidth - 8, WHITE);
         fit(g, state, x + area - stateWidth / 2, top + 46, stateWidth, MINT);
         g.fill(x, modelTop, right - 10, modelTop + modelHeight, WELL);
         TurntableRenderer.extract(g, preview, null, camera, x, modelTop, right - 10, modelTop + modelHeight);

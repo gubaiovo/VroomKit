@@ -1,0 +1,37 @@
+package VroomKit;
+
+import java.util.List;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+/** One local guide. A summary is informational only. Claims always re-read the world ledger. */
+public record Handbook(String version, int waiting, boolean rewarding) implements CustomPacketPayload {
+    public enum Section {
+        START("starter_box", "guide"),
+        PARTS("brick", "tile", "slope", "curve_shell", "window", "light", "sticker"),
+        TRACKS("launch", "straight", "corner", "track_slope", "bridge", "span"),
+        BOX("tire_road", "tire_tread", "pocket_ramp", "light_tray"),
+        PRIZES("series_key");
+
+        public final List<String> items;
+        Section(String... items) { this.items = List.of(items); }
+    }
+
+    public static final Type<Handbook> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "handbook"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, Handbook> CODEC =
+            StreamCodec.ofMember(Handbook::write, Handbook::new);
+
+    private Handbook(RegistryFriendlyByteBuf in) {
+        this(in.readUtf(64), in.readVarInt(), in.readBoolean());
+    }
+
+    private void write(RegistryFriendlyByteBuf out) {
+        out.writeUtf(version, 64);
+        out.writeVarInt(waiting);
+        out.writeBoolean(rewarding);
+    }
+
+    @Override public Type<Handbook> type() { return TYPE; }
+}

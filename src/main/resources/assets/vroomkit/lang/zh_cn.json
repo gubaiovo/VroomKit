@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "短轴原厂车  ·  0.50 × 0.30 格\n用木板、铁锭和红石粉合成一盒。主手拿车盒，右键地面开始试驾。",
   "vroomkit.guide.help": "输入 /vroomkit 打开指南。\n输入 /vroomkit version 核对版本。",
   "vroomkit.guide.changes": "本次更新",
-  "vroomkit.guide.notes": "拿车盒潜行对空右键打开拼装台。点“对齐”让车头朝右。斜头箭头指向低端，按 R 旋转。按 1–6 选起始层，0 恢复自动吸附。放置前可在车身预览落点。",
+  "vroomkit.guide.notes": "按手册键或输入 /vroomkit 查看合成和挑战。车库支持直接拼装、署名和陈列。右击积木可单独拆除。",
   "vroomkit.guide.close": "完成",
   "vroomkit.guide.install": "在 mods 文件夹中只保留一份 VroomKit。更新前请备份世界，用副本试装。",
   "vroomkit.guide.room": "试车房",
@@ -351,7 +351,7 @@
   "vroomkit.course.choose": "去选址",
   "vroomkit.course.place": "放置并试跑",
   "vroomkit.course.recheck": "重新检查",
-  "vroomkit.course.back": "返回",
+  "vroomkit.course.back": "取消",
   "vroomkit.course.personal": "自建蓝图   /   本地预览",
   "vroomkit.course.readonly": "只读  ·  无奖励",
   "vroomkit.course.flat": "平面路线",
@@ -634,5 +634,32 @@
   "vroomkit.garage.pair_hint": "配对后就能拿到这辆车的车盒。",
   "vroomkit.garage.replace_hint": "补配会使原车盒失效，车号不变。",
 
-  "vroomkit.garage.take": "取下展盒"
+  "vroomkit.garage.take": "取下展盒",
+
+  "vroomkit.guide.waiting": "待领  %s 份",
+  "vroomkit.guide.tab.start": "入门",
+  "vroomkit.guide.tab.parts": "拼件",
+  "vroomkit.guide.tab.tracks": "轨道",
+  "vroomkit.guide.tab.box": "车盒",
+  "vroomkit.guide.tab.prizes": "挑战",
+  "vroomkit.guide.first_car": "背包合成  ·  顺序不限",
+  "vroomkit.guide.drive": "车盒右击地面，%s 放车，%s 收车",
+  "vroomkit.guide.edit": "拿车盒潜行对空右击，进入拼装台",
+  "vroomkit.guide.first_course": "没有车也能挑战",
+  "vroomkit.guide.borrow": "拿挑战册右击平地，借车试跑",
+  "vroomkit.guide.win": "C01  ·  单人生存通关奖励",
+  "vroomkit.guide.practice": "本档当前为练习，不发奖励",
+  "vroomkit.guide.finish": "顺序过两弯，在终点停稳",
+  "vroomkit.guide.prize_car": "生存通关可得豆芽号和星桥系列箱",
+  "vroomkit.guide.prize_parts": "另有发车板、直轨、弯轨和托盘共 9 件",
+  "vroomkit.guide.prize_box": "拿系列箱右击，先看候选再开箱",
+  "vroomkit.guide.cycle": "每箱用 1 把钥匙，每轮 5 种不重复",
+  "vroomkit.guide.tip.parts": "背包合成，木板可混用。拼装时右击单件拆下，确认保存才结算用料。",
+  "vroomkit.guide.tip.tracks": "在本地作品中画路线。拿双点桥件依次右击两端，空手潜行右击支点可回收。",
+  "vroomkit.guide.tip.box": "车盒自带坡道、托盘和展盒。拿车盒潜行右击地面展开，空手右击展盒可取车。",
+
+  "key.vroomkit.handbook": "打开玩具车手册",
+
+  "vroomkit.course.practice_car": "借车和赛道仅限本场使用",
+  "vroomkit.course.practice_end": "按 %s 结束试跑并收起赛道"
 }

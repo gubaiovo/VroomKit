@@ -75,12 +75,12 @@ final class ChallengeScreen extends Screen {
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, twice);
         point(event.x(), event.y());
-        if (over(344, 68)) onClose();
-        else if (over(230, 108)) {
+        if (selected() && over(344, 68)) onClose();
+        else if (over(230, selected() ? 108 : 182)) {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
             else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t("aim"));
             onClose();
-        } else if (over(12, 91)) turns = (turns + 1) & 3;
+        } else if (selected() && over(12, 91)) turns = (turns + 1) & 3;
         else if (selected() && over(109, 115)) peek = true;
         else return super.mouseClicked(event, twice);
         return true;
@@ -93,7 +93,7 @@ final class ChallengeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_R) {
+        if (selected() && event.key() == InputConstants.KEY_R) {
             if (!event.repeat()) turns = (turns + 1) & 3;
         }
         else if (event.key() == InputConstants.KEY_SPACE && selected()) peek = true;
@@ -125,7 +125,7 @@ final class ChallengeScreen extends Screen {
         label(g, t("title", Official.C01.manifest().version()), 22, 9, WHITE);
         right(g, t("preset"), 411, 9, MINT);
         drawCourse(g);
-        button(g, 344, 68, "back", false, true);
+        if (selected()) button(g, 344, 68, "back", false);
         g.pose().popMatrix();
     }
 
@@ -144,10 +144,15 @@ final class ChallengeScreen extends Screen {
         right(g, t("car"), 405, 99, WHITE);
         label(g, t("objective"), 231, 121, WHITE);
         label(g, t(survey.rewarding() ? "forecast" : "training"), 231, 139, GOLD);
-        var bill = data.parts();
-        label(g, t("parts", bill.get(Part.LAUNCH), bill.get(Part.STRAIGHT), bill.get(Part.CORNER),
-                bill.get(Part.TRAY)), 231, 153, GREY);
-        label(g, t("prizes", data.cases()), 231, 166, GREY);
+        if (survey.rewarding()) {
+            var bill = data.parts();
+            label(g, t("parts", bill.get(Part.LAUNCH), bill.get(Part.STRAIGHT), bill.get(Part.CORNER),
+                    bill.get(Part.TRAY)), 231, 153, GREY);
+            label(g, t("prizes", data.cases()), 231, 166, GREY);
+        } else {
+            label(g, t("practice_car"), 231, 153, GREY);
+            label(g, t("practice_end", DriveKeys.RELEASE.getTranslatedKeyMessage()), 231, 166, GREY);
+        }
         label(g, t("drop"), 231, 183, MINT);
         g.fill(12, 199, 412, 224, blocked ? 0xFF50272B : CARD);
         var message = !selected() ? t("pick") : blocked
@@ -159,15 +164,19 @@ final class ChallengeScreen extends Screen {
         g.pose().translate(19, 207).scale(fit);
         label(g, message, 0, 0, blocked ? BAD : WHITE);
         g.pose().popMatrix();
-        button(g, 12, 91, "rotate", false, true);
-        button(g, 109, 115, "peek", false, selected());
-        button(g, 230, 108, !selected() ? "choose" : blocked ? "recheck" : "place", true, true);
+        if (selected()) {
+            button(g, 12, 91, "rotate", false);
+            button(g, 109, 115, "peek", false);
+            button(g, 230, 108, blocked ? "recheck" : "place", true);
+        } else {
+            button(g, 230, 182, "choose", true);
+        }
     }
 
-    private void button(GuiGraphicsExtractor g, int x, int w, String key, boolean primary, boolean enabled) {
-        int color = enabled && over(x, w) ? (primary ? WHITE : 0xFF396275) : primary ? MINT : CARD;
+    private void button(GuiGraphicsExtractor g, int x, int w, String key, boolean primary) {
+        int color = over(x, w) ? (primary ? WHITE : 0xFF396275) : primary ? MINT : CARD;
         g.fill(x, 231, x + w, 254, color);
-        center(g, t(key), x + w / 2, 238, !enabled ? 0xFF7795A4 : primary ? INK : WHITE);
+        center(g, t(key), x + w / 2, 238, primary ? INK : WHITE);
     }
 
     private void label(GuiGraphicsExtractor g, Component text, int x, int y, int color) {

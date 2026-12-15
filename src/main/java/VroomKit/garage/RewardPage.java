@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.Handbook;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.dialog.ActionButton;
 import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import static VroomKit.garage.Pages.*;
 import static net.minecraft.commands.Commands.argument;
@@ -49,6 +51,19 @@ public final class RewardPage {
             CourseJournal.report(player, fault);
             return 0;
         }
+    }
+
+    public static int handbook(ServerPlayer player, String version) {
+        if (!ready(player)) return 0;
+        Placement.stop(player.level().getServer());
+        int waiting = 0;
+        try {
+            waiting = new Inbox(player).account().waiting().size();
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
+        PacketDistributor.sendToPlayer(player, new Handbook(version, waiting, CourseJournal.rewarding(player)));
+        return 1;
     }
 
     static int open(ServerPlayer player, int page) {

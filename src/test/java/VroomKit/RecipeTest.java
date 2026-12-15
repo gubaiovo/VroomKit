@@ -39,6 +39,15 @@ class RecipeTest {
             new Recipe("light_tray", 1, "#minecraft:planks", "minecraft:redstone", "minecraft:iron_nugget"));
 
     @Test
+    void handbookListsEveryCraftableItemOnce() {
+        var products = new HashSet<String>();
+        for (var section : Handbook.Section.values()) {
+            for (var item : section.items) assertTrue(products.add(item), item);
+        }
+        assertEquals(new HashSet<>(RECIPES.stream().map(Recipe::name).toList()), products);
+    }
+
+    @Test
     void inventoryRecipesAreDistinctAndMatchThePartsList() throws IOException {
         var sets = new HashSet<List<String>>();
         try (var jar = new JarFile(System.getProperty("vroomkit.jar"))) {
