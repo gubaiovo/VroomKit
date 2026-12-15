@@ -26,10 +26,14 @@ final class TurntableRenderer extends PictureInPictureRenderer<TurntableRenderer
     }
 
     static void extract(GuiGraphicsExtractor g, ItemStack preview, float zoom) {
+        extract(g, preview, 12, 34, 207, 165, 179.2f * zoom);
+    }
+
+    static void extract(GuiGraphicsExtractor g, ItemStack preview, int x0, int y0, int x1, int y1, float scale) {
         var game = Minecraft.getInstance();
         var item = new ItemStackRenderState();
         game.getItemModelResolver().updateForTopItem(item, preview, ItemDisplayContext.GUI, game.level, null, 0);
-        g.submitPictureInPictureRenderState(new View(item, 12, 34, 207, 165, 179.2f * zoom, new Matrix3x2f(g.pose())));
+        g.submitPictureInPictureRenderState(new View(item, x0, y0, x1, y1, scale, new Matrix3x2f(g.pose())));
     }
 
     @Override public Class<View> getRenderStateClass() { return View.class; }

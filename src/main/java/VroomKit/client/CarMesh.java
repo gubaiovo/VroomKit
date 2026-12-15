@@ -3,25 +3,18 @@ package VroomKit.client;
 import VroomKit.motion.Tires;
 import VroomKit.workshop.Piece;
 import VroomKit.workshop.Shell;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.ArrayList;
-import java.util.List;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
 
 /** Block units, centre at the model origin. The nose points along positive X. */
-final class CarMesh {
+final class CarMesh extends ToyMesh {
     static final float RADIUS = Tires.RADIUS;
     private static final int INK = 0xFF203043, TYRE = 0xFF172030, HUB = 0xFFE8ECE6;
-    private static final int GLASS = 0xFF356179, GLOW = 0xFFFFF4B0;
+    private static final int GLASS = 0xFF356179;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
-    private final List<Face> faces = new ArrayList<>();
-    private record Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, Vector3fc normal, int color) {}
-
     static CarMesh body(Shell shell, String paint) {
         var mesh = new CarMesh();
         int color = switch (paint) {
+            case "mint" -> 0xFF64DFC1;
             case "cyan" -> 0xFF5CC9F1;
             case "red" -> 0xFFEB514D;
             default -> 0xFFFFBD36;
@@ -52,7 +45,9 @@ final class CarMesh {
         }
         var conflicts = shell.conflicts();
         for (int i = 0; i < shell.pieces().size(); i++) {
-            mesh.add(shell.pieces().get(i), color, conflicts.containsKey(i));
+            var piece = shell.pieces().get(i);
+            int tint = paint.equals("mint") && piece.y() >= 3 ? 0xFFFFEEC3 : color;
+            mesh.add(piece, tint, conflicts.containsKey(i));
         }
         return mesh;
     }
@@ -64,7 +59,7 @@ final class CarMesh {
         float l = p.part().length * STUD * .5f - .0007f;
         float w = p.part().width * STUD * .5f - .0007f;
         float h = p.part().height * PLATE;
-        int first = faces.size();
+        int first = mark();
         switch (p.part()) {
             case BRICK -> {
                 box(-l, 0, -w, l, h - .003f, w, paint);
@@ -101,41 +96,11 @@ final class CarMesh {
             }
         }
         float angle = (float) (-Math.PI / 2 * p.turn());
-        for (int i = first; i < faces.size(); i++) {
-            var f = faces.get(i);
-            faces.set(i, new Face(transform(f.a, angle, x, y, z), transform(f.b, angle, x, y, z),
-                    transform(f.c, angle, x, y, z), transform(f.d, angle, x, y, z),
-                    new Vector3f(f.normal).rotateY(angle), invalid ? 0xFFFF374C : f.color));
-        }
-    }
-
-    private static Vector3f transform(Vector3fc v, float radians, float x, float y, float z) {
-        return new Vector3f(v).rotateY(radians).add(x, y, z);
+        move(first, angle, x, y, z, invalid);
     }
 
     private void wedge(float x0, float x1, float w, float a, float b, int c) {
         prism(x0, 0, -w, x1, a, w, b, c);
-    }
-
-    private void box(float x0, float y0, float z0, float x1, float y1, float z1, int c) {
-        prism(x0, y0, z0, x1, y1, z1, y1, c);
-    }
-
-    private void prism(float x0, float y0, float z0, float x1, float y1, float z1, float top, int color) {
-        var a = new Vector3f(x0, y0, z0);
-        var b = new Vector3f(x1, y0, z0);
-        var c = new Vector3f(x1, y0, z1);
-        var d = new Vector3f(x0, y0, z1);
-        var e = new Vector3f(x0, y1, z0);
-        var f = new Vector3f(x1, top, z0);
-        var g = new Vector3f(x1, top, z1);
-        var h = new Vector3f(x0, y1, z1);
-        face(a, b, c, d, color);
-        face(e, h, g, f, color);
-        face(a, e, f, b, color);
-        face(d, c, g, h, color);
-        face(a, d, h, e, color);
-        face(b, f, g, c, color);
     }
 
     static CarMesh window() {
@@ -195,24 +160,4 @@ final class CarMesh {
         return new Vector3f((float) Math.cos(angle) * radius, (float) Math.sin(angle) * radius, z);
     }
 
-    private void face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, int color) {
-        var normal = new Vector3f(b).sub(a).cross(new Vector3f(d).sub(a)).normalize();
-        faces.add(new Face(a, b, c, d, normal, color));
-    }
-
-    void draw(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay, boolean glass) {
-        for (var face : faces) {
-            if ((face.color >>> 24 < 255) != glass) continue;
-            vertex(pose, vertices, face, face.a, 0, 0, light, overlay);
-            vertex(pose, vertices, face, face.b, 1, 0, light, overlay);
-            vertex(pose, vertices, face, face.c, 1, 1, light, overlay);
-            vertex(pose, vertices, face, face.d, 0, 1, light, overlay);
-        }
-    }
-
-    private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, Face face, Vector3fc point,
-                               float u, float v, int light, int overlay) {
-        vertices.addVertex(pose, point).setColor(face.color).setUv(u, v).setOverlay(overlay)
-                .setLight(face.color == GLOW ? 0xF000F0 : light).setNormal(pose, face.normal);
-    }
 }
