@@ -48,7 +48,7 @@ final class RevealScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        return event.button() == 0 && advance();
+        return event.isLeftMouse() && advance();
     }
 
     @Override public boolean keyPressed(KeyEvent event) {

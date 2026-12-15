@@ -55,7 +55,7 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        if (!peek && event.button() == 0 && event.y() >= bar && event.y() < bar + 22) {
+        if (!peek && event.isLeftMouse() && event.y() >= bar && event.y() < bar + 22) {
             int index = (int) Math.floor((event.x() - left) / span);
             if (index >= 0 && index < buttons.length) {
                 submit(buttons[index]);
