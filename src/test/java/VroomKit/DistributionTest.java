@@ -1,10 +1,12 @@
 package VroomKit;
 
+import VroomKit.challenge.Starbridge;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.jar.JarFile;
@@ -56,7 +58,7 @@ class DistributionTest {
             for (String locale : List.of("en_us", "zh_cn")) {
                 var lang = language(jar, locale);
                 for (String control : List.of("tire_road", "tire_tread", "undo", "redo", "reset", "align",
-                        "auto", "rotate", "close", "save")) {
+                        "auto", "rotate", "build", "remove", "setup", "close", "save")) {
                     String key = "vroomkit.workshop." + control;
                     assertTrue(lang.has(key), key);
                     assertTrue(lang.has(key + "_hint"), key);
@@ -92,6 +94,70 @@ class DistributionTest {
                 assertEquals("vroomkit:item/scale_sample", model.get("parent").getAsString());
                 assertEquals("minecraft:block/" + (color.equals("cyan") ? "light_blue" : "red") + "_concrete",
                         model.getAsJsonObject("textures").get("amber").getAsString());
+            }
+        }
+    }
+
+    @Test
+    void everyCourseAndSeriesPrizeHasABoxedCarOrAnItemWithANameAndModel() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            var reward = JsonParser.parseString(read(jar, "vroomkit/challenges/c01.json")).getAsJsonObject()
+                    .getAsJsonObject("reward");
+            var pool = JsonParser.parseString(read(jar, "vroomkit/series/starbridge_v1.json")).getAsJsonObject();
+            assertEquals(reward.get("case"), pool.get("box"));
+            var items = new HashSet<>(reward.getAsJsonObject("parts").keySet());
+            items.add(pool.get("key").getAsString());
+            items.add(pool.get("box").getAsString());
+            items.add("vroomkit:car_kit");
+            var cars = new HashSet<String>();
+            cars.add(reward.get("wholeCar").getAsString());
+            for (var entry : pool.getAsJsonArray("options")) {
+                var id = entry.getAsJsonObject().get("item").getAsString();
+                assertTrue(id.startsWith("vroomkit:"), id);
+                var prize = Starbridge.from(id.substring("vroomkit:".length()));
+                assertTrue((prize.car() ? cars : items).add(id), id);
+            }
+            for (String id : items) {
+                assertTrue(id.startsWith("vroomkit:"), id);
+                var name = id.substring("vroomkit:".length());
+                var model = JsonParser.parseString(read(jar, "assets/vroomkit/items/" + name + ".json"))
+                        .getAsJsonObject().getAsJsonObject("model");
+                if (model.has("model")) {
+                    var path = model.get("model").getAsString().replace("vroomkit:", "assets/vroomkit/models/");
+                    assertNotNull(jar.getEntry(path + ".json"), id);
+                }
+            }
+            for (var locale : List.of("en_us", "zh_cn")) {
+                var keys = language(jar, locale);
+                for (String id : cars) {
+                    assertTrue(id.startsWith("vroomkit:"), id);
+                    String name = id.substring("vroomkit:".length());
+                    assertTrue(keys.has("vroomkit.rewards." + name), id);
+                    assertTrue(keys.has("vroomkit.garage.series." + name), id);
+                }
+                for (String id : items) {
+                    assertTrue(keys.has("item." + id.replace(':', '.')), id);
+                }
+                for (int count = 1; count <= pool.getAsJsonArray("options").size(); count++) {
+                    String rate = "vroomkit.series.odds." + count;
+                    assertTrue(keys.has(rate), rate);
+                }
+            }
+        }
+    }
+
+    @Test
+    void distributionContainsOnlyRuntimeFiles() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            var metadata = List.of("META-INF/MANIFEST.MF", "META-INF/neoforge.mods.toml", "vroomkit.mixins.json");
+            var resources = List.of("assets/vroomkit/", "data/vroomkit/", "vroomkit/challenges/", "vroomkit/series/");
+            for (var entry : jar.stream().filter(e -> !e.isDirectory()).toList()) {
+                var path = entry.getName();
+                if (metadata.contains(path)) continue;
+                if (path.startsWith("VroomKit/") && path.endsWith(".class")) continue;
+                assertTrue(resources.stream().anyMatch(path::startsWith), path);
+                assertTrue(path.endsWith(".json") || path.endsWith(".png") || path.endsWith(".ogg")
+                        || path.endsWith(".mcmeta"), path);
             }
         }
     }
