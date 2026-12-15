@@ -49,8 +49,8 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
             return new Spec(model, tires, color, body);
         }
 
-        Spec assembled(Shell next) {
-            return new Spec(model, tires, paint, next);
+        Spec assembled(Shell next, Tires set) {
+            return new Spec(model, set, paint, next);
         }
     }
 

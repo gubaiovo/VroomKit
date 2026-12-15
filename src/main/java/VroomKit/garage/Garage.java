@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.control.DrivingRange;
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Workbench;
 import VroomKit.workshop.Workbench.Result;
@@ -192,7 +193,7 @@ final class Garage {
         var token = UUID.randomUUID();
         edits.put(actor, new Editing(token, car));
         return new Workbench.View(token, car.holderVersion(), id.shortCode(), car.name(),
-                car.spec().paint().name().toLowerCase(Locale.ROOT), car.spec().body());
+                car.spec().paint().name().toLowerCase(Locale.ROOT), car.spec().body(), car.spec().tires());
     }
 
     Result assemble(UUID actor, Workbench.Apply request, Function<Map<String, Integer>, Result> exchange) {
@@ -205,12 +206,12 @@ final class Garage {
                 || car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) return Result.STALE;
         Vehicle next;
         try {
-            next = car.edited(car.name(), car.spec().assembled(request.proposed()));
+            next = car.edited(car.name(), car.spec().assembled(request.proposed(), Tires.decode(request.tireCode())));
         } catch (IllegalArgumentException malformed) {
             return Result.CONFLICT;
         }
         if (!car.equals(next)) {
-            var cost = Materials.delta(car.spec().body(), next.spec().body());
+            var cost = Materials.delta(car.spec().body(), next.spec().body(), car.spec().tires(), next.spec().tires());
             var result = exchange.apply(cost);
             if (result != Result.OK) return result;
             cars.put(car.id(), next);

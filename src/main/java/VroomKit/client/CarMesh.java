@@ -1,5 +1,6 @@
 package VroomKit.client;
 
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Piece;
 import VroomKit.workshop.Shell;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -11,7 +12,7 @@ import org.joml.Vector3fc;
 
 /** Block units, centre at the model origin. The nose points along positive X. */
 final class CarMesh {
-    static final float RADIUS = 0.055f;
+    static final float RADIUS = Tires.RADIUS;
     private static final int INK = 0xFF203043, TYRE = 0xFF172030, HUB = 0xFFE8ECE6;
     private static final int GLASS = 0xFF356179, GLOW = 0xFFFFF4B0;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
@@ -137,24 +138,46 @@ final class CarMesh {
         face(b, f, g, c, color);
     }
 
-    static CarMesh wheel() {
+    static CarMesh wheel(boolean tread) {
         var mesh = new CarMesh();
         for (int i = 0; i < 12; i++) {
             var a = rim(i, RADIUS, -.024f);
             var b = rim(i, RADIUS, .024f);
             var c = rim(i + 1, RADIUS, .024f);
             var d = rim(i + 1, RADIUS, -.024f);
-            mesh.face(a, d, c, b, i % 2 == 0 ? TYRE : INK);
+            if (tread) {
+                // Recess every other segment. The outside of each lug stays on the original radius.
+                var left = rim(i, RADIUS, 0);
+                var right = rim(i + 1, RADIUS, 0);
+                mesh.strip(a, d, right, left, i % 2 == 0);
+                mesh.strip(left, right, c, b, i % 2 != 0);
+            } else mesh.face(a, d, c, b, i % 2 == 0 ? TYRE : INK);
             for (int side : new int[]{-1, 1}) {
                 float z = .024f * side;
                 int next = i + side;
                 mesh.face(rim(i, RADIUS, z), rim(next, RADIUS, z), rim(next, .034f, z), rim(i, .034f, z), TYRE);
                 mesh.face(rim(i, .034f, z), rim(next, .034f, z), rim(next, .012f, z), rim(i, .012f, z),
-                        i % 3 == 0 ? GLASS : HUB);
+                        i % 3 == 0 ? GLASS : tread ? 0xFFFF9936 : HUB);
             }
         }
         mesh.box(-.012f, -.012f, -.026f, .012f, .012f, .026f, 0xFFFFAE28);
         return mesh;
+    }
+
+    private void strip(Vector3f a, Vector3f b, Vector3f c, Vector3f d, boolean recessed) {
+        if (!recessed) {
+            face(a, b, c, d, INK);
+            return;
+        }
+        var e = new Vector3f(a).mul(.91f, .91f, 1);
+        var f = new Vector3f(b).mul(.91f, .91f, 1);
+        var g = new Vector3f(c).mul(.91f, .91f, 1);
+        var h = new Vector3f(d).mul(.91f, .91f, 1);
+        face(e, f, g, h, TYRE);
+        face(a, e, h, d, TYRE);
+        face(b, c, g, f, TYRE);
+        face(a, b, f, e, TYRE);
+        face(d, h, g, c, TYRE);
     }
 
     private static Vector3f rim(int segment, float radius, float z) {

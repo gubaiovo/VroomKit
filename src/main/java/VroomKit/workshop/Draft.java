@@ -1,5 +1,6 @@
 package VroomKit.workshop;
 
+import VroomKit.motion.Tires;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,17 +9,30 @@ import java.util.Map;
 /** A local edit history. Only an explicit save can affect a garage or an inventory. */
 public final class Draft {
     private static final int HISTORY = 80;
-    private final ArrayDeque<Shell> undo = new ArrayDeque<>();
-    private final ArrayDeque<Shell> redo = new ArrayDeque<>();
-    private Shell current;
+    private record Build(Shell body, Tires tires) {}
+    private final ArrayDeque<Build> undo = new ArrayDeque<>();
+    private final ArrayDeque<Build> redo = new ArrayDeque<>();
+    private Build current;
     private Map<Integer, Shell.Conflict> issues;
 
     public Draft(Shell shell) {
-        show(shell);
+        this(shell, Tires.ROAD);
+    }
+
+    public Draft(Shell shell, Tires tires) {
+        show(new Build(shell, tires));
     }
 
     public Shell current() {
-        return current;
+        return current.body();
+    }
+
+    public Tires tires() {
+        return current.tires();
+    }
+
+    public void swapTires() {
+        replace(new Build(current(), tires() == Tires.ROAD ? Tires.TREAD : Tires.ROAD));
     }
 
     public Map<Integer, Shell.Conflict> issues() {
@@ -34,25 +48,29 @@ public final class Draft {
     }
 
     public boolean add(Piece piece) {
-        if (current.pieces().size() >= Shell.LIMIT) return false;
-        var next = new ArrayList<>(current.pieces());
+        if (current().pieces().size() >= Shell.LIMIT) return false;
+        var next = new ArrayList<>(current().pieces());
         next.add(piece);
         replace(new Shell(next));
         return true;
     }
 
     public void remove(int index) {
-        var next = new ArrayList<>(current.pieces());
+        var next = new ArrayList<>(current().pieces());
         next.remove(index);
         replace(new Shell(next));
     }
 
     public void replace(Shell shell) {
-        if (shell.equals(current)) return;
+        replace(new Build(shell, tires()));
+    }
+
+    private void replace(Build next) {
+        if (next.equals(current)) return;
         if (undo.size() == HISTORY) undo.removeFirst();
         undo.addLast(current);
         redo.clear();
-        show(shell);
+        show(next);
     }
 
     public void undo() {
@@ -67,9 +85,9 @@ public final class Draft {
         show(redo.removeLast());
     }
 
-    private void show(Shell shell) {
-        current = shell;
-        issues = shell.conflicts();
+    private void show(Build build) {
+        current = build;
+        issues = build.body().conflicts();
     }
 
     public static Shell cat() {

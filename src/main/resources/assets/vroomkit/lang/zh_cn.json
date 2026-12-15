@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "短轴原厂车  ·  0.50 × 0.30 格\n用木板、铁锭和红石粉合成一盒。主手拿车盒，右键地面开始试驾。",
   "vroomkit.guide.help": "输入 /vroomkit 打开指南。\n输入 /vroomkit version 核对版本。",
   "vroomkit.guide.changes": "本次更新",
-  "vroomkit.guide.notes": "常规车盒和配件可在背包合成。拿到材料后可在配方书查找，或直接打开“合成与材料”。",
+  "vroomkit.guide.notes": "潜行并右键车盒打开拼装台。添加拼件或切换轮胎，确认时只结算差额。硬地胎适合木板窄弯，粗纹胎适合砂土坡。",
   "vroomkit.guide.close": "完成",
   "vroomkit.guide.install": "在 mods 文件夹中只保留一份 VroomKit。更新前请备份世界，用副本试装。",
   "vroomkit.guide.room": "试车房",
@@ -52,7 +52,7 @@
   "vroomkit.garage.clear": "取消选择",
   "vroomkit.garage.no_designs": "暂无蓝图。打开一辆车的详情，点击“另存蓝图”。",
   "vroomkit.garage.design_hint": "点开一份蓝图查看保存时的名称和涂装。",
-  "vroomkit.garage.short": "短轴原厂车  ·  %s",
+  "vroomkit.garage.short": "短轴  ·  %s  ·  %s",
   "vroomkit.garage.ownership": "车主为你  ·  盒装  ·  持有版本 %s",
   "vroomkit.garage.origin": "源自蓝图 %1$s  ·  修订 %2$s",
   "vroomkit.garage.preview": "在台面上预览这辆车，把 x y z 换成支撑方块坐标。\n/vroomkit garage preview x y z",
@@ -74,7 +74,7 @@
   "vroomkit.garage.previous": "上一页",
   "vroomkit.garage.next": "下一页",
   "vroomkit.garage.error.local": "请在未对局域网开放的单人存档中使用车库。",
-  "vroomkit.garage.error.creative": "测试车的创建、编辑和再造需要创造模式和命令权限。",
+  "vroomkit.garage.error.creative": "新建测试车、改名换色、另存和再造需要创造模式和命令权限。",
   "vroomkit.garage.error.selection": "本次进档还没有选择车辆。请先用 /vroomkit garage 选车。",
   "vroomkit.garage.error.name": "名称需要 1 至 24 个可见字符。请移除格式符、换行或控制字符。",
   "vroomkit.garage.error.reference": "无法使用这份记录。请在本存档中核对车号、车主或蓝图修订号。",
@@ -226,5 +226,10 @@
   "vroomkit.workshop.overlap": "拼件重叠",
   "vroomkit.workshop.floating": "未连接底板",
 
-  "vroomkit.garage.workshop": "打开拼装台"
+  "vroomkit.garage.workshop": "打开拼装台",
+
+  "vroomkit.workshop.tire_road": "换胎  /  硬地胎",
+  "vroomkit.workshop.tire_tread": "换胎  /  粗纹胎",
+  "vroomkit.workshop.tire_road_hint": "硬地胎在木板上弯更小。点击换为粗纹胎，适合砂土坡。",
+  "vroomkit.workshop.tire_tread_hint": "粗纹胎在砂土上起步更快。点击换为硬地胎，适合木板窄弯。"
 }

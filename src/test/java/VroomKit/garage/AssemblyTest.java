@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Draft;
 import VroomKit.workshop.Part;
 import VroomKit.workshop.Piece;
@@ -26,8 +27,8 @@ class AssemblyTest {
     void validatesBeforeChargingAndConsumesTheInvitationOnlyOnSuccess() {
         var original = garage.snapshot();
         assertEquals(STALE, garage.assemble(UUID.randomUUID(), apply, cost -> fail()));
-        assertEquals(STALE, garage.assemble(owner, new Workbench.Apply(view.token(), 31, List.of()), cost -> fail()));
-        assertEquals(CONFLICT, garage.assemble(owner, new Workbench.Apply(view.token(), view.version(), List.of(-1)), cost -> fail()));
+        assertEquals(STALE, garage.assemble(owner, new Workbench.Apply(view.token(), 31, List.of(), 0), cost -> fail()));
+        assertEquals(CONFLICT, garage.assemble(owner, new Workbench.Apply(view.token(), view.version(), List.of(-1), 0), cost -> fail()));
         var invalid = new Shell(List.of(new Piece(Part.WINDOW, 2, 1, 4, 0)));
         assertEquals(CONFLICT, garage.assemble(owner, new Workbench.Apply(view, invalid), cost -> fail()));
         assertEquals(MISSING, garage.assemble(owner, apply, cost -> MISSING));
@@ -44,6 +45,31 @@ class AssemblyTest {
         assertEquals(car.holderVersion(), after.holderVersion());
         assertEquals(Draft.cat(), after.spec().body());
         assertEquals("vroomkit:custom", after.spec().shell());
+    }
+
+    @Test
+    void validatesTiresAndShellTogetherAndBillsOnlyOneSetAcrossRetries() throws Exception {
+        for (int code : new int[]{-1, 2, 256, Integer.MAX_VALUE}) {
+            var forged = new Workbench.Apply(view.token(), view.version(), apply.pieces(), code);
+            assertEquals(CONFLICT, garage.assemble(owner, forged, cost -> fail()));
+        }
+        var tires = new Workbench.Apply(view, Draft.cat(), Tires.TREAD);
+        assertEquals(MISSING, garage.assemble(owner, tires, cost -> MISSING));
+        assertEquals(car, garage.owned(owner, car.id()));
+        assertEquals(OK, garage.assemble(owner, tires, cost -> {
+            assertEquals(Map.of("tire_tread", 1, "tire_road", -1, "slope", 2, "curve_shell", 1), cost);
+            return OK;
+        }));
+        assertEquals(STALE, garage.assemble(owner, tires, cost -> fail()));
+        var design = garage.saveDesign(owner, car.id());
+        var restored = GarageData.decode(GarageFormat.encode(garage.snapshot())).requireGarage();
+        assertEquals(Tires.TREAD, restored.owned(owner, car.id()).spec().tires());
+        assertEquals(Tires.TREAD, restored.rebuild(owner, design.key()).spec().tires());
+        var rewind = new Workbench.Apply(restored.begin(owner, car.id()), Draft.cat(), Tires.ROAD);
+        assertEquals(OK, restored.assemble(owner, rewind, cost -> {
+            assertEquals(Map.of("tire_tread", -1, "tire_road", 1), cost);
+            return OK;
+        }));
     }
 
     @Test

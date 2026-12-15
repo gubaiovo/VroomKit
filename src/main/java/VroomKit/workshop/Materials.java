@@ -1,6 +1,7 @@
 package VroomKit.workshop;
 
 import VroomKit.VroomKitMod;
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Workbench.Result;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,9 +16,13 @@ import net.minecraft.world.item.ItemStack;
 public final class Materials {
     private Materials() {}
 
-    public static Map<String, Integer> delta(Shell before, Shell after) {
+    public static Map<String, Integer> delta(Shell before, Shell after, Tires oldSet, Tires newSet) {
         var bill = new LinkedHashMap<String, Integer>();
         after.costFrom(before).forEach((key, count) -> bill.put(key.key(), count));
+        if (oldSet != newSet) {
+            bill.put(newSet.item, 1);
+            bill.put(oldSet.item, -1);
+        }
         return bill;
     }
 

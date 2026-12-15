@@ -1,6 +1,7 @@
 package VroomKit.workshop;
 
 import VroomKit.VroomKitMod;
+import VroomKit.motion.Tires;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -14,14 +15,14 @@ public final class Workbench {
 
     public enum Result { OK, STALE, CONFLICT, MISSING, FULL }
 
-    public record View(UUID token, long version, String code, String name, String paint, Shell body)
+    public record View(UUID token, long version, String code, String name, String paint, Shell body, Tires tires)
             implements CustomPacketPayload {
         public static final Type<View> TYPE = id("workbench");
         public static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.ofMember(View::write, View::new);
 
         private View(RegistryFriendlyByteBuf in) {
             this(in.readUUID(), in.readVarLong(), in.readUtf(8), in.readUtf(48), in.readUtf(16),
-                    Shell.unpack(in.readVarIntArray(Shell.LIMIT)).checked());
+                    Shell.unpack(in.readVarIntArray(Shell.LIMIT)).checked(), Tires.decode(in.readVarInt()));
         }
 
         private void write(RegistryFriendlyByteBuf out) {
@@ -31,12 +32,13 @@ public final class Workbench {
             out.writeUtf(name, 48);
             out.writeUtf(paint, 16);
             out.writeVarIntArray(body.packed());
+            out.writeVarInt(tires.code);
         }
 
         @Override public Type<View> type() { return TYPE; }
     }
 
-    public record Apply(UUID token, long version, List<Integer> pieces) implements CustomPacketPayload {
+    public record Apply(UUID token, long version, List<Integer> pieces, int tireCode) implements CustomPacketPayload {
         public static final Type<Apply> TYPE = id("assemble");
         public static final StreamCodec<RegistryFriendlyByteBuf, Apply> CODEC = StreamCodec.ofMember(Apply::write, Apply::new);
 
@@ -46,17 +48,22 @@ public final class Workbench {
         }
 
         public Apply(View view, Shell draft) {
-            this(view.token(), view.version(), draft.pieces().stream().map(Piece::packed).toList());
+            this(view, draft, view.tires());
+        }
+
+        public Apply(View view, Shell draft, Tires tires) {
+            this(view.token(), view.version(), draft.pieces().stream().map(Piece::packed).toList(), tires.code);
         }
 
         private Apply(RegistryFriendlyByteBuf in) {
-            this(in.readUUID(), in.readVarLong(), java.util.Arrays.stream(in.readVarIntArray(Shell.LIMIT)).boxed().toList());
+            this(in.readUUID(), in.readVarLong(), java.util.Arrays.stream(in.readVarIntArray(Shell.LIMIT)).boxed().toList(), in.readVarInt());
         }
 
         private void write(RegistryFriendlyByteBuf out) {
             out.writeUUID(token);
             out.writeVarLong(version);
             out.writeVarIntArray(pieces.stream().mapToInt(Integer::intValue).toArray());
+            out.writeVarInt(tireCode);
         }
 
         public Shell proposed() {

@@ -1,6 +1,8 @@
 package VroomKit.client;
 
 import VroomKit.VroomKitMod;
+import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Appearance;
 import VroomKit.workshop.Shell;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -39,12 +41,17 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
     private static final Map<Display.ItemDisplay, Travel> TRAVEL = new WeakHashMap<>();
     private static final LinkedHashMap<Geometry, CarMesh> BODIES = new LinkedHashMap<>(16, .75f, true);
     private static final Map<CustomData, Appearance> LOOKS = new WeakHashMap<>();
-    private static final CarMesh WHEEL = CarMesh.wheel();
+    private static final CarMesh ROAD = CarMesh.wheel(false);
+    private static final CarMesh TREAD = CarMesh.wheel(true);
     private final Matrix4fc transform;
     private final Vector3fc[] extents;
 
     record Geometry(Shell body, String paint) {}
-    record Frame(CarMesh body, float spin, boolean gui, int angle) {}
+    record Frame(CarMesh body, CarMesh wheel, float spin, boolean gui, int angle) {
+        Frame(Appearance look, float spin, boolean gui) {
+            this(mesh(look), look.tires() == Tires.TREAD ? TREAD : ROAD, spin, gui, look.angle());
+        }
+    }
     private record Travel(Vec3 position, float angle) {}
 
     private CarItemModel(Matrix4fc transform) {
@@ -109,7 +116,7 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
     public void update(ItemStackRenderState output, ItemStack stack, ItemModelResolver resolver,
                        ItemDisplayContext context, ClientLevel level, ItemOwner owner, int seed) {
         var look = appearance(stack);
-        var frame = new Frame(mesh(look), spin(owner), context == ItemDisplayContext.GUI, look.angle());
+        var frame = new Frame(look, spin(owner), context == ItemDisplayContext.GUI);
         output.appendModelIdentityElement(this);
         output.appendModelIdentityElement(frame);
         var layer = output.newLayer();
@@ -122,7 +129,7 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
     @Override
     public Frame extractArgument(ItemStack stack) {
         var look = appearance(stack);
-        return new Frame(mesh(look), 0, false, look.angle());
+        return new Frame(look, 0, false);
     }
 
     @Override
@@ -153,9 +160,9 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
         for (int front = -1; front <= 1; front += 2) {
             for (int side = -1; side <= 1; side += 2) {
                 pose.pushPose();
-                pose.translate(front * .147f, -.125f + CarMesh.RADIUS, side * .124f);
+                pose.translate(front * ShortChassis.WHEELBASE / 2, -.125f + CarMesh.RADIUS, side * ShortChassis.HALF_TRACK);
                 pose.rotate(Axis.ZP, frame.spin());
-                nodes.submitCustomGeometry(pose, solid, (p, v) -> WHEEL.draw(p, v, lit, overlay, false));
+                nodes.submitCustomGeometry(pose, solid, (p, v) -> frame.wheel().draw(p, v, lit, overlay, false));
                 pose.popPose();
             }
         }

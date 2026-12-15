@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "Stock short car  ·  0.50 × 0.30 blocks\nCraft a box from planks, an iron ingot and redstone dust. Hold it and use it on the ground.",
   "vroomkit.guide.help": "Use /vroomkit for this guide or /vroomkit version for build details.",
   "vroomkit.guide.changes": "What’s new",
-  "vroomkit.guide.notes": "Craft a car and parts in your inventory. Find recipes in the recipe book as you gather materials, or open the crafting guide.",
+  "vroomkit.guide.notes": "Sneak and use the box to edit the shell or swap tires. Only the difference is billed on confirmation. Try road tires on planks and tread on loose slopes.",
   "vroomkit.guide.close": "Done",
   "vroomkit.guide.install": "Install only one version of VroomKit in the mods folder. Use a copy of your world to test a new build.",
   "vroomkit.guide.room": "Test room",
@@ -52,7 +52,7 @@
   "vroomkit.garage.clear": "Clear selection",
   "vroomkit.garage.no_designs": "No blueprints yet. Open a car and choose Save blueprint.",
   "vroomkit.garage.design_hint": "Select a saved design to see its name and paint.",
-  "vroomkit.garage.short": "Short wheelbase  /  %s",
+  "vroomkit.garage.short": "Short  /  %s  /  %s",
   "vroomkit.garage.ownership": "Owned by you  /  Boxed  /  Holder version %s",
   "vroomkit.garage.origin": "From blueprint %1$s  /  Revision %2$s",
   "vroomkit.garage.preview": "Preview this car on a tabletop. Replace x y z with the support block coordinates.\n/vroomkit garage preview x y z",
@@ -74,7 +74,7 @@
   "vroomkit.garage.previous": "Previous",
   "vroomkit.garage.next": "Next",
   "vroomkit.garage.error.local": "Open the garage in your own single-player world with LAN sharing off.",
-  "vroomkit.garage.error.creative": "Creating, editing and rebuilding test cars requires creative mode with commands enabled.",
+  "vroomkit.garage.error.creative": "Creating, renaming, painting, saving and rebuilding test cars require creative mode with commands enabled.",
   "vroomkit.garage.error.selection": "No car selected for this session. Choose one with /vroomkit garage.",
   "vroomkit.garage.error.name": "Use 1 to 24 characters without formatting codes, line breaks or control characters.",
   "vroomkit.garage.error.reference": "This record is unavailable. Check the car ID, owner or blueprint revision in this world.",
@@ -226,5 +226,10 @@
   "vroomkit.workshop.overlap": "Parts overlap",
   "vroomkit.workshop.floating": "Not connected",
 
-  "vroomkit.garage.workshop": "Open workshop"
+  "vroomkit.garage.workshop": "Open workshop",
+
+  "vroomkit.workshop.tire_road": "Tires  /  Road",
+  "vroomkit.workshop.tire_tread": "Tires  /  Tread",
+  "vroomkit.workshop.tire_road_hint": "Road tires turn tighter on planks. Click for tread on loose ground.",
+  "vroomkit.workshop.tire_tread_hint": "Tread starts faster on dirt. Click for road tires on tight bends."
 }

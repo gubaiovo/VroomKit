@@ -27,7 +27,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("4")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("5")
                 .playToClient(Workbench.View.TYPE, Workbench.View.CODEC)
                 .playToClient(Workbench.Receipt.TYPE, Workbench.Receipt.CODEC)
                 .playToServer(Workbench.Apply.TYPE, Workbench.Apply.CODEC, (packet, context) -> {

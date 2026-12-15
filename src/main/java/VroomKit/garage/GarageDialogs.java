@@ -164,7 +164,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     static ItemStackTemplate model(Vehicle.Spec spec) {
-        return new Appearance(spec.body(), colorId(spec.paint()), 32).model();
+        return new Appearance(spec.body(), colorId(spec.paint()), spec.tires(), 32).model();
     }
 
     private static Component label(String name, String code, Vehicle.Spec spec) {
@@ -178,7 +178,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     private static ItemBody item(Vehicle.Spec spec, Component name) {
-        var caption = Component.empty().append(name).append("\n").append(text("short", colorName(spec.paint())));
+        var caption = Component.empty().append(name).append("\n").append(text("short", colorName(spec.paint()), Component.translatable("item.vroomkit." + spec.tires().item)));
         return new ItemBody(model(spec), Optional.of(new PlainMessage(caption, 215)), false, false, 20, 16);
     }
 

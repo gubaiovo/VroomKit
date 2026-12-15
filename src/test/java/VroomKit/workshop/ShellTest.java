@@ -1,5 +1,6 @@
 package VroomKit.workshop;
 
+import VroomKit.motion.Tires;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,24 @@ import static VroomKit.workshop.Shell.Conflict.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShellTest {
+    @Test
+    void changingTheShellDoesNotResetTiresAndUndoFollowsBoth() {
+        var draft = new Draft(Shell.STOCK, Tires.ROAD);
+        draft.swapTires();
+        draft.replace(Draft.cat());
+        assertEquals(Tires.TREAD, draft.tires());
+        draft.undo();
+        assertEquals(Shell.STOCK, draft.current());
+        assertEquals(Tires.TREAD, draft.tires());
+        draft.undo();
+        assertEquals(Tires.ROAD, draft.tires());
+        draft.redo();
+        draft.redo();
+        assertEquals(Draft.cat(), draft.current());
+        assertEquals(Map.of("slope", 2, "curve_shell", 1, "tire_road", -1, "tire_tread", 1),
+                Materials.delta(Shell.STOCK, draft.current(), Tires.ROAD, draft.tires()));
+    }
+
     @Test
     void quarterTurnsPreserveAllSevenKindsAndUseTheRotatedFootprint() {
         assertEquals(7, Part.values().length);

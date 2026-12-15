@@ -49,8 +49,9 @@ final class WorkshopScreen extends Screen {
     WorkshopScreen(Workbench.View view) {
         super(t("title"));
         this.view = view;
-        draft = new Draft(view.body());
+        draft = new Draft(view.body(), view.tires());
         controls = List.of(
+                new Control("tires", 291, 5, 91, 17, draft::swapTires),
                 new Control("stock", 12, 175, 58, 18, () -> draft.replace(Shell.STOCK)),
                 new Control("cat", 74, 175, 65, 18, () -> draft.replace(Draft.cat())),
                 new Control("bare", 143, 175, 64, 18, () -> draft.replace(Shell.EMPTY)),
@@ -91,7 +92,7 @@ final class WorkshopScreen extends Screen {
     }
 
     private void refresh() {
-        bill = Materials.delta(view.body(), draft.current());
+        bill = Materials.delta(view.body(), draft.current(), view.tires(), draft.tires());
         note = null;
     }
 
@@ -140,7 +141,7 @@ final class WorkshopScreen extends Screen {
     private void save() {
         if (pending || status() != Workbench.Result.OK) return;
         pending = true;
-        ClientPacketDistributor.sendToServer(new Workbench.Apply(view, draft.current()));
+        ClientPacketDistributor.sendToServer(new Workbench.Apply(view, draft.current(), draft.tires()));
     }
 
     void receive(Workbench.Receipt receipt) {
@@ -229,7 +230,7 @@ final class WorkshopScreen extends Screen {
         g.fill(1, 1, W - 1, 26, 0xFF1A3744);
         g.fill(12, 9, 16, 18, GOLD);
         label(g, t("title"), 22, 9, PAPER);
-        label(g, Component.literal(font.plainSubstrByWidth(view.name(), 135)), 219, 9, MINT);
+        label(g, Component.literal(font.plainSubstrByWidth(view.name(), 124)), 156, 9, MINT);
         right(g, Component.literal("#" + view.code()), 448, 9, MUTED);
         drawTurntable(g);
         drawGrid(g);
@@ -237,7 +238,8 @@ final class WorkshopScreen extends Screen {
         for (var c : controls) drawControl(g, c, status);
         drawPalette(g);
         drawBill(g);
-        label(g, t("hint"), 12, 246, MUTED);
+        boolean explain = inside(mx, my, 291, 5, 91, 17);
+        label(g, explain ? t(draft.tires().item + "_hint") : t("hint"), 12, 246, explain ? MINT : MUTED);
         var feedback = note;
         if (pending) feedback = t("waiting");
         else if (!draft.issues().isEmpty()) {
@@ -258,7 +260,7 @@ final class WorkshopScreen extends Screen {
             int x = (int) (56 * zoom * Math.sqrt(1 - Math.pow(i / 8.0, 2)));
             g.fill(109 - x, 134 - i, 109 + x, 135 + i, 0x2412202F);
         }
-        var appearance = new Appearance(draft.current(), view.paint(), Math.round(angle));
+        var appearance = new Appearance(draft.current(), view.paint(), draft.tires(), Math.round(angle));
         if (!appearance.equals(last)) {
             last = appearance;
             preview = appearance.model().create();
@@ -334,8 +336,14 @@ final class WorkshopScreen extends Screen {
                     minecraft.player.getInventory(), entry.getKey());
             g.fakeItem(Materials.stack(entry.getKey()), x, 213);
             String value = (amount < 0 ? "+" : "-") + Math.abs(amount);
-            center(g, Component.literal(value), x + 8, 229, missing ? BAD : amount > 0 ? GOLD : MINT);
-            x += 17;
+            int spacing = Math.min(26, 151 / bill.size());
+            int color = missing ? BAD : amount > 0 ? GOLD : MINT;
+            float ratio = Math.min(1f, (spacing - 1f) / font.width(value));
+            g.pose().pushMatrix();
+            g.pose().translate(x + 8, 229).scale(ratio);
+            center(g, Component.literal(value), 0, 0, color);
+            g.pose().popMatrix();
+            x += spacing;
         }
     }
 
@@ -350,6 +358,7 @@ final class WorkshopScreen extends Screen {
         int color = !enabled ? 0xFF21323D : c.hit(mx, my) ? PAPER : save ? GOLD : 0xFF315365;
         g.fill(c.x, c.y, c.x + c.width, c.y + c.height, color);
         Component label = switch (c.key) {
+            case "tires" -> t(draft.tires().item);
             case "less" -> Component.literal("-");
             case "more" -> Component.literal("+");
             case "layer" -> layer == -1 ? t("auto") : t("layer", layer + 1);
