@@ -1,0 +1,26 @@
+package VroomKit.workshop;
+
+import VroomKit.VroomKitMod;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Craftable parts only. The paired controller is registered by the garage. */
+public final class Supplies {
+    private Supplies() {}
+
+    public static void register(IEventBus bus) {
+        var items = DeferredRegister.createItems(VroomKitMod.MOD_ID);
+        items.registerSimpleItem("tire_tread");
+        items.registerSimpleItem("tire_road");
+        items.registerSimpleItem("brick");
+        items.registerSimpleItem("tile");
+        items.registerSimpleItem("slope");
+        items.registerSimpleItem("curve_shell");
+        items.registerSimpleItem("window");
+        items.registerSimpleItem("light");
+        items.registerSimpleItem("sticker");
+        items.registerSimpleItem("pocket_ramp");
+        items.registerSimpleItem("light_tray");
+        items.register(bus);
+    }
+}

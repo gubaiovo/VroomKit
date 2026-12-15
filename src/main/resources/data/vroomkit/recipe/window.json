@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:glass",
+    "minecraft:iron_nugget"
+  ],
+  "result": {
+    "count": 4,
+    "id": "vroomkit:window"
+  }
+}

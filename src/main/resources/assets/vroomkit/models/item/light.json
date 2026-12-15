@@ -1,0 +1,11 @@
+{
+  "gui_light": "side",
+  "display": {"gui":{"rotation":[30,215,0],"scale":[1.02,1.02,1.02]},"firstperson_righthand":{"rotation":[0,165,0],"translation":[0,1,0],"scale":[0.58,0.58,0.58]},"thirdperson_righthand":{"rotation":[75,45,0],"scale":[0.44,0.44,0.44]},"ground":{"scale":[0.46,0.46,0.46]}},
+  "textures": {"particle":"#dark","dark":"minecraft:block/gray_concrete","gold":"minecraft:block/yellow_concrete","lamp":"minecraft:block/sea_lantern"},
+  "elements": [
+    {"from":[3,4,4],"to":[13,7,12],"faces":{"down":{"texture":"#dark"},"up":{"texture":"#dark"},"north":{"texture":"#dark"},"south":{"texture":"#dark"},"west":{"texture":"#dark"},"east":{"texture":"#dark"}}},
+    {"from":[4,7,4.5],"to":[12,11,11.5],"faces":{"down":{"texture":"#gold"},"up":{"texture":"#gold"},"north":{"texture":"#gold"},"south":{"texture":"#gold"},"west":{"texture":"#gold"},"east":{"texture":"#gold"}}},
+    {"from":[5,7,4.4],"to":[11,10,11.6],"faces":{"down":{"texture":"#lamp"},"up":{"texture":"#lamp"},"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"}}},
+    {"from":[5,11,5.5],"to":[11,12,10.5],"faces":{"down":{"texture":"#gold"},"up":{"texture":"#gold"},"north":{"texture":"#gold"},"south":{"texture":"#gold"},"west":{"texture":"#gold"},"east":{"texture":"#gold"}}}
+  ]
+}

@@ -6,7 +6,10 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,6 +26,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 final class CarKit extends Item {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(VroomKitMod.MOD_ID);
     private static final DeferredItem<CarKit> KIT = ITEMS.registerItem("car_kit", CarKit::new, p -> p.stacksTo(1));
+
+    private static final DeferredItem<CarKit> STARTER = ITEMS.registerItem("starter_box", CarKit::new, p -> p.stacksTo(1));
 
     private CarKit(Properties properties) {
         super(properties);
@@ -55,15 +60,8 @@ final class CarKit extends Item {
                 player.sendSystemMessage(message("full"));
                 return;
             }
-            var paired = garage.pair(player.getUUID(), id);
-            var tag = new CompoundTag();
-            tag.putString("car_id", id.value());
-            tag.putLong("holder_version", paired.holderVersion());
-            var data = new CompoundTag();
-            data.put(VroomKitMod.MOD_ID, tag);
             var stack = new ItemStack(KIT.get());
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-            stack.set(DataComponents.ITEM_NAME, message("name", id.shortCode()));
+            bind(stack, garage.pair(player.getUUID(), id));
             inventory.setItem(slot, stack);
             player.inventoryMenu.broadcastChanges();
         }
@@ -76,8 +74,47 @@ final class CarKit extends Item {
         }
     }
 
+    private static void bind(ItemStack stack, Vehicle paired) {
+        var tag = new CompoundTag();
+        tag.putString("car_id", paired.id().value());
+        tag.putLong("holder_version", paired.holderVersion());
+        var data = new CompoundTag();
+        data.put(VroomKitMod.MOD_ID, tag);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        stack.set(DataComponents.ITEM_NAME, message("name", paired.id().shortCode()));
+    }
+
+    // Craft previews, failed quick moves and recipe book icons must never create a car.
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
+        if (owner instanceof ServerPlayer player && fresh(stack) && player.tickCount % 5 == 0) {
+            openBox(player, stack);
+        }
+    }
+
+    private static boolean fresh(ItemStack stack) {
+        return stack.getItem() == STARTER.get() && stack.getCount() == 1 && !stack.has(DataComponents.CUSTOM_DATA);
+    }
+
+    private static void openBox(ServerPlayer player, ItemStack stack) {
+        if (!DriveServer.allowed(player)) return;
+        try {
+            var garage = GarageData.open(player.level().getServer());
+            var car = garage.create(player.getUUID(), "S-01");
+            bind(stack, garage.pair(player.getUUID(), car.id()));
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+            player.sendSystemMessage(message("unboxed", car.id().shortCode()));
+        } catch (GarageData.Unavailable problem) {
+            if (player.tickCount % 100 == 0) {
+                player.sendOverlayMessage(Component.translatable("vroomkit.garage.error."
+                        + (problem.reason == GarageData.Problem.UNSUPPORTED ? "unsupported" : "damaged")));
+            }
+        }
+    }
+
     static Garage.Key read(ItemStack stack) {
-        if (stack.getItem() != KIT.get()) return null;
+        if (!(stack.getItem() instanceof CarKit)) return null;
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                 .copyTag().getCompoundOrEmpty(VroomKitMod.MOD_ID);
         long version = tag.getLongOr("holder_version", 0);
@@ -93,6 +130,7 @@ final class CarKit extends Item {
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         if (context.getPlayer() instanceof ServerPlayer player) {
             if (context.getHand() == InteractionHand.MAIN_HAND) {
+                if (fresh(stack)) openBox(player, stack);
                 DriveServer.use(player, context.getClickedPos(), context.getClickedFace() == Direction.UP);
             } else {
                 player.sendOverlayMessage(message("offhand"));
@@ -104,6 +142,7 @@ final class CarKit extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer owner && hand == InteractionHand.MAIN_HAND) {
+            if (fresh(owner.getMainHandItem())) openBox(owner, owner.getMainHandItem());
             DriveServer.use(owner, null, false);
         }
         return InteractionResult.SUCCESS;

@@ -57,6 +57,20 @@ record FieldGuide(String name, String version) {
                 message("vroomkit.guide.site"),
                 message("vroomkit.guide.route"),
                 message("vroomkit.guide.sample"))), done());
+        var recipes = new NoticeDialog(page(translatable("vroomkit.guide.recipes"), List.of(
+                message("vroomkit.guide.craft"),
+                message("vroomkit.guide.recipe.starter_box"),
+                message("vroomkit.guide.recipe.tire_tread"),
+                message("vroomkit.guide.recipe.tire_road"),
+                message("vroomkit.guide.recipe.brick"),
+                message("vroomkit.guide.recipe.tile"),
+                message("vroomkit.guide.recipe.slope"),
+                message("vroomkit.guide.recipe.curve_shell"),
+                message("vroomkit.guide.recipe.window"),
+                message("vroomkit.guide.recipe.light"),
+                message("vroomkit.guide.recipe.sticker"),
+                message("vroomkit.guide.recipe.pocket_ramp"),
+                message("vroomkit.guide.recipe.light_tray"))), done());
         var changes = new NoticeDialog(page(translatable("vroomkit.guide.changes"), List.of(
                 new PlainMessage(buildDetails(), 240),
                 message("vroomkit.guide.notes"),
@@ -64,7 +78,8 @@ record FieldGuide(String name, String version) {
         player.openDialog(Holder.direct(new MultiActionDialog(home,
                 List.of(command("vroomkit.garage.title", "/vroomkit garage"),
                         command("vroomkit.garage.designs", "/vroomkit garage blueprints"),
-                        link("vroomkit.guide.room", room), link("vroomkit.guide.changes", changes)),
+                        link("vroomkit.guide.recipes", recipes), link("vroomkit.guide.room", room),
+                        link("vroomkit.guide.changes", changes)),
                 Optional.of(done()), 2)));
         return 1;
     }

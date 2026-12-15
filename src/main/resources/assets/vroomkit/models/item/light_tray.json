@@ -1,0 +1,14 @@
+{
+  "gui_light": "side",
+  "display": {"gui":{"rotation":[30,215,0],"scale":[1.02,1.02,1.02]},"firstperson_righthand":{"rotation":[0,165,0],"translation":[0,1,0],"scale":[0.58,0.58,0.58]},"thirdperson_righthand":{"rotation":[75,45,0],"scale":[0.44,0.44,0.44]},"ground":{"scale":[0.46,0.46,0.46]}},
+  "textures": {"particle":"#dark","dark":"minecraft:block/gray_concrete","teal":"minecraft:block/cyan_concrete","chalk":"minecraft:block/quartz_block_side","lamp":"minecraft:block/sea_lantern"},
+  "elements": [
+    {"from":[1,6,2],"to":[15,7.2,14],"faces":{"down":{"texture":"#dark"},"up":{"texture":"#dark"},"north":{"texture":"#dark"},"south":{"texture":"#dark"},"west":{"texture":"#dark"},"east":{"texture":"#dark"}}},
+    {"from":[1.35,7.2,2.35],"to":[14.65,7.8,13.65],"faces":{"down":{"texture":"#teal"},"up":{"texture":"#teal"},"north":{"texture":"#teal"},"south":{"texture":"#teal"},"west":{"texture":"#teal"},"east":{"texture":"#teal"}}},
+    {"from":[2,7.8,3],"to":[14,8.05,4],"faces":{"down":{"texture":"#chalk"},"up":{"texture":"#chalk"},"north":{"texture":"#chalk"},"south":{"texture":"#chalk"},"west":{"texture":"#chalk"},"east":{"texture":"#chalk"}}},
+    {"from":[2,7.8,12],"to":[14,8.05,13],"faces":{"down":{"texture":"#chalk"},"up":{"texture":"#chalk"},"north":{"texture":"#chalk"},"south":{"texture":"#chalk"},"west":{"texture":"#chalk"},"east":{"texture":"#chalk"}}},
+    {"from":[2,7.8,4],"to":[3,8.05,12],"faces":{"down":{"texture":"#chalk"},"up":{"texture":"#chalk"},"north":{"texture":"#chalk"},"south":{"texture":"#chalk"},"west":{"texture":"#chalk"},"east":{"texture":"#chalk"}}},
+    {"from":[13,7.8,4],"to":[14,8.05,12],"faces":{"down":{"texture":"#chalk"},"up":{"texture":"#chalk"},"north":{"texture":"#chalk"},"south":{"texture":"#chalk"},"west":{"texture":"#chalk"},"east":{"texture":"#chalk"}}},
+    {"from":[6,7.8,6],"to":[10,8.3,10],"faces":{"down":{"texture":"#lamp"},"up":{"texture":"#lamp"},"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"}}}
+  ]
+}

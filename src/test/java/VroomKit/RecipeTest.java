@@ -1,0 +1,86 @@
+package VroomKit;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.jar.JarFile;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RecipeTest {
+    private record Recipe(String name, int count, String... materials) {}
+
+    private static final List<Recipe> RECIPES = List.of(
+            new Recipe("starter_box", 1, "#minecraft:planks", "minecraft:iron_ingot", "minecraft:redstone"),
+            new Recipe("tire_tread", 1, "minecraft:cobblestone", "minecraft:string", "minecraft:iron_nugget"),
+            new Recipe("tire_road", 1, "#minecraft:planks", "minecraft:string", "minecraft:iron_nugget"),
+            new Recipe("brick", 8, "#minecraft:planks", "minecraft:stick"),
+            new Recipe("tile", 8, "#minecraft:planks", "minecraft:paper"),
+            new Recipe("slope", 4, "#minecraft:planks", "minecraft:cobblestone"),
+            new Recipe("curve_shell", 4, "#minecraft:planks", "minecraft:clay_ball"),
+            new Recipe("window", 4, "minecraft:glass", "minecraft:iron_nugget"),
+            new Recipe("light", 2, "minecraft:glass", "minecraft:redstone", "minecraft:iron_nugget"),
+            new Recipe("sticker", 4, "minecraft:paper", "minecraft:string"),
+            new Recipe("pocket_ramp", 2, "#minecraft:planks", "#minecraft:planks", "minecraft:stick", "minecraft:iron_nugget"),
+            new Recipe("light_tray", 1, "#minecraft:planks", "minecraft:redstone", "minecraft:iron_nugget"));
+
+    @Test
+    void inventoryRecipesAreDistinctAndMatchThePartsList() throws IOException {
+        var sets = new HashSet<List<String>>();
+        try (var jar = new JarFile(System.getProperty("vroomkit.jar"))) {
+            for (var item : RECIPES) {
+                var doc = read(jar, "data/vroomkit/recipe/" + item.name());
+                assertEquals("minecraft:crafting_shapeless", doc.get("type").getAsString());
+                var result = doc.getAsJsonObject("result");
+                assertEquals("vroomkit:" + item.name(), result.get("id").getAsString());
+                assertEquals(item.count(), result.get("count").getAsInt());
+                var actual = new ArrayList<String>();
+                doc.getAsJsonArray("ingredients").forEach(s -> actual.add(s.getAsString()));
+                assertEquals(List.of(item.materials()), actual);
+                assertTrue(actual.size() <= 4);
+                Collections.sort(actual);
+                assertTrue(sets.add(actual), item.name());
+            }
+        }
+    }
+
+    @Test
+    void recipeBookGuideAndItemModelsReferToTheSameProducts() throws IOException {
+        try (var jar = new JarFile(System.getProperty("vroomkit.jar"))) {
+            for (var item : RECIPES) {
+                var unlock = read(jar, "data/vroomkit/advancement/recipes/" + item.name());
+                String id = "vroomkit:" + item.name();
+                assertEquals(id, unlock.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+                var material = unlock.getAsJsonObject("criteria").getAsJsonObject("material");
+                assertEquals("minecraft:inventory_changed", material.get("trigger").getAsString());
+                assertEquals(item.materials()[0], material.getAsJsonObject("conditions").getAsJsonArray("items")
+                        .get(0).getAsJsonObject().get("items").getAsString());
+                String path = "assets/vroomkit/";
+                var model = read(jar, path + "items/" + item.name()).getAsJsonObject("model");
+                var ref = model.get("model").getAsString();
+                assertTrue(ref.startsWith("vroomkit:item/"));
+                assertNotNull(jar.getEntry(path + "models/" + ref.substring("vroomkit:".length()) + ".json"));
+                for (String lang : List.of("zh_cn", "en_us")) {
+                    var keys = read(jar, path + "lang/" + lang);
+                    assertTrue(keys.has("item.vroomkit." + item.name()));
+                    assertTrue(keys.get("vroomkit.guide.recipe." + item.name()).getAsString()
+                            .contains("× " + item.count() + "\n"));
+                }
+            }
+        }
+    }
+
+    private static JsonObject read(JarFile jar, String name) throws IOException {
+        var entry = jar.getEntry(name + ".json");
+        assertNotNull(entry, name);
+        try (var stream = jar.getInputStream(entry)) {
+            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+}
