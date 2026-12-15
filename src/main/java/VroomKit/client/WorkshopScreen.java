@@ -314,7 +314,11 @@ final class WorkshopScreen extends Screen {
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        point(g.mouseX(), g.mouseY());
+        // GuiGraphicsExtractor truncates mouse coordinates before the panel's inverse scale.
+        // Read the same fractional GUI coordinates that mouse clicks and scrolling receive.
+        var window = minecraft.getWindow();
+        var mouse = minecraft.mouseHandler;
+        point(mouse.getScaledXPos(window), mouse.getScaledYPos(window));
         g.pose().pushMatrix();
         g.pose().translate(left, top).scale(scale);
         g.fill(2, 3, W + 2, H + 3, 0x80050B13);
