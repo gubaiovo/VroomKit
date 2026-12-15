@@ -67,7 +67,7 @@ final class GarageData extends SavedData {
     }
 
     static GarageData decode(CompoundTag tag) {
-        if (tag.get("schema") instanceof IntTag schema && schema.value() != GarageFormat.SCHEMA) {
+        if (tag.get("schema") instanceof IntTag schema && !GarageFormat.supports(schema.value())) {
             return new GarageData(Problem.UNSUPPORTED);
         }
         try {

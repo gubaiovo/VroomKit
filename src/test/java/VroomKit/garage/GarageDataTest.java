@@ -30,6 +30,29 @@ class GarageDataTest {
     }
 
     @Test
+    void upgradesOriginalCarsAndBlueprintsWithoutReassigningIdentity() throws Exception {
+        var original = cars().snapshot();
+        var old = GarageFormat.encode(original);
+        old.putInt("schema", 1);
+        for (String list : new String[]{"cars", "designs"}) {
+            old.getListOrEmpty(list).forEach(item -> ((CompoundTag) item).getCompoundOrEmpty("spec").remove("pieces"));
+        }
+        var copy = old.copy();
+        var data = GarageData.decode(old);
+        assertEquals(original, data.requireGarage().snapshot());
+        assertEquals(copy, old);
+        assertEquals(2, data.encode().getIntOr("schema", -1));
+        assertFalse(data.isDirty());
+    }
+
+    @Test
+    void doesNotGuessMissingGeometryOrLoadUntrustedPieceNumbers() {
+        reject(t -> first(t).getCompoundOrEmpty("spec").remove("pieces"));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putIntArray("pieces", new int[]{-1}));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putIntArray("pieces", new int[0]));
+    }
+
+    @Test
     void compressedNbtRetainsCarsDesignsAndOwnerButNotTheActiveSelection() throws Exception {
         var original = cars();
         var root = GarageFormat.encode(original.snapshot());
@@ -63,7 +86,7 @@ class GarageDataTest {
 
     @Test
     void oldAndFutureSchemasAreNeverLoadedOrMarkedDirty() {
-        for (int version : new int[]{0, 2, Integer.MAX_VALUE}) {
+        for (int version : new int[]{0, 3, Integer.MAX_VALUE}) {
             reject(tag -> tag.putInt("schema", version), GarageData.Problem.UNSUPPORTED);
         }
     }

@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.workshop.Shell;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -8,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongTag;
@@ -16,7 +18,11 @@ import net.minecraft.nbt.Tag;
 
 /** Strict, all-or-nothing NBT. A partial decode must never replace the original collection. */
 final class GarageFormat {
-    static final int SCHEMA = 1;
+    static final int SCHEMA = 2;
+
+    static boolean supports(int schema) {
+        return schema == 1 || schema == SCHEMA;
+    }
 
     private GarageFormat() {}
 
@@ -52,6 +58,7 @@ final class GarageFormat {
         var tag = new CompoundTag();
         tag.putString("model", spec.model());
         tag.putString("shell", spec.shell());
+        tag.putIntArray("pieces", spec.body().packed());
         tag.putString("tires", spec.tires());
         tag.putString("paint", spec.paint().name().toLowerCase(Locale.ROOT));
         return tag;
@@ -66,14 +73,15 @@ final class GarageFormat {
 
     static Garage.Snapshot decode(CompoundTag data) {
         requireKeys(data, "schema", "cars", "designs");
-        if (required(data, "schema", IntTag.class).value() != SCHEMA) {
+        int version = required(data, "schema", IntTag.class).value();
+        if (!supports(version)) {
             throw new IllegalArgumentException("Unsupported garage schema");
         }
-        return new Garage.Snapshot(readList(data, "cars", GarageFormat::vehicle),
-                readList(data, "designs", GarageFormat::blueprint));
+        return new Garage.Snapshot(readList(data, "cars", item -> vehicle(item, version)),
+                readList(data, "designs", item -> blueprint(item, version)));
     }
 
-    private static Vehicle vehicle(CompoundTag tag) {
+    private static Vehicle vehicle(CompoundTag tag, int version) {
         requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source");
         var rawOwner = text(tag, "owner");
         var owner = UUID.fromString(rawOwner);
@@ -82,14 +90,14 @@ final class GarageFormat {
         return new Vehicle(new Vehicle.Id(text(tag, "id")), owner,
                 required(tag, "holder_version", LongTag.class).value(),
                 value(Vehicle.State.class, text(tag, "state")), text(tag, "name"),
-                readSpec(required(tag, "spec", CompoundTag.class)),
+                readSpec(required(tag, "spec", CompoundTag.class), version),
                 source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)));
     }
 
-    private static Blueprint blueprint(CompoundTag tag) {
+    private static Blueprint blueprint(CompoundTag tag, int version) {
         requireKeys(tag, "key", "title", "spec");
         return new Blueprint(readKey(required(tag, "key", CompoundTag.class)), text(tag, "title"),
-                readSpec(required(tag, "spec", CompoundTag.class)));
+                readSpec(required(tag, "spec", CompoundTag.class), version));
     }
 
     private static Blueprint.Key readKey(CompoundTag tag) {
@@ -97,10 +105,19 @@ final class GarageFormat {
         return new Blueprint.Key(text(tag, "work_id"), required(tag, "revision", IntTag.class).value());
     }
 
-    private static Vehicle.Spec readSpec(CompoundTag tag) {
-        requireKeys(tag, "model", "shell", "tires", "paint");
-        return new Vehicle.Spec(text(tag, "model"), text(tag, "shell"), text(tag, "tires"),
-                value(Vehicle.Paint.class, text(tag, "paint")));
+    private static Vehicle.Spec readSpec(CompoundTag tag, int version) {
+        Shell body;
+        if (version == 1) {
+            requireKeys(tag, "model", "shell", "tires", "paint");
+            body = Shell.STOCK;
+        } else {
+            requireKeys(tag, "model", "shell", "tires", "paint", "pieces");
+            body = Shell.unpack(required(tag, "pieces", IntArrayTag.class).getAsIntArray());
+        }
+        var spec = new Vehicle.Spec(text(tag, "model"), text(tag, "tires"),
+                value(Vehicle.Paint.class, text(tag, "paint")), body);
+        if (!spec.shell().equals(text(tag, "shell"))) throw new IllegalArgumentException("Mismatched shell");
+        return spec;
     }
 
     private static <T extends Enum<T>> T value(Class<T> type, String name) {

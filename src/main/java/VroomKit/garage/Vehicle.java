@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.workshop.Shell;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,20 +28,27 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         }
     }
 
-    // Only the original short chassis is available in this build.
-    record Spec(String model, String shell, String tires, Paint paint) {
-        static final Spec FACTORY = new Spec("vroomkit:short", "vroomkit:stock", "vroomkit:tire_road", Paint.AMBER);
+    record Spec(String model, String tires, Paint paint, Shell body) {
+        static final Spec FACTORY = new Spec("vroomkit:short", "vroomkit:tire_road", Paint.AMBER, Shell.STOCK);
 
         Spec {
-            if (!"vroomkit:short".equals(model) || !"vroomkit:stock".equals(shell)
-                    || !"vroomkit:tire_road".equals(tires)) {
+            if (!"vroomkit:short".equals(model) || !"vroomkit:tire_road".equals(tires)) {
                 throw new IllegalArgumentException("Unsupported vehicle parts");
             }
             Objects.requireNonNull(paint);
+            body.checked();
+        }
+
+        String shell() {
+            return body.equals(Shell.STOCK) ? "vroomkit:stock" : "vroomkit:custom";
         }
 
         Spec painted(Paint color) {
-            return new Spec(model, shell, tires, color);
+            return new Spec(model, tires, color, body);
+        }
+
+        Spec assembled(Shell next) {
+            return new Spec(model, tires, paint, next);
         }
     }
 
