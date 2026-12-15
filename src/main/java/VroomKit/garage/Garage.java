@@ -16,10 +16,15 @@ import java.util.function.Function;
 
 /** Lives on one server thread for one loaded world. No shared inventory or selection cache. */
 final class Garage {
-    record Snapshot(List<Vehicle> cars, List<Blueprint> designs) {
+    record Snapshot(List<Vehicle> cars, List<Blueprint> designs, List<ScenePiece> parts) {
+        Snapshot(List<Vehicle> cars, List<Blueprint> designs) {
+            this(cars, designs, List.of());
+        }
+
         Snapshot {
             cars = List.copyOf(cars);
             designs = List.copyOf(designs);
+            parts = List.copyOf(parts);
         }
     }
 
@@ -36,6 +41,7 @@ final class Garage {
     private final Map<UUID, Outing> outings = new LinkedHashMap<>();
     private record Editing(UUID token, Vehicle expected) {}
     private final Map<UUID, Editing> edits = new LinkedHashMap<>();
+    private List<ScenePiece> parts;
     private final Runnable changed;
     private DrivingRange range = DrivingRange.DEFAULT;
 
@@ -62,6 +68,14 @@ final class Garage {
                 throw new IllegalArgumentException("Missing blueprint revision");
             }
         }
+        parts = snapshot.parts();
+        ScenePiece.check(parts);
+        for (var part : parts) {
+            var vehicle = cars.get(part.car());
+            if (vehicle == null || vehicle.holderVersion() < 2) {
+                throw new IllegalArgumentException("Scene has no paired car");
+            }
+        }
     }
 
     Garage(Runnable changed) {
@@ -72,7 +86,7 @@ final class Garage {
         // Display entities and control sessions are never saved. Every complete save
         // must be independently loadable even if it was taken in mid-air.
         return new Snapshot(cars.values().stream().map(c -> c.in(Vehicle.State.BOXED)).toList(),
-                List.copyOf(designs.values()));
+                List.copyOf(designs.values()), parts);
     }
 
     List<Vehicle> ownedBy(UUID owner) {
@@ -99,7 +113,7 @@ final class Garage {
     }
 
     private Vehicle add(UUID owner, String name, Vehicle.Spec spec, Optional<Blueprint.Key> source) {
-        var car = new Vehicle(Vehicle.Id.fresh(), owner, 1, Vehicle.State.BOXED, name, spec, source);
+        var car = new Vehicle(Vehicle.Id.fresh(), owner, 1, Vehicle.State.BOXED, name, spec, source, Vehicle.Plate.EMPTY);
         if (cars.putIfAbsent(car.id(), car) != null) throw new IllegalStateException("Vehicle ID collision");
         changed.run();
         select(owner, car.id());
@@ -130,8 +144,8 @@ final class Garage {
 
     Outing deploy(UUID actor, Key key) {
         var car = resolveKey(actor, key);
-        if (car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
-            throw new IllegalArgumentException("An outing is already active");
+        if (shelved(car.id()) || car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
+            throw new IllegalArgumentException("An outing or display is already active");
         }
         var outing = new Outing(UUID.randomUUID(), actor, key);
         outings.put(actor, outing);
@@ -175,7 +189,42 @@ final class Garage {
         selections.remove(actor);
     }
 
+    List<ScenePiece> parts(Vehicle.Id id) {
+        return parts.stream().filter(part -> part.car().equals(id)).toList();
+    }
+
+    boolean shelved(Vehicle.Id id) {
+        return parts.stream().anyMatch(p -> p.car().equals(id) && p.kind() == ScenePiece.Kind.CASE);
+    }
+
+    void setParts(UUID actor, Key key, List<ScenePiece> expected, List<ScenePiece> next) {
+        var car = resolveKey(actor, key);
+        if (car.state() != Vehicle.State.BOXED || !parts(key.id()).equals(expected)
+                || next.stream().anyMatch(piece -> !piece.car().equals(key.id()))) {
+            throw new IllegalArgumentException("Scene has changed");
+        }
+        var all = new java.util.ArrayList<>(parts);
+        all.removeIf(piece -> piece.car().equals(key.id()));
+        all.addAll(next);
+        ScenePiece.check(all);
+        parts = List.copyOf(all);
+        edits.remove(actor);
+        changed.run();
+    }
+
+    Vehicle inscribe(UUID actor, Vehicle.Id id, String name, Vehicle.Plate plate) {
+        if (shelved(id)) throw new IllegalArgumentException("Take the display down first");
+        var car = owned(actor, id);
+        var next = car.inscribed(name, plate);
+        if (!next.equals(car)) {
+            cars.put(id, next);
+            changed.run();
+        }
+        return next;
+    }
+
     Vehicle edit(UUID actor, Vehicle.Id id, String name, Vehicle.Paint color) {
+        if (shelved(id)) throw new IllegalArgumentException("Take the display down first");
         var current = owned(actor, id);
         var next = current.edited(name, current.spec().painted(color));
         if (!current.equals(next)) {
@@ -187,7 +236,7 @@ final class Garage {
 
     Workbench.View begin(UUID actor, Vehicle.Id id) {
         var car = owned(actor, id);
-        if (car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
+        if (shelved(id) || car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
             throw new IllegalArgumentException("Pack before editing");
         }
         var token = UUID.randomUUID();

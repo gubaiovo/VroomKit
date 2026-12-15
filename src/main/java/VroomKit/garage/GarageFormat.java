@@ -9,6 +9,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.IntTag;
@@ -19,10 +21,10 @@ import net.minecraft.nbt.Tag;
 
 /** Strict, all-or-nothing NBT. A partial decode must never replace the original collection. */
 final class GarageFormat {
-    static final int SCHEMA = 3;
+    static final int SCHEMA = 4;
 
     static boolean supports(int schema) {
-        return schema == 1 || schema == 2 || schema == SCHEMA;
+        return schema >= 1 && schema <= SCHEMA;
     }
 
     private GarageFormat() {}
@@ -38,6 +40,8 @@ final class GarageFormat {
             tag.putLong("holder_version", car.holderVersion());
             tag.putString("state", car.state().name().toLowerCase(Locale.ROOT));
             tag.putString("name", car.name());
+            tag.putString("author", car.plate().author());
+            tag.putString("note", car.plate().note());
             tag.put("spec", spec(car.spec()));
             tag.put("source", car.source().map(GarageFormat::key).orElseGet(CompoundTag::new));
             cars.add(tag);
@@ -50,6 +54,20 @@ final class GarageFormat {
             tag.put("spec", spec(design.spec()));
             designs.add(tag);
         }
+        var parts = new ListTag();
+        for (var part : snapshot.parts()) {
+            var tag = new CompoundTag();
+            tag.putString("car", part.car().value());
+            tag.putString("kind", part.kind().name().toLowerCase(Locale.ROOT));
+            tag.putString("dimension", part.dimension());
+            tag.putInt("x", part.pos().getX());
+            tag.putInt("y", part.pos().getY());
+            tag.putInt("z", part.pos().getZ());
+            tag.putString("facing", part.facing().getSerializedName());
+            tag.putString("seal", part.seal().toString());
+            parts.add(tag);
+        }
+        data.put("parts", parts);
         data.put("cars", cars);
         data.put("designs", designs);
         return data;
@@ -74,17 +92,36 @@ final class GarageFormat {
     }
 
     static Garage.Snapshot decode(CompoundTag data) {
-        requireKeys(data, "schema", "cars", "designs");
         int version = required(data, "schema", IntTag.class).value();
         if (!supports(version)) {
             throw new IllegalArgumentException("Unsupported garage schema");
         }
+        if (version < 4) requireKeys(data, "schema", "cars", "designs");
+        else requireKeys(data, "schema", "cars", "designs", "parts");
         return new Garage.Snapshot(readList(data, "cars", item -> vehicle(item, version)),
-                readList(data, "designs", item -> blueprint(item, version)));
+                readList(data, "designs", item -> blueprint(item, version)),
+                version < 4 ? List.of() : readList(data, "parts", GarageFormat::piece));
+    }
+
+    private static ScenePiece piece(CompoundTag tag) {
+        requireKeys(tag, "car", "kind", "dimension", "x", "y", "z", "facing", "seal");
+        var pos = new BlockPos(required(tag, "x", IntTag.class).value(),
+                required(tag, "y", IntTag.class).value(), required(tag, "z", IntTag.class).value());
+        var seal = UUID.fromString(text(tag, "seal"));
+        if (!seal.toString().equals(text(tag, "seal"))) throw new IllegalArgumentException("Invalid scene seal");
+        return new ScenePiece(new Vehicle.Id(text(tag, "car")), value(ScenePiece.Kind.class, text(tag, "kind")),
+                text(tag, "dimension"), pos, value(Direction.class, text(tag, "facing")), seal);
     }
 
     private static Vehicle vehicle(CompoundTag tag, int version) {
-        requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source");
+        Vehicle.Plate plate;
+        if (version < 4) {
+            requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source");
+            plate = Vehicle.Plate.EMPTY;
+        } else {
+            requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source", "author", "note");
+            plate = new Vehicle.Plate(text(tag, "author"), text(tag, "note"));
+        }
         var rawOwner = text(tag, "owner");
         var owner = UUID.fromString(rawOwner);
         if (!owner.toString().equals(rawOwner)) throw new IllegalArgumentException("Invalid owner");
@@ -93,7 +130,7 @@ final class GarageFormat {
                 required(tag, "holder_version", LongTag.class).value(),
                 value(Vehicle.State.class, text(tag, "state")), text(tag, "name"),
                 readSpec(required(tag, "spec", CompoundTag.class), version),
-                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)));
+                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)), plate);
     }
 
     private static Blueprint blueprint(CompoundTag tag, int version) {

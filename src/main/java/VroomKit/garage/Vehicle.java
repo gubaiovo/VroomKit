@@ -9,9 +9,18 @@ import java.util.regex.Pattern;
 
 /** One physical car. Only the owning world's garage assigns its identity. */
 record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, Spec spec,
-               Optional<Blueprint.Key> source) {
+               Optional<Blueprint.Key> source, Plate plate) {
     enum State { BOXED, DEPLOYED }
     enum Paint { AMBER, CYAN, RED }
+
+    record Plate(String author, String note) {
+        static final Plate EMPTY = new Plate("", "");
+
+        Plate {
+            if (!author.isEmpty()) checkText(author, 16);
+            if (!note.isEmpty()) checkText(note, 48);
+        }
+    }
 
     record Id(String value) {
         private static final Pattern FORMAT = Pattern.compile("car_[0-9a-f]{32}");
@@ -62,10 +71,15 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         checkName(name);
         Objects.requireNonNull(spec);
         Objects.requireNonNull(source);
+        Objects.requireNonNull(plate);
     }
 
     static void checkName(String name) {
-        if (name.isBlank() || name.codePointCount(0, name.length()) > 24
+        checkText(name, 24);
+    }
+
+    private static void checkText(String name, int length) {
+        if (name.isBlank() || name.codePointCount(0, name.length()) > length
                 || name.codePoints().anyMatch(c -> c == '§' || Character.isISOControl(c)
                 || Character.getType(c) == Character.FORMAT || Character.getType(c) == Character.SURROGATE
                 || Character.getType(c) == Character.LINE_SEPARATOR || Character.getType(c) == Character.PARAGRAPH_SEPARATOR)) {
@@ -74,18 +88,23 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
     }
 
     Vehicle in(State next) {
-        return next == state ? this : new Vehicle(id, owner, holderVersion, next, name, spec, source);
+        return next == state ? this : new Vehicle(id, owner, holderVersion, next, name, spec, source, plate);
     }
 
     Vehicle paired() {
         if (state != State.BOXED || holderVersion == Long.MAX_VALUE) {
             throw new IllegalArgumentException("Car cannot be paired");
         }
-        return new Vehicle(id, owner, holderVersion + 1, state, name, spec, source);
+        return new Vehicle(id, owner, holderVersion + 1, state, name, spec, source, plate);
     }
 
     Vehicle edited(String label, Spec appearance) {
         if (state != State.BOXED) throw new IllegalArgumentException("Pack the car before editing");
-        return new Vehicle(id, owner, holderVersion, state, label, appearance, source);
+        return new Vehicle(id, owner, holderVersion, state, label, appearance, source, plate);
+    }
+
+    Vehicle inscribed(String label, Plate text) {
+        if (state != State.BOXED) throw new IllegalArgumentException("Pack before changing the nameplate");
+        return new Vehicle(id, owner, holderVersion, state, label, spec, source, text);
     }
 }
