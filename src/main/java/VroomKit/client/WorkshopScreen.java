@@ -37,7 +37,8 @@ final class WorkshopScreen extends Screen {
     private final Draft draft;
     private final List<Control> controls;
     private int turn, mx, my;
-    private int layer = -1;
+    private int layer = WorkshopPlan.AUTO;
+    private WorkshopPlan plan;
     private float scale, left, top;
     private WorkshopCamera camera = WorkshopCamera.HOME;
     private boolean dragging, pending;
@@ -56,10 +57,10 @@ final class WorkshopScreen extends Screen {
                 new Control("stock", 12, 175, 58, 18, () -> draft.replace(Shell.STOCK)),
                 new Control("cat", 74, 175, 65, 18, () -> draft.replace(Draft.cat())),
                 new Control("bare", 143, 175, 64, 18, () -> draft.replace(Shell.EMPTY)),
-                new Control("layer", 218, 175, 56, 18, () -> layer = -1),
-                new Control("less", 277, 175, 18, 18, () -> layer = Math.max(-1, layer - 1)),
-                new Control("more", 298, 175, 18, 18, () -> layer = Math.min(Shell.LAYERS - 1, layer + 1)),
-                new Control("rotate", 320, 175, 45, 18, this::rotate),
+                new Control("layer", 218, 175, 56, 18, () -> layer = WorkshopPlan.AUTO),
+                new Control("less", 277, 175, 18, 18, () -> step(-1)),
+                new Control("more", 298, 175, 18, 18, () -> step(1)),
+                new Control("rotate", 320, 175, 45, 18, () -> rotate(1)),
                 new Control("undo", 369, 175, 38, 18, draft::undo),
                 new Control("redo", 410, 175, 38, 18, draft::redo),
                 new Control("close", 12, 264, 62, 21, this::onClose),
@@ -93,43 +94,50 @@ final class WorkshopScreen extends Screen {
     }
 
     private void refresh() {
+        plan = new WorkshopPlan(draft.current());
         bill = Materials.delta(view.body(), draft.current(), view.tires(), draft.tires());
         note = null;
     }
 
-    private void rotate() {
-        turn = (turn + 1) % 4;
+    private void rotate(int direction) {
+        turn = WorkshopPlan.rotate(turn, direction);
+        note = null;
+    }
+
+    private void step(int direction) {
+        int snapped = grid() ? cursor().piece().y() : -1;
+        layer = WorkshopPlan.step(layer, snapped, direction);
+        note = null;
     }
 
     private boolean grid() {
         return inside(mx, my, GX, GY, CELL * Shell.LENGTH, CELL * Shell.WIDTH);
     }
 
-    private int pick(int x, int z) {
-        var pieces = draft.current().pieces();
-        int selected = -1;
-        for (int i = 0; i < pieces.size(); i++) {
-            var p = pieces.get(i);
-            if (p.covers(x, z) && (layer < 0 || p.y() <= layer && p.top() > layer)
-                    && (selected < 0 || pieces.get(selected).top() <= p.top())) selected = i;
-        }
-        return selected;
+    private WorkshopPlan.Placement cursor() {
+        return plan.preview(part, (my - GY) / CELL, Shell.LENGTH - 1 - (mx - GX) / CELL, turn, layer);
     }
 
-    private Piece cursor() {
-        int x = (my - GY) / CELL;
-        int z = Shell.LENGTH - 1 - (mx - GX) / CELL;
-        int height = Math.max(0, layer);
-        if (layer == -1) {
-            var base = new Piece(part, x, z, 0, turn);
-            for (var p : draft.current().pieces()) {
-                if (p.x() < x + base.width() && p.x() + p.width() > x
-                        && p.z() < z + base.length() && p.z() + p.length() > z) {
-                    height = Math.max(height, p.top());
-                }
+    private void editAtCursor(int button) {
+        var target = cursor();
+        var p = target.piece();
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+            if (!target.allowed()) {
+                note = target.full() ? t("limit", Shell.LIMIT) : t(key(target.conflict()));
+                return;
             }
+            draft.add(p);
+        } else {
+            int i = plan.pick(p.x(), p.z(), layer);
+            if (i < 0) return;
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) draft.remove(i);
+            else if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
+                var source = draft.current().pieces().get(i);
+                part = source.part();
+                turn = source.turn();
+            } else return;
         }
-        return new Piece(part, x, z, Math.min(Shell.LAYERS, height), turn);
+        refresh();
     }
 
     private Workbench.Result status() {
@@ -159,17 +167,7 @@ final class WorkshopScreen extends Screen {
         if (pending) return true;
         boolean primary = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
         if (grid()) {
-            var p = cursor();
-            if (primary) {
-                if (!draft.add(p)) {
-                    note = t("limit", Shell.LIMIT);
-                    return true;
-                }
-            } else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
-                int i = pick(p.x(), p.z());
-                if (i >= 0) draft.remove(i);
-            }
-            refresh();
+            editAtCursor(event.button());
             return true;
         }
         if (!primary) return false;
@@ -205,21 +203,31 @@ final class WorkshopScreen extends Screen {
 
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         point(x, y);
+        if (pending || dy == 0) return false;
+        if (grid()) {
+            step(dy > 0 ? 1 : -1);
+            return true;
+        }
         if (!inside(mx, my, 12, 34, 195, 135)) return false;
         camera = camera.scroll(dy);
         return true;
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (!pending && event.hasControlDown() && event.key() == InputConstants.KEY_Z) {
+        if (pending) return true;
+        int code = event.key();
+        if (event.hasControlDown() && code == InputConstants.KEY_Z) {
             if (event.hasShiftDown()) draft.redo();
             else draft.undo();
-        } else if (!pending && event.hasControlDown() && event.key() == InputConstants.KEY_Y) draft.redo();
-        else if (event.key() == InputConstants.KEY_R) rotate();
-        else if (event.key() == InputConstants.KEY_MINUS) layer = Math.max(-1, layer - 1);
-        else if (event.key() == InputConstants.KEY_EQUALS || event.key() == InputConstants.KEY_ADD) {
-            layer = Math.min(Shell.LAYERS - 1, layer + 1);
-        }
+        } else if (event.hasControlDown() && code == InputConstants.KEY_Y) draft.redo();
+        else if (code == InputConstants.KEY_R) {
+            if (!event.repeat()) rotate(event.hasShiftDown() ? -1 : 1);
+        } else if (code == InputConstants.KEY_MINUS || code == InputConstants.KEY_PAGEDOWN) step(-1);
+        else if (code == InputConstants.KEY_EQUALS || code == InputConstants.KEY_ADD || code == InputConstants.KEY_PAGEUP) step(1);
+        else if (code == InputConstants.KEY_0 || code == InputConstants.KEY_NUMPAD0) layer = WorkshopPlan.AUTO;
+        else if (code >= InputConstants.KEY_1 && code <= InputConstants.KEY_6) layer = code - InputConstants.KEY_1;
+        else if (code >= InputConstants.KEY_NUMPAD1 && code <= InputConstants.KEY_NUMPAD6) layer = code - InputConstants.KEY_NUMPAD1;
+        else if (code == InputConstants.KEY_HOME) camera = WorkshopCamera.HOME;
         else return super.keyPressed(event);
         refresh();
         return true;
@@ -286,7 +294,7 @@ final class WorkshopScreen extends Screen {
                 int v = GY + x * CELL;
                 var forbidden = Shell.reserved(x, z, Math.max(0, layer));
                 int color = forbidden == null ? 0xFF284653 : 0xFF242E3D;
-                int index = pick(x, z);
+                int index = plan.pick(x, z, layer);
                 if (index >= 0) {
                     var p = draft.current().pieces().get(index);
                     color = draft.issues().containsKey(index) ? BAD : COLORS[p.part().ordinal()];
@@ -303,11 +311,10 @@ final class WorkshopScreen extends Screen {
             }
         }
         if (grid()) {
-            var p = cursor();
+            var p = cursor().piece();
             int u = GX + (Shell.LENGTH - p.z() - p.length()) * CELL;
             int v = GY + p.x() * CELL;
-            boolean fits = p.x() + p.width() <= Shell.WIDTH && p.z() + p.length() <= Shell.LENGTH
-                    && p.top() <= Shell.LAYERS;
+            boolean fits = cursor().allowed();
             g.enableScissor(GX - 1, GY - 1, GX + CELL * Shell.LENGTH + 1, GY + CELL * Shell.WIDTH + 1);
             g.outline(u - 1, v - 1, p.length() * CELL + 1, p.width() * CELL + 1, fits ? PAPER : BAD);
             g.disableScissor();
