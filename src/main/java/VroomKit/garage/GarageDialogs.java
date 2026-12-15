@@ -81,18 +81,23 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
         var body = new ArrayList<DialogBody>();
         body.add(item(car.spec(), Component.literal(car.name()).withColor(GOLD)));
         boolean boxed = car.state() == Vehicle.State.BOXED;
+        boolean shelf = garage.shelved(car.id());
+        if (!car.plate().author().isEmpty()) body.add(message(text("by", car.plate().author())));
+        if (!car.plate().note().isEmpty()) body.add(message(Component.literal(car.plate().note())));
         body.add(message(text(boxed ? "ownership" : "driving", car.holderVersion())));
         body.add(message(Component.literal(id).withColor(MINT)));
         car.source().ifPresent(key -> body.add(message(text("origin", key.shortCode(), key.revision()))));
-        body.add(message(text(boxed ? "kit_hint" : "pack_hint")));
+        body.add(message(text(shelf ? "shelf_hint" : boxed ? "kit_hint" : "pack_hint")));
         var buttons = new ArrayList<ActionButton>();
         if (boxed) {
-            buttons.add(run(text("workshop"), "workshop " + id));
+            if (!shelf) buttons.add(run(text("workshop"), "workshop " + id));
+            if (car.holderVersion() > 1) buttons.add(run(text("scene"), "scene for " + id));
+            if (!shelf) buttons.add(click(text("plate"), new ClickEvent.ShowDialog(Holder.direct(plate(car)))));
             buttons.add(run(text(car.holderVersion() == 1 ? "pair" : "find"), "kit " + id));
         } else {
             buttons.add(run(text("pack"), "pack " + id));
         }
-        if (editable && boxed) {
+        if (editable && boxed && !shelf) {
             buttons.add(click(text("edit"), new ClickEvent.ShowDialog(Holder.direct(editor(car)))));
             buttons.add(run(text("save"), "save " + id));
         }
@@ -111,6 +116,70 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
                 message(text("revision", key.revision())),
                 message(Component.literal(key.workId()).withColor(MINT)),
                 message(text("snapshot"))), buttons);
+    }
+
+    void scene(SceneActions.Ticket ticket) {
+        var car = ticket.car();
+        var body = new ArrayList<DialogBody>();
+        body.add(item(car.spec(), text("selected", car.name(), car.id().shortCode()).withColor(GOLD)));
+        var buttons = new ArrayList<ActionButton>();
+        String prefix = "scene act " + ticket.token() + " ";
+        var parts = ticket.pieces();
+        if (ticket.confirm()) {
+            body.add(message(SceneActions.text("review").copy().withColor(GOLD)));
+        } else if (ticket.target() != null) {
+            body.add(message(SceneActions.text("target", ticket.target().toShortString(),
+                    Component.translatable("vroomkit.drive." + ticket.facing().getName()))));
+        } else {
+            body.add(message(SceneActions.text("aim")));
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            var part = parts.get(i);
+            var status = ticket.states().get(i);
+            var label = SceneActions.text(SceneActions.key(part.kind()));
+            var where = part.pos().toShortString();
+            var detail = status == SceneActions.Status.HERE ? Component.literal(where)
+                    : SceneActions.text(SceneActions.key(status), where, part.dimension()).copy().withColor(0xFF9999);
+            body.add(message(label.copy().withColor(MINT).append("  ").append(detail)));
+        }
+        if (ticket.confirm()) {
+            buttons.add(run(SceneActions.text("confirm"), prefix + "confirm"));
+            buttons.add(new ActionButton(new CommonButtonData(text("cancel"), 120), Optional.empty()));
+        } else {
+            for (var kind : ScenePiece.Kind.values()) {
+                String key = SceneActions.key(kind);
+                boolean placed = parts.stream().anyMatch(p -> p.kind() == kind);
+                if (ticket.target() != null) {
+                    buttons.add(run(SceneActions.text((placed ? "move_" : "put_") + key), prefix + key));
+                }
+                if (placed) buttons.add(run(SceneActions.text("take_" + key), prefix + "take_" + key));
+            }
+            if (!parts.isEmpty()) buttons.add(run(SceneActions.text("fold"), prefix + "review"));
+            if (!garage.shelved(car.id())) buttons.add(run(text("workshop"), "workshop " + car.id().value()));
+            buttons.add(run(text("vehicle"), "select " + car.id().value()));
+        }
+        open(ticket.confirm() ? "collection" : "scene", body, buttons);
+    }
+
+    private MultiActionDialog plate(Vehicle car) {
+        var buttons = new ArrayList<ActionButton>();
+        buttons.add(field(car, "name", car.name(), 48));
+        buttons.add(field(car, "author", car.plate().author(), 32));
+        buttons.add(field(car, "note", car.plate().note(), 96));
+        buttons.add(run(text("cancel"), "select " + car.id().value()));
+        return new MultiActionDialog(page("plate", List.of(message(text("plate_hint"))), List.of()),
+                buttons, Optional.empty(), 2);
+    }
+
+    private ActionButton field(Vehicle car, String field, String initial, int length) {
+        var input = new Input("value", new TextInput(236, text(field), true, initial, length, Optional.empty()));
+        String raw = ROOT + " mark " + car.id().value() + " " + field + " $(value)";
+        var template = ParsedTemplate.CODEC.parse(NbtOps.INSTANCE, StringTag.valueOf(raw)).getOrThrow();
+        var apply = new ActionButton(new CommonButtonData(text("apply"), 116), Optional.of(new CommandTemplate(template)));
+        var cancel = run(text("cancel"), "select " + car.id().value());
+        var editor = new MultiActionDialog(page("plate", List.of(message(text("plate_hint"))), List.of(input)),
+                List.of(apply, cancel), Optional.empty(), 2);
+        return click(text("field_" + field), new ClickEvent.ShowDialog(Holder.direct(editor)));
     }
 
     private MultiActionDialog editor(Vehicle car) {
@@ -178,7 +247,8 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     private static ItemBody item(Vehicle.Spec spec, Component name) {
-        var caption = Component.empty().append(name).append("\n").append(text("short", colorName(spec.paint()), Component.translatable("item.vroomkit." + spec.tires().item)));
+        var wheels = Component.translatable("item.vroomkit." + spec.tires().item);
+        var caption = Component.empty().append(name).append("\n").append(text("short", colorName(spec.paint()), wheels));
         return new ItemBody(model(spec), Optional.of(new PlainMessage(caption, 215)), false, false, 20, 16);
     }
 

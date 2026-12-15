@@ -138,6 +138,16 @@ final class CarMesh {
         face(b, f, g, c, color);
     }
 
+    static CarMesh window() {
+        var glass = new CarMesh();
+        glass.box(-.435f, .158f, -.35f, .435f, .626f, .35f, 0x1545BAE1);
+        for (float x : new float[]{-.30f, -.25f}) {
+            glass.face(new Vector3f(x, .627f, -.225f), new Vector3f(x + .08f, .627f, -.043f),
+                    new Vector3f(x + .098f, .627f, -.043f), new Vector3f(x + .018f, .627f, -.225f), 0x87D6F8FF);
+        }
+        return glass;
+    }
+
     static CarMesh wheel(boolean tread) {
         var mesh = new CarMesh();
         for (int i = 0; i < 12; i++) {

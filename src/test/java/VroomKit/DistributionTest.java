@@ -160,6 +160,37 @@ class DistributionTest {
         }
     }
 
+    @Test
+    void allSceneOrientationsAndBothLightStatesResolveToPackagedModels() throws IOException {
+        try (var jar = new JarFile(artifact.toFile())) {
+            String dir = "assets/vroomkit/";
+            var assembly = JsonParser.parseString(read(jar, dir + "items/assembled.json")).getAsJsonObject();
+            assertEquals("vroomkit:assembled", assembly.getAsJsonObject("model").get("type").getAsString());
+            for (String id : List.of("pocket_ramp", "display_case", "light_tray")) {
+                var file = read(jar, dir + "blockstates/" + id + ".json");
+                var states = JsonParser.parseString(file).getAsJsonObject().getAsJsonObject("variants");
+                for (var facing : List.of("north", "east", "south", "west")) {
+                    boolean tray = id.equals("light_tray");
+                    for (var suffix : tray ? List.of(",lit=false", ",lit=true") : List.of("")) {
+                        var state = states.getAsJsonObject("facing=" + facing + suffix);
+                        var model = id + (suffix.endsWith("true") ? "_on" : "");
+                        assertEquals("vroomkit:block/" + model, state.get("model").getAsString());
+                        var body = JsonParser.parseString(read(jar, dir + "models/block/" + model + ".json")).getAsJsonObject();
+                        var textures = body.getAsJsonObject("textures");
+                        assertFalse(body.getAsJsonArray("elements").isEmpty());
+                        for (var box : body.getAsJsonArray("elements")) {
+                            var faces = box.getAsJsonObject().getAsJsonObject("faces");
+                            for (var face : faces.entrySet()) {
+                                var ref = face.getValue().getAsJsonObject().get("texture").getAsString();
+                                assertTrue(ref.startsWith("#") && textures.has(ref.substring(1)), ref);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private static JsonObject language(JarFile jar, String code) throws IOException {
         return JsonParser.parseString(read(jar, "assets/vroomkit/lang/" + code + ".json")).getAsJsonObject();
     }

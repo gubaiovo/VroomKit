@@ -58,7 +58,15 @@ public final class DriveServer {
                 && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping();
     }
 
+    static boolean busy(ServerPlayer player) {
+        return current(player) != null;
+    }
+
     static void workshop(ServerPlayer player, Garage garage, Vehicle.Id id) {
+        if (garage.shelved(id)) {
+            player.sendSystemMessage(SceneActions.text("shelved", id.shortCode()));
+            return;
+        }
         if (!allowed(player) || current(player) != null) {
             player.sendOverlayMessage(message("deployed"));
             return;
@@ -101,7 +109,9 @@ public final class DriveServer {
         if (player.isShiftKeyDown()) {
             try {
                 var garage = GarageData.open(player.level().getServer());
-                workshop(player, garage, garage.resolveKey(player.getUUID(), key).id());
+                var car = garage.resolveKey(player.getUUID(), key);
+                if (pos == null && !garage.shelved(car.id())) workshop(player, garage, car.id());
+                else garage.scenes.open(player, garage, car.id(), onTop ? pos : null);
             } catch (GarageData.Unavailable | IllegalArgumentException invalid) {
                 player.sendOverlayMessage(message("stale"));
             }
@@ -115,6 +125,10 @@ public final class DriveServer {
             var server = player.level().getServer();
             var garage = GarageData.open(server);
             var car = garage.resolveKey(player.getUUID(), key);
+            if (garage.shelved(car.id())) {
+                garage.scenes.open(player, garage, car.id(), null);
+                return;
+            }
             var surface = new DrivingSurface(player.level());
             var direction = player.getDirection();
             var state = surface.placement(player, pos, direction, null);

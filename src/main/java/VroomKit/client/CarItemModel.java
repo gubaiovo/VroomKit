@@ -37,7 +37,7 @@ import org.joml.Vector3fc;
 
 /** One combined shell per appearance, plus four independently rotated copies of one wheel. */
 final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel.Frame> {
-    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/block/white_concrete.png");
+    static final Identifier WHITE = Identifier.withDefaultNamespace("textures/block/white_concrete.png");
     private static final Map<Display.ItemDisplay, Travel> TRAVEL = new WeakHashMap<>();
     private static final LinkedHashMap<Geometry, CarMesh> BODIES = new LinkedHashMap<>(16, .75f, true);
     private static final Map<CustomData, Appearance> LOOKS = new WeakHashMap<>();

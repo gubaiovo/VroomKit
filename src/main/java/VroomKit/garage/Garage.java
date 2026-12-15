@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 
 /** Lives on one server thread for one loaded world. No shared inventory or selection cache. */
 final class Garage {
@@ -41,6 +42,7 @@ final class Garage {
     private final Map<UUID, Outing> outings = new LinkedHashMap<>();
     private record Editing(UUID token, Vehicle expected) {}
     private final Map<UUID, Editing> edits = new LinkedHashMap<>();
+    final SceneActions scenes = new SceneActions();
     private List<ScenePiece> parts;
     private final Runnable changed;
     private DrivingRange range = DrivingRange.DEFAULT;
@@ -187,6 +189,10 @@ final class Garage {
     void clearSelection(UUID actor) {
         edits.remove(actor);
         selections.remove(actor);
+    }
+
+    boolean reserved(String dimension, BlockPos pos) {
+        return parts.stream().anyMatch(part -> part.dimension().equals(dimension) && part.pos().equals(pos));
     }
 
     Optional<Vehicle> linked(ScenePiece part) {
