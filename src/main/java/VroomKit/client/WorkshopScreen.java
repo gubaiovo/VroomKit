@@ -38,7 +38,8 @@ final class WorkshopScreen extends Screen {
     private final List<Control> controls;
     private int turn, mx, my;
     private int layer = -1;
-    private float scale, left, top, angle = 32, zoom = 1;
+    private float scale, left, top;
+    private WorkshopCamera camera = WorkshopCamera.HOME;
     private boolean dragging, pending;
     private Part part = Part.SLOPE;
     private Component note;
@@ -172,7 +173,11 @@ final class WorkshopScreen extends Screen {
             return true;
         }
         if (!primary) return false;
-        if (inside(mx, my, 12, 34, 195, 135)) return dragging = true;
+        if (inside(mx, my, 12, 34, 195, 135)) {
+            if (twice) camera = WorkshopCamera.HOME;
+            dragging = true;
+            return true;
+        }
         if (inside(mx, my, 12, 200, 7 * 39, 39)) {
             part = Part.values()[(mx - 12) / 39];
             return true;
@@ -188,8 +193,8 @@ final class WorkshopScreen extends Screen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!dragging) return false;
-        angle = (float) (angle + dx / scale) % 360;
+        if (!dragging || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        camera = camera.drag(dx / scale, dy / scale);
         return true;
     }
 
@@ -201,7 +206,7 @@ final class WorkshopScreen extends Screen {
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         point(x, y);
         if (!inside(mx, my, 12, 34, 195, 135)) return false;
-        zoom = Math.clamp(zoom + (float) dy * .1f, .6f, 1.35f);
+        camera = camera.scroll(dy);
         return true;
     }
 
@@ -257,17 +262,17 @@ final class WorkshopScreen extends Screen {
         for (int i = 0; i < 12; i++) g.fill(15 + i * 16, 34, 16 + i * 16, 169, 0xFF274958);
         for (int i = 0; i < 8; i++) g.fill(12, 40 + i * 16, 207, 41 + i * 16, 0xFF274958);
         for (int i = 0; i < 8; i++) {
-            int x = (int) (56 * zoom * Math.sqrt(1 - Math.pow(i / 8.0, 2)));
+            int x = (int) (56 * camera.zoom() * Math.sqrt(1 - Math.pow(i / 8.0, 2)));
             g.fill(109 - x, 134 - i, 109 + x, 135 + i, 0x2412202F);
         }
-        var appearance = new Appearance(draft.current(), view.paint(), draft.tires(), Math.round(angle));
+        var appearance = new Appearance(draft.current(), view.paint(), draft.tires(), Math.round(camera.yaw()));
         if (!appearance.equals(last)) {
             last = appearance;
             preview = appearance.model().create();
         }
-        TurntableRenderer.extract(g, preview, zoom);
+        TurntableRenderer.extract(g, preview, camera);
         label(g, t("preview"), 18, 40, PAPER);
-        right(g, Component.literal(Math.round(zoom * 100) + "%"), 201, 40, MINT);
+        right(g, Component.literal(Math.round(camera.zoom() * 100) + "%"), 201, 40, MINT);
         label(g, t("drag"), 18, 155, MUTED);
     }
 
