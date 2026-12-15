@@ -57,6 +57,7 @@ public final class DriveServer {
             var session = SESSIONS.get(server);
             if (session != null) session.tick();
         });
+        events.addListener((PlayerEvent.PlayerLoggedInEvent event) -> CourseJournal.login(event.getEntity()));
         events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> close(event.getEntity(), false));
         events.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> close(event.getEntity(), true));
         events.addListener((ServerStoppedEvent event) -> {
@@ -93,16 +94,25 @@ public final class DriveServer {
     static void borrow(ServerPlayer player, CourseSite site) {
         if (busy(player) || !allowed(player)) return;
         var level = player.level();
-        var loan = new CourseLoan(player, site);
         var state = site.launch();
         var surface = new DrivingSurface(level, site.road());
-        if (!loan.held(player) || !surface.safe(player, state, null)) {
+        if (!(player.getMainHandItem().getItem() instanceof GuideBook) || !surface.safe(player, state, null)) {
             player.sendOverlayMessage(CourseLoan.text("closed"));
             return;
         }
         var display = new CarDisplay(level, Sprout.CAR, state);
-        if (!level.addFreshEntity(display)) {
-            player.sendOverlayMessage(message("unavailable", site.origin().toShortString()));
+        CourseLoan loan;
+        try {
+            loan = new CourseLoan(player, site);
+            if (!level.addFreshEntity(display)) {
+                loan.clearSite(player);
+                player.sendOverlayMessage(message("unavailable", site.origin().toShortString()));
+                return;
+            }
+            loan.journal.activate();
+        } catch (WorldFile.Fault fault) {
+            if (!display.isRemoved()) display.discard();
+            CourseJournal.report(player, fault);
             return;
         }
         var session = new DriveSession(player, loan, surface, site.heading(), state, display);

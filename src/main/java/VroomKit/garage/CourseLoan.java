@@ -8,11 +8,13 @@ import VroomKit.motion.ShortChassis.State;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** One temporary driver and display. No garage entry, vehicle key, transferable stack or material bill. */
 final class CourseLoan implements DrivePermit {
     final CourseSite site;
+    final CourseJournal journal;
     private final ItemStack controller;
     private final int slot;
     private boolean driving;
@@ -21,6 +23,7 @@ final class CourseLoan implements DrivePermit {
 
     CourseLoan(ServerPlayer owner, CourseSite site) {
         this.site = site;
+        journal = CourseJournal.begin(owner, site);
         controller = owner.getMainHandItem();
         slot = owner.getInventory().getSelectedSlot();
         progress = new TrialProgress(site);
@@ -31,7 +34,8 @@ final class CourseLoan implements DrivePermit {
     @Override public boolean deployed() { return driving; }
 
     @Override public boolean held(ServerPlayer owner) {
-        return owner.getInventory().getSelectedSlot() == slot && owner.getMainHandItem() == controller
+        return (!journal.current().rewarding() || owner.gameMode.getGameModeForPlayer() == GameType.SURVIVAL)
+                && owner.getInventory().getSelectedSlot() == slot && owner.getMainHandItem() == controller
                 && controller.getItem() instanceof GuideBook && owner.containerMenu == owner.inventoryMenu;
     }
 
@@ -45,6 +49,14 @@ final class CourseLoan implements DrivePermit {
     @Override public boolean retire() {
         driving = false;
         return false;
+    }
+
+    void clearSite(ServerPlayer player) {
+        try {
+            journal.clear();
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
     }
 
     void show(ServerPlayer owner) {

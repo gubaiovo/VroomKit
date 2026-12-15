@@ -29,7 +29,7 @@ final class DriveSession {
     private State state;
     private Mode mode = Mode.PREVIEW;
     private UUID token = UUID.randomUUID();
-    private int sequence, ticks, visibility;
+    private int sequence, ticks, visibility, finishTicks;
     private Signal signal = Signal.CLEAR;
     private final ControlBuffer controls = new ControlBuffer();
 
@@ -75,6 +75,7 @@ final class DriveSession {
                 owner.sendOverlayMessage(CourseLoan.text("temporary"));
                 return;
             }
+            if (loan.progress.finished() && loan.journal.current().rewarding()) return;
             if (packet.keys() == CONFIRM && mode == Mode.DRIVE) {
                 retry(loan);
                 return;
@@ -166,11 +167,21 @@ final class DriveSession {
             return;
         }
         ticks++;
-        if (permit instanceof CourseLoan loan && (!held() || !loan.site.inspect(owner, display, false).clear()
-                || owner.distanceTo(display) > permit.range().blocks())) {
-            end(true);
-            owner.sendOverlayMessage(CourseLoan.text("closed"));
-            return;
+        if (permit instanceof CourseLoan loan) {
+            if (loan.progress.finished() && loan.journal.current().rewarding()) {
+                if (++finishTicks >= 24) end(true);
+                return;
+            }
+            var check = loan.site.inspect(owner, display, false);
+            if (!held() || !check.clear() || owner.distanceTo(display) > permit.range().blocks()) {
+                end(true);
+                if (!check.clear()) {
+                    var key = check.problem().name().toLowerCase(java.util.Locale.ROOT);
+                    owner.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                            "vroomkit.course." + key, check.pos().toShortString()));
+                } else owner.sendOverlayMessage(CourseLoan.text("closed"));
+                return;
+            }
         }
         if (mode == Mode.PREVIEW) {
             if (!held() || (!(permit instanceof CourseLoan) && ticks >= 200)) end(true);
@@ -213,6 +224,19 @@ final class DriveSession {
                 boolean driving = mode == Mode.DRIVE && !controls.needsNeutral() && !signal.braking()
                         && recovery.condition() == DriveStatus.Condition.UPRIGHT;
                 loan.progress.step(state, next, driving);
+                if (loan.progress.finished()) {
+                    try {
+                        if (!CourseJournal.rewarding(owner) && loan.journal.current().rewarding()) {
+                            end(true);
+                            return;
+                        }
+                        loan.journal.confirm(loan.progress.status());
+                    } catch (WorldFile.Fault fault) {
+                        end(true);
+                        CourseJournal.report(owner, fault);
+                        return;
+                    }
+                }
             }
             loan.sync(owner);
         }
@@ -251,6 +275,7 @@ final class DriveSession {
         // Retire the token before sending packets. A disappearing connection cannot strand the car.
         boolean packed = permit.retire();
         if (!display.isRemoved()) display.discard();
+        if (permit instanceof CourseLoan loan) loan.clearSite(owner);
         if (notify && !owner.hasDisconnected()) {
             sync();
             if (permit instanceof CourseLoan) CourseLoan.clear(owner);

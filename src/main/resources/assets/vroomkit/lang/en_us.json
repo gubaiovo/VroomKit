@@ -389,5 +389,7 @@
   "vroomkit.course.steady": "Stopped %s%%   /   Hold still",
   "vroomkit.course.drive": "%s / %s Drive    %s / %s Steer    %s Brake",
   "vroomkit.course.leave_first": "Exit the trial first. The loan cannot be packed, modified or dismantled.",
-  "vroomkit.course.loading": "Sprout is loading. Take control once the car appears."
+  "vroomkit.course.loading": "Sprout is loading. Take control once the car appears.",
+  "vroomkit.course.review": "Challenge record needs review. Keep a copy of this world and check the log.",
+  "vroomkit.course.cancelled": "Previous run cancelled. Its loan and track are gone. You can start again."
 }
