@@ -23,7 +23,7 @@ final class CourseMesh extends ToyMesh {
             int dz = i == 0 ? next.dz(tile) : tile.dz(last);
             int start = mark();
             box(-.494f, 0, -.494f, .494f, .045f, .494f, BASE);
-            box(-.49f, .045f, -.49f, .49f, TOP, .49f, tile.part() == Part.TRAY && finished ? GREEN : ROAD);
+            box(-.49f, .045f, -.49f, .49f, TOP, .49f, tile.part() == Part.TRAY && finished ? 0xFF217964 : ROAD);
             if (tile.part() == Part.CORNER) {
                 gate++;
                 bend(dx * next.dz(tile) - dz * next.dx(tile), gate, gate <= passed ? GREEN : GOLD);

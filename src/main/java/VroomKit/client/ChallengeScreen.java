@@ -119,7 +119,9 @@ final class ChallengeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_R && !personal) turns = (turns + 1) & 3;
+        if (event.key() == InputConstants.KEY_R && !personal) {
+            if (!event.repeat()) turns = (turns + 1) & 3;
+        }
         else if (event.key() == InputConstants.KEY_SPACE && selected()) peek = true;
         else return super.keyPressed(event);
         return true;
@@ -178,7 +180,12 @@ final class ChallengeScreen extends Screen {
         var message = !selected() ? t("pick") : blocked
                 ? t(check.problem().name().toLowerCase(Locale.ROOT), check.pos().toShortString())
                 : t("clear", survey.origin().toShortString());
-        label(g, message, 19, 207, blocked ? BAD : WHITE);
+        // A position near the world border can add sixteen digits to the status line.
+        float fit = Math.min(1f, 386f / font.width(message));
+        g.pose().pushMatrix();
+        g.pose().translate(19, 207).scale(fit);
+        label(g, message, 0, 0, blocked ? BAD : WHITE);
+        g.pose().popMatrix();
         button(g, 12, 91, "rotate", false, true);
         button(g, 109, 115, "peek", false, selected());
         button(g, 230, 108, !selected() ? "choose" : blocked ? "recheck" : "place", true, true);

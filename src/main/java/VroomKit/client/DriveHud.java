@@ -20,6 +20,10 @@ final class DriveHud {
     static void render(GuiGraphicsExtractor g, DriveStatus status, DriveCamera.View view) {
         var game = Minecraft.getInstance();
         if (game.gui.hud.isHidden() || game.gui.screen() != null) return;
+        if (CourseRenderer.active() != null && CourseRenderer.progress() != null) {
+            TrialHud.render(g, status, CourseRenderer.active(), CourseRenderer.progress());
+            return;
+        }
         String title, actions, hint = "";
         if (status.mode() == Mode.DRIVE) {
             title = text(view.name().toLowerCase(Locale.ROOT)) + "   " + status.code() + "     "
