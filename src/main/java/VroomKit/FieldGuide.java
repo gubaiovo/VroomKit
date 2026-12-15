@@ -2,6 +2,7 @@ package VroomKit;
 
 import VroomKit.garage.GarageCommands;
 import VroomKit.garage.RewardPage;
+import VroomKit.garage.SeriesPage;
 import VroomKit.room.RoomCommands;
 import VroomKit.room.ScaleSample;
 import com.mojang.brigadier.CommandDispatcher;
@@ -40,6 +41,7 @@ record FieldGuide(String name, String version) {
                 .then(literal("help").executes(ctx -> open(ctx.getSource())))
                 .then(GarageCommands.create())
                 .then(RewardPage.commands())
+                .then(SeriesPage.commands())
                 .then(RoomCommands.create())
                 .then(literal("version").executes(ctx -> {
                     ctx.getSource().sendSuccess(this::buildDetails, false);
@@ -65,6 +67,7 @@ record FieldGuide(String name, String version) {
                 message("vroomkit.guide.recipe.launch"),
                 message("vroomkit.guide.recipe.straight"),
                 message("vroomkit.guide.recipe.corner"),
+                message("vroomkit.guide.recipe.series_key"),
                 message("vroomkit.guide.recipe.starter_box"),
                 message("vroomkit.guide.recipe.tire_tread"),
                 message("vroomkit.guide.recipe.tire_road"),

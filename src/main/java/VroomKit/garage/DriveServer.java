@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.SeriesResult;
 import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
@@ -32,7 +33,8 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("8")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("9")
+                .playToClient(SeriesResult.TYPE, SeriesResult.CODEC)
                 .playToClient(TrialStatus.TYPE, TrialStatus.CODEC)
                 .playToClient(CourseBook.Survey.TYPE, CourseBook.Survey.CODEC)
                 .playToClient(CourseBook.Site.TYPE, CourseBook.Site.CODEC)
@@ -63,6 +65,7 @@ public final class DriveServer {
         events.addListener((ServerStoppedEvent event) -> {
             SESSIONS.remove(event.getServer());
             GuideBook.stop(event.getServer());
+            SeriesPage.stop(event.getServer());
         });
     }
 
@@ -240,6 +243,7 @@ public final class DriveServer {
 
     private static void close(ServerPlayer player, boolean notify) {
         GuideBook.close(player);
+        SeriesPage.stop(player.level().getServer());
         var session = current(player);
         if (session != null) session.end(notify);
     }

@@ -42,6 +42,10 @@ final class Inbox {
 
         Parcel get(UUID id) { return find(parcels, id); }
 
+        boolean issued(UUID box) {
+            return parcels.stream().anyMatch(p -> box.equals(p.box()) && p.line(Parcel.CASE).remaining() == 0);
+        }
+
         List<Parcel> waiting() { return parcels.stream().filter(p -> p.remaining() > 0).toList(); }
 
         Account grant(Parcel incoming) {
@@ -129,7 +133,7 @@ final class Inbox {
         var parcel = state.get(transfer.parcel());
         var batch = transfer.batch();
         batch.apply(player, RECEIPT, state.receipt(), parcel::stack, () -> {
-            if (batch.slots().stream().anyMatch(s -> s.item().equals(Parcel.SPROUT))) {
+            if (batch.slots().stream().anyMatch(s -> parcel.isCar(s.item()))) {
                 GarageData.receive(player.level().getServer(), parcel.vehicle());
             }
         });

@@ -11,8 +11,8 @@ import java.util.regex.Pattern;
 record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, Spec spec,
                Optional<Blueprint.Key> source, Plate plate, Origin origin) {
     enum State { BOXED, DEPLOYED }
-    enum Paint { AMBER, CYAN, RED, MINT }
-    enum Origin { STARTER, DESIGN, SPROUT }
+    enum Paint { AMBER, CYAN, RED, MINT, COBALT, IVORY }
+    enum Origin { STARTER, DESIGN, SPROUT, COMET, PAPER_MOON }
 
     record Plate(String author, String note) {
         static final Plate EMPTY = new Plate("", "");

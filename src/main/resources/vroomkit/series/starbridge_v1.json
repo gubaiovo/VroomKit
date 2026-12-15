@@ -1,0 +1,29 @@
+{
+  "pool": "vroomkit:starbridge_v1",
+  "version": 1,
+  "key": "vroomkit:series_key",
+  "box": "vroomkit:starbridge_case",
+  "method": "uniform_without_replacement_cycle",
+  "options": [
+    {
+      "item": "vroomkit:star_corner",
+      "count": 4
+    },
+    {
+      "item": "vroomkit:star_straight",
+      "count": 4
+    },
+    {
+      "item": "vroomkit:star_lamp",
+      "count": 1
+    },
+    {
+      "item": "vroomkit:comet",
+      "count": 1
+    },
+    {
+      "item": "vroomkit:paper_moon",
+      "count": 1
+    }
+  ]
+}

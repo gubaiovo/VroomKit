@@ -1,6 +1,8 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.SeriesCars;
 import VroomKit.challenge.Sprout;
+import VroomKit.challenge.Starbridge;
 import VroomKit.challenge.Track;
 import VroomKit.motion.Tires;
 import VroomKit.workshop.Materials;
@@ -30,7 +32,13 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
         lines = List.copyOf(lines);
         var names = new HashSet<String>();
         for (var line : lines) if (!names.add(line.item())) throw new IllegalArgumentException("Duplicate award");
-        if (!source.equals("vroomkit:c01") || version != 1 || car == null || box == null
+        if (source.equals(Starbridge.POOL)) {
+            if (version != 1 || box != null || lines.size() != 1) throw new IllegalArgumentException("Invalid draw");
+            var prize = Starbridge.from(lines.getFirst().item());
+            if (prize.count != lines.getFirst().due() || prize.car() != (car != null)) {
+                throw new IllegalArgumentException("Invalid series award");
+            }
+        } else if (!source.equals("vroomkit:c01") || version != 1 || car == null || box == null
                 || !due(lines).equals(due(bill(VroomKit.challenge.Official.C01.manifest().parts())))) {
             throw new IllegalArgumentException("Unknown award");
         }
@@ -58,6 +66,12 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
         return new Parcel(run.id(), run.owner(), frozen.id(), frozen.version(), run.car(), run.box(), bill(frozen.parts()));
     }
 
+    static Parcel series(UUID owner, Album.Draw draw) {
+        var reward = draw.prize();
+        return new Parcel(draw.operation(), owner, Starbridge.POOL, 1, draw.car(), null,
+                List.of(new Line(reward.item, reward.count, 0)));
+    }
+
     boolean sameGrant(Parcel other) {
         return id.equals(other.id) && owner.equals(other.owner) && source.equals(other.source) && version == other.version
                 && Objects.equals(box, other.box) && Objects.equals(car, other.car) && due(lines).equals(due(other.lines));
@@ -82,7 +96,20 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
         return new Parcel(id, owner, source, version, car, box, updated);
     }
 
+    boolean isCar(String item) {
+        return car != null && (item.equals(SPROUT) || source.equals(Starbridge.POOL));
+    }
+
     Vehicle vehicle() {
+        if (car == null) throw new IllegalStateException("No vehicle in parcel");
+        if (source.equals(Starbridge.POOL)) {
+            boolean comet = Starbridge.from(lines.getFirst().item()) == Starbridge.COMET;
+            var model = comet ? SeriesCars.COMET : SeriesCars.PAPER_MOON;
+            var paint = comet ? Vehicle.Paint.COBALT : Vehicle.Paint.IVORY;
+            var body = new Vehicle.Spec("vroomkit:short", model.tires(), paint, model.body());
+            return new Vehicle(car, owner, 2, Vehicle.State.BOXED, comet ? "彗尾号" : "纸月号", body, Optional.empty(),
+                    Vehicle.Plate.EMPTY, comet ? Vehicle.Origin.COMET : Vehicle.Origin.PAPER_MOON);
+        }
         var spec = new Vehicle.Spec("vroomkit:short", Tires.ROAD, Vehicle.Paint.MINT, Sprout.MINT_BUG);
         return new Vehicle(car, owner, 2, Vehicle.State.BOXED, "豆芽号", spec, Optional.empty(),
                 Vehicle.Plate.EMPTY, Vehicle.Origin.SPROUT);
@@ -90,8 +117,8 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
 
     ItemStack stack(String item) {
         line(item);
+        if (isCar(item)) return CarKit.boxed(vehicle());
         return switch (item) {
-            case SPROUT -> CarKit.boxed(vehicle());
             case CASE -> SeriesCase.sealed(box);
             default -> Materials.stack(item);
         };

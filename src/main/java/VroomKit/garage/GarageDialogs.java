@@ -247,6 +247,8 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
             case CYAN -> 0x75D9F8;
             case RED -> 0xFF9385;
             case MINT -> MINT;
+            case COBALT -> 0x8BAFFF;
+            case IVORY -> 0xFFF1CA;
         };
         return Component.literal(shortened).withColor(color).append(Component.literal("  " + code).withColor(0xDDDDDD));
     }

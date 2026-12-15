@@ -77,7 +77,7 @@ public final class RewardPage {
             var list = new ArrayList<Component>();
             for (var item : current.lines()) {
                 if (item.remaining() == 0) continue;
-                var name = item.item().equals(Parcel.SPROUT) ? text("sprout") : current.stack(item.item()).getHoverName();
+                var name = current.isCar(item.item()) ? text(item.item()) : current.stack(item.item()).getHoverName();
                 list.add(text("line", name, item.remaining()));
             }
             for (int i = 0; i < list.size(); i += 2) {

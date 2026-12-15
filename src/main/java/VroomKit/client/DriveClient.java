@@ -2,6 +2,7 @@ package VroomKit.client;
 
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.SeriesResult;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
@@ -65,6 +66,10 @@ public final class DriveClient {
             event.register(CourseBook.Survey.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
+            });
+            event.register(SeriesResult.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null) game.gui.setScreen(new RevealScreen(packet.prize()));
             });
             event.register(TrialStatus.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(CourseBook.Site.TYPE, (packet, context) -> CourseRenderer.receive(packet));

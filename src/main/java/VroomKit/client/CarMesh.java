@@ -35,6 +35,8 @@ final class CarMesh extends ToyMesh {
         var mesh = new CarMesh();
         int color = switch (paint) {
             case "mint" -> 0xFF64DFC1;
+            case "cobalt" -> 0xFF3861D7;
+            case "ivory" -> 0xFFFFE6BF;
             case "cyan" -> 0xFF5CC9F1;
             case "red" -> 0xFFEB514D;
             default -> 0xFFFFBD36;
@@ -71,7 +73,12 @@ final class CarMesh extends ToyMesh {
         for (int i = 0; i < shell.pieces().size(); i++) {
             var piece = shell.pieces().get(i);
             if (piece.y() > through) continue;
-            int tint = paint.equals("mint") && piece.y() >= 3 ? 0xFFFFEEC3 : color;
+            int tint = switch (paint) {
+                case "mint" -> piece.y() >= 3 ? 0xFFFFEEC3 : color;
+                case "cobalt" -> piece.y() >= 3 || piece.z() >= 12 ? 0xFF52D8F8 : color;
+                case "ivory" -> piece.y() >= 3 ? 0xFFD5836C : color;
+                default -> color;
+            };
             mesh.add(piece, tint, conflicts.containsKey(i) ? 0xFFFF374C : 0,
                     workshop ? Detail.WORKSHOP : Detail.STANDARD);
             if (workshop) mesh.ends[i] = mesh.mark();

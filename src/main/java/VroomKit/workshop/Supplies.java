@@ -12,6 +12,7 @@ public final class Supplies {
 
     public static void register(IEventBus bus) {
         var items = DeferredRegister.createItems(VroomKitMod.MOD_ID);
+        items.registerSimpleItem("series_key");
         items.registerSimpleItem("tire_tread");
         items.registerSimpleItem("tire_road");
         items.registerSimpleItem("brick");

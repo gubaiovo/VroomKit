@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.VroomKitMod;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -27,17 +29,22 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class RoadBlock extends HorizontalDirectionalBlock {
     private static final VoxelShape TILE = box(0, 0, 0, 16, 1, 16);
 
+    private static final Map<Direction, VoxelShape> SIGNS = Shapes.rotateHorizontal(
+            Shapes.or(box(2, 0, 5, 14, 2, 11), box(2, 2, 7, 14, 15, 9)));
+    private final boolean lamp;
+
     public static void register(IEventBus bus, DeferredRegister.Items items) {
         var blocks = DeferredRegister.createBlocks(VroomKitMod.MOD_ID);
-        for (var name : List.of("launch", "straight", "corner")) {
-            items.registerSimpleBlockItem(blocks.registerBlock(name, RoadBlock::new));
+        for (var name : List.of("launch", "straight", "corner", "star_straight", "star_corner", "star_lamp")) {
+            items.registerSimpleBlockItem(blocks.registerBlock(name, p -> new RoadBlock(p, name.equals("star_lamp"))));
         }
         blocks.register(bus);
     }
 
-    private RoadBlock(Properties properties) {
+    private RoadBlock(Properties properties, boolean lamp) {
         super(properties.noOcclusion().noLootTable().strength(.5f, 4).sound(BlockSoundSets.WOOD)
-                .pushReaction(PushReaction.IMMOVEABLE));
+                .pushReaction(PushReaction.IMMOVEABLE).lightLevel(state -> lamp ? 12 : 0));
+        this.lamp = lamp;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
@@ -46,7 +53,7 @@ public final class RoadBlock extends HorizontalDirectionalBlock {
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return TILE;
+        return lamp ? SIGNS.get(state.getValue(FACING)) : TILE;
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
