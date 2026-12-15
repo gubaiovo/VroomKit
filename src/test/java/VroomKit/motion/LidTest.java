@@ -53,6 +53,39 @@ class LidTest {
     }
 
     @Test
+    void brakingAnywhereInFlightStillParksOnTheSelectedTray() {
+        for (int goal : List.of(8, 9)) {
+            var boxes = track(goal);
+            boolean jump = goal == 9;
+            var gas = jump ? fast : new Input(CRUISE / MAX_SPEED, 0, false);
+            for (int lift = jump ? 25 : 30; lift <= (jump ? 32 : 35); lift++) {
+                var state = State.parked(3.5, 0, 4.5, 0);
+                for (int tick = 1; tick <= 55; tick++) {
+                    state = advance(state, tick <= lift ? gas : brake, boxes, Tires.Grip.ROAD_FIRM, east).state();
+                }
+                assertTrue(state.grounded() && state.speed() == 0);
+                assertTrue(Math.abs(goal + .5 - state.x()) + state.halfX() <= .5, "braked after " + lift);
+                assertEquals(1.0 / 16, state.y());
+            }
+        }
+    }
+
+    @Test
+    void allFourHighEdgesWorkAwayFromTheWorldOrigin() {
+        var boxes = List.of(new AABB(-21, 3, -43, -20, 3.5, -42));
+        for (int angle = 0; angle < 360; angle += 90) {
+            double yaw = Math.toRadians(angle);
+            int dx = (int) Math.round(Math.cos(yaw)), dz = (int) Math.round(Math.sin(yaw));
+            var marker = new Lip(-21, 3, -43, dx, dz);
+            double x = -20.5 + .6 * dx, z = -42.5 + .6 * dz;
+            var start = new State(x, 3.5, z, yaw, MAX_SPEED, 0, true);
+            assertTrue(advance(start, fast, boxes, Tires.Grip.ROAD_FIRM, marker).contacts().contains(Contact.TAKEOFF));
+            var offCenter = new State(x + .42 * dz, 3.5, z + .42 * dx, yaw, MAX_SPEED, 0, true);
+            assertFalse(advance(offCenter, fast, boxes, Tires.Grip.ROAD_FIRM, marker).contacts().contains(Contact.TAKEOFF));
+        }
+    }
+
+    @Test
     void releaseOnlyOccursOnTheHighEdgeInTheForwardDirection() {
         var start = new State(7.1, .5, 4.5, 0, MAX_SPEED, 0, true);
         var boxes = track(9);
