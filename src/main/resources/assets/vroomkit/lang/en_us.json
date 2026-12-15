@@ -196,7 +196,7 @@
   "vroomkit.workshop.redo": "Redo",
   "vroomkit.workshop.close": "Cancel",
   "vroomkit.workshop.save": "Apply",
-  "vroomkit.workshop.hint": "Click the plan to build. Choose Remove to take off one part.",
+  "vroomkit.workshop.hint": "Place on the plan. Right-click a part in either view to remove it, or choose Remove and left-click.",
   "vroomkit.workshop.preview": "Preview",
   "vroomkit.workshop.drag": "Drag to turn   ·   Scroll to zoom",
   "vroomkit.workshop.plan": "Top view    %s / %s parts",
@@ -244,7 +244,7 @@
   "vroomkit.workshop.close_hint": "Discard this draft. The car and inventory stay unchanged.",
   "vroomkit.workshop.rotate_hint": "R turns clockwise. Shift + R turns counterclockwise. The white pin stays on the clicked stud.",
   "vroomkit.workshop.rail_hint": "Place from layer %s. Higher parts hide and lower parts dim. Press 1–6 for layers or 0 for Auto.",
-  "vroomkit.workshop.turn_hint": "Turn %s    Slope arrows point downhill. R clockwise, Shift + R counterclockwise.",
+  "vroomkit.workshop.turn_hint": "%s   ·   R rotates 90° clockwise   ·   Shift + R rotates counterclockwise",
   "vroomkit.workshop.part_hint": "%s   %s × %s studs   %s high   The part extends left and down from the white pin.",
   "vroomkit.workshop.pick_hint": "Right-click to remove %s (%s)   ·   Middle-click to pick",
   "vroomkit.workshop.support_hint": "Dim parts are below this layer. Select their layer to remove them, or press 0 for Auto.",
@@ -396,9 +396,9 @@
   "vroomkit.workshop.build": "Build",
   "vroomkit.workshop.build_hint": "Choose a part below, then click the plan to place it.",
   "vroomkit.workshop.remove": "Remove",
-  "vroomkit.workshop.remove_hint": "1–6 to select a layer   ·   0 for Auto   ·   Pick a part to resume",
+  "vroomkit.workshop.remove_hint": "1–6 select a layer, 0 shows all. Pick a part below to build again.",
   "vroomkit.workshop.remove_where": "Point at a part on the car or plan.",
-  "vroomkit.workshop.remove_how": "Draft only. Apply to get your parts back.",
+  "vroomkit.workshop.remove_how": "Parts return to your inventory when you save.",
   "vroomkit.workshop.remove_drag": "Click to remove   ·   Drag to rotate",
   "vroomkit.workshop.taking": "Remove %s   ·   %s",
   "vroomkit.workshop.empty_pick": "No part here. Try another layer.",
@@ -669,5 +669,7 @@
   "vroomkit.guide.tip.plain": "Display the car in its box. Craft a ramp or tray separately and use it on a top face.",
   "vroomkit.garage.craft_hint": "See the handbook for the car recipe.",
   "vroomkit.garage.display": "Display",
-  "vroomkit.scene.plain": "A plain box holds a display. Craft a ramp or tray separately."
+  "vroomkit.scene.plain": "A plain box holds a display. Craft a ramp or tray separately.",
+
+  "vroomkit.garage.in_hand_plain": "Use on a floor to drive. Sneak-use a top face to display."
 }

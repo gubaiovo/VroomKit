@@ -13,7 +13,7 @@ final class CarMesh extends ToyMesh {
     private static final int GLASS = 0xFF356179;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
 
-    private enum Detail { STANDARD, WORKSHOP, HOVER, REMOVE }
+    private enum Detail { STANDARD, WORKSHOP, HOVER, FOCUS }
 
     // Only the workshop needs the mapping from rendered faces back to editable pieces.
     private int firstPiece;
@@ -86,9 +86,9 @@ final class CarMesh extends ToyMesh {
         return mesh;
     }
 
-    static CarMesh removal(Piece piece) {
+    static CarMesh highlight(Piece piece, boolean removing) {
         var mesh = new CarMesh();
-        mesh.add(piece, 0, 0xEDFF5A71, Detail.REMOVE);
+        mesh.add(piece, 0, removing ? 0xEDFF5A71 : 0xD064F1CF, Detail.FOCUS);
         return mesh;
     }
 
@@ -99,7 +99,7 @@ final class CarMesh extends ToyMesh {
     }
 
     private void add(Piece p, int paint, int tint, Detail detail) {
-        boolean preview = detail == Detail.HOVER || detail == Detail.REMOVE;
+        boolean preview = detail == Detail.HOVER || detail == Detail.FOCUS;
         float rim = detail == Detail.WORKSHOP ? .0022f : 0;
         float x = (7 - p.z() - p.length() * .5f) * STUD;
         float z = (p.x() - 4 + p.width() * .5f) * STUD;

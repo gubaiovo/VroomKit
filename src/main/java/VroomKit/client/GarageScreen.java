@@ -264,7 +264,7 @@ final class GarageScreen extends PanelScreen {
         if (!car.note().isEmpty()) line(g, Component.literal(car.note()), x + 1, y += 13, area - 2, WHITE);
         if (car.author().isEmpty() && car.note().isEmpty()) {
             var hint = switch (car.state()) {
-                case BOXED -> car.inHand() ? "in_hand" : "kit_ready";
+                case BOXED -> !car.inHand() ? "kit_ready" : view.mode().scenes() ? "in_hand" : "in_hand_plain";
                 case DISPLAYED -> "shelf_hint";
                 case DRIVING -> "pack_hint";
                 case UNPAIRED -> "pair_hint";

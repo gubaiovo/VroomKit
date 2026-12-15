@@ -142,6 +142,9 @@ final class WorkshopScreen extends Screen {
 
     private void tool(Tool next) {
         tool = next;
+        highlighted = null;
+        ghost = null;
+        lastTarget = null;
         placed = null;
         scroll = 0;
         pressed = -1;
@@ -297,7 +300,7 @@ final class WorkshopScreen extends Screen {
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         point(event.x(), event.y());
-        if (pending) return true;
+        if (pending || dragging) return true;
         if (grid() || table() && event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             if (tool != Tool.SETUP) editAtCursor(event.button());
             return true;
@@ -422,12 +425,13 @@ final class WorkshopScreen extends Screen {
         if (nameX < 208) label(g, Component.literal(font.plainSubstrByWidth(view.name(), 208 - nameX)), nameX, 10, MINT);
 
         var target = tool == Tool.BUILD && grid() && !dragging && !pending && placed == null ? cursor() : null;
-        int chosen = tool == Tool.REMOVE && !dragging && !pending ? pick() : -1;
+        boolean removing = tool == Tool.REMOVE;
+        int chosen = !dragging && !pending && (removing || tool == Tool.BUILD && table()) ? pick() : -1;
         Piece focus = chosen < 0 ? null : draft.current().pieces().get(chosen);
         if (target != lastTarget || focus != highlighted) {
             lastTarget = target;
             highlighted = focus;
-            ghost = focus != null ? CarMesh.removal(focus)
+            ghost = focus != null ? CarMesh.highlight(focus, removing)
                     : target == null ? null : CarMesh.preview(target.piece(), target.allowed());
         }
         drawTurntable(g);
@@ -443,7 +447,7 @@ final class WorkshopScreen extends Screen {
             if (c.hit(mx, my)) hover = c;
         }
         if (!pending) {
-            if (highlighted != null) g.requestCursor(CursorTypes.POINTING_HAND);
+            if (removing && highlighted != null) g.requestCursor(CursorTypes.POINTING_HAND);
             else if (dragging || table()) g.requestCursor(CursorTypes.RESIZE_ALL);
             else if (grid()) g.requestCursor(CursorTypes.CROSSHAIR);
             else if (hover != null && !enabled(hover, status)) g.requestCursor(CursorTypes.NOT_ALLOWED);
@@ -482,13 +486,13 @@ final class WorkshopScreen extends Screen {
         right(g, t("front"), RIGHT - 17, 39, GOLD);
         arrow(g, RIGHT - 7, 43, 0, GOLD);
         WorkshopDiagram.plan(g, draft, layer, target);
-        if (highlighted != null) WorkshopDiagram.removal(g, highlighted);
+        if (highlighted != null) WorkshopDiagram.highlight(g, highlighted, tool == Tool.REMOVE);
         for (int y = 0; y < Shell.LAYERS; y++) {
             int v = GY + ROW * (Shell.LAYERS - 1 - y);
             boolean hover = rail() && railLayer() == y;
             var piece = highlighted != null ? highlighted : target == null ? null : target.piece();
             boolean span = piece != null && y >= piece.y() && y < piece.top();
-            int accent = span && (highlighted != null || !target.allowed()) ? BAD : MINT;
+            int accent = span && (tool == Tool.REMOVE || target != null && !target.allowed()) ? BAD : MINT;
             int bg = layer == y ? 0xFF1F5D60 : hover ? RIM : PANEL;
             g.fill(RAIL, v, 496, v + ROW - 2, bg);
             if (layer == y || span) g.outline(RAIL, v, 50, ROW - 2, accent);
@@ -500,6 +504,8 @@ final class WorkshopScreen extends Screen {
             var feedback = highlighted != null ? t("taking", t(highlighted.part().key()), span(highlighted))
                     : grid() || table() ? t("empty_pick") : t("remove_where");
             fit(g, feedback, GX, 177, 266, highlighted == null ? MUTED : BAD);
+        } else if (highlighted != null) {
+            fit(g, t("pick_hint", t(highlighted.part().key()), span(highlighted)), GX, 177, 266, MINT);
         } else if (tool == Tool.SETUP) {
             fit(g, t("setup_hint"), GX, 177, 266, GOLD);
         } else if (target != null) {
@@ -547,7 +553,10 @@ final class WorkshopScreen extends Screen {
             int u = FACING + 25 * d;
             boolean selected = turn % count == d;
             button(g, u, 196, 23, 24, selected ? GOLD : facingButton() == d ? RIM : PANEL);
-            arrow(g, u + 12, 207, d, selected ? DARK : PAPER);
+            int color = selected ? DARK : PAPER;
+            if (count == 4) arrow(g, u + 12, 207, d, color);
+            else if (d == 0) g.fill(u + 9, 200, u + 14, 214, color);
+            else g.fill(u + 5, 205, u + 19, 210, color);
         }
     }
 
@@ -605,8 +614,8 @@ final class WorkshopScreen extends Screen {
             case "setup" -> tool == Tool.SETUP;
             case "auto" -> layer == AUTO;
             case "align" -> camera.equals(WorkshopCamera.PLAN);
-            case "stock" -> draft.current().equals(Shell.STOCK);
-            case "cat" -> draft.current().equals(CAT);
+            case "stock" -> draft.current().sameLayout(Shell.STOCK);
+            case "cat" -> draft.current().sameLayout(CAT);
             case "bare" -> draft.current().pieces().isEmpty();
             default -> false;
         };
@@ -633,7 +642,12 @@ final class WorkshopScreen extends Screen {
         if (tool == Tool.REMOVE && (table() || grid())) return t("remove_hint");
         if (dragging || table()) return t("drag_hint");
         if (rail()) return t("rail_hint", railLayer() + 1);
-        if (facingButton() >= 0) return t("turn_hint", t(DIRECTIONS[facingButton()]));
+        if (facingButton() >= 0) {
+            int d = facingButton();
+            var aim = directions() == 2 ? t(d == 0 ? "across" : "along")
+                    : t(part == Part.SLOPE ? "low_end" : "hood_end", t(DIRECTIONS[d]));
+            return t("turn_hint", aim);
+        }
         if (card() != null) {
             var kind = card();
             var p = new Piece(kind, 0, 0, 0, turn);

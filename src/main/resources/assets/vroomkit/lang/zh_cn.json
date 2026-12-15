@@ -196,7 +196,7 @@
   "vroomkit.workshop.redo": "重做",
   "vroomkit.workshop.close": "不保存",
   "vroomkit.workshop.save": "确认装配",
-  "vroomkit.workshop.hint": "点图纸放置积木。要单独删除，选「拆单件」。",
+  "vroomkit.workshop.hint": "左击图纸放置，右击车模或图纸拆一件。也可以选「拆单件」后左击。",
   "vroomkit.workshop.preview": "车身预览",
   "vroomkit.workshop.drag": "拖动旋转   ·   滚轮缩放",
   "vroomkit.workshop.plan": "俯视图    %s / %s 件",
@@ -244,7 +244,7 @@
   "vroomkit.workshop.close_hint": "丢弃这次的草稿，原车和背包保持不变。",
   "vroomkit.workshop.rotate_hint": "R 顺时针旋转 90°    Shift + R 逆时针旋转 90°    白点标出落点",
   "vroomkit.workshop.rail_hint": "点击从第 %s 层开始放置。上层隐藏，下层变暗。按 1–6 选层，0 自动吸附。",
-  "vroomkit.workshop.turn_hint": "%s    斜头箭头从高端指向低端    R 顺时针    Shift + R 逆时针",
+  "vroomkit.workshop.turn_hint": "%s   ·   R 顺时针转 90°   ·   Shift + R 逆时针转 90°",
   "vroomkit.workshop.part_hint": "%s    占地 %s × %s 格    高 %s 层    白点是右上角，拼件向左、向下展开",
   "vroomkit.workshop.pick_hint": "右键拆下%s（%s）   ·   中键吸取同款",
   "vroomkit.workshop.support_hint": "暗色拼件在下层，仅供定位。切到对应层才能拆下，按 0 恢复自动吸附。",
@@ -396,9 +396,9 @@
   "vroomkit.workshop.build": "放置",
   "vroomkit.workshop.build_hint": "先选下方拼件，再点右侧图纸放置。",
   "vroomkit.workshop.remove": "拆单件",
-  "vroomkit.workshop.remove_hint": "1–6 选层   ·   0 自动   ·   选下方积木继续放置",
+  "vroomkit.workshop.remove_hint": "按 1–6 选层，0 显示全部。选下方拼件可继续放置。",
   "vroomkit.workshop.remove_where": "移到车模或图纸上，查看要拆下的积木",
-  "vroomkit.workshop.remove_how": "拆单件   ·   只影响草稿，确认装配后才退料",
+  "vroomkit.workshop.remove_how": "拆除只改动草稿，确认装配后才退料。",
   "vroomkit.workshop.remove_drag": "单击拆下   ·   拖动旋转",
   "vroomkit.workshop.taking": "单击拆下 %s   ·   %s",
   "vroomkit.workshop.empty_pick": "这里没有可拆的积木，试试换层",
@@ -669,5 +669,7 @@
   "vroomkit.guide.tip.plain": "车盒可以陈列。小斜坡和托盘可单独合成，右击方块顶面放置。",
   "vroomkit.garage.craft_hint": "查看手册里的背包配方即可合成一辆。",
   "vroomkit.garage.display": "陈列",
-  "vroomkit.scene.plain": "普通车盒只含展盒。小斜坡和托盘可单独合成。"
+  "vroomkit.scene.plain": "普通车盒只含展盒。小斜坡和托盘可单独合成。",
+
+  "vroomkit.garage.in_hand_plain": "右击地面试驾，潜行右击顶面可放置展盒。"
 }
