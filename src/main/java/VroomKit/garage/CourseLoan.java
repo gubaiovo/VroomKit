@@ -53,14 +53,14 @@ final class CourseLoan implements DrivePermit {
 
     void clearSite(ServerPlayer player) {
         try {
-            journal.clear();
+            journal.withdraw(player);
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);
         }
     }
 
     void show(ServerPlayer owner) {
-        PacketDistributor.sendToPlayer(owner, new CourseBook.Site(site.origin(), site.turns()));
+        PacketDistributor.sendToPlayer(owner, new CourseBook.Site(site.origin(), site.turns(), journal.current().rewarding()));
         sync(owner);
     }
 

@@ -34,8 +34,8 @@ final class TrialHud {
         } else if (run.finished()) {
             color = GREEN;
             goal = t("finished");
-            feedback = t("practice");
-            controls = t("again", key(CONNECT), key(RELEASE));
+            feedback = t(site.rewarding() ? "verified" : "practice");
+            controls = site.rewarding() ? t("delivering") : t("again", key(CONNECT), key(RELEASE));
         } else {
             var o = game.options;
             controls = t("actions", key(VIEW), key(RESET), key(CONNECT), key(RELEASE));

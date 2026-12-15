@@ -1,0 +1,102 @@
+package VroomKit.garage;
+
+import VroomKit.challenge.Sprout;
+import VroomKit.challenge.TrialStatus;
+import VroomKit.garage.InventoryCommit.Slot;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class InboxTest {
+    @TempDir Path root;
+    private final UUID player = UUID.randomUUID();
+
+    private CourseRun finish(boolean rewards) {
+        var run = CourseRun.prepare(player, "minecraft:overworld", new CourseSite(BlockPos.ZERO, 1), rewards);
+        return run.activate().confirm(new TrialStatus(2, 20, TrialStatus.Hint.DRIVE)).cleared();
+    }
+
+    private static InventoryCommit payment(Slot... slots) {
+        return new InventoryCommit(UUID.randomUUID(), List.of(slots));
+    }
+
+    @Test void onlyAConfirmedOfficialRunCanPostTheWholeBill() {
+        var run = finish(true);
+        var parcel = Parcel.course(run);
+        assertEquals(11, parcel.remaining());
+        assertEquals(run.box(), parcel.box());
+        assertEquals(run.car(), parcel.vehicle().id());
+        assertEquals(Sprout.MINT_BUG, parcel.vehicle().spec().body());
+        assertEquals(Vehicle.Origin.SPROUT, parcel.vehicle().origin());
+        assertThrows(IllegalStateException.class, () -> Parcel.course(finish(false)));
+        assertThrows(IllegalStateException.class, () -> Parcel.course(run.settled()));
+        var first = Inbox.Account.empty(player).grant(parcel);
+        assertSame(first, first.grant(Parcel.course(run)));
+        var second = first.grant(Parcel.course(finish(true)));
+        assertEquals(2, second.waiting().size());
+        assertNotEquals(parcel.car(), second.waiting().getLast().car());
+        assertNotEquals(parcel.box(), second.waiting().getLast().box());
+        assertThrows(WorldFile.Fault.class, () -> Inbox.Account.empty(UUID.randomUUID()).grant(parcel));
+        assertThrows(WorldFile.Fault.class, () -> first.grant(new Parcel(parcel.id(), player, parcel.source(),
+                parcel.version(), parcel.car(), UUID.randomUUID(), parcel.lines())));
+    }
+
+    @Test void aPartialPaymentAndBothReceiptsRoundTripWithoutExtraItems() {
+        var p = Parcel.course(finish(true));
+        var file = new WorldFile<>(root.resolve("account.vk"), Inbox.Account.class);
+        var initial = Inbox.Account.empty(player).grant(p);
+        file.put(null, initial);
+        var batch = payment(new Slot(4, "straight", 62, 64), new Slot(9, "straight", 0, 1));
+        var pending = initial.prepare(initial.revision(), p.id(), batch);
+        file.put(initial, pending);
+        assertEquals(pending, file.read());
+        assertFalse(batch.isCommitted("", ""));
+        assertTrue(batch.isCommitted("", batch.id().toString()));
+        assertThrows(WorldFile.Fault.class, () -> batch.isCommitted("", UUID.randomUUID().toString()));
+        var after = file.read().finish(batch.id());
+        file.put(pending, after);
+        assertEquals(after, file.read());
+        assertSame(after, after.finish(batch.id()));
+        assertSame(after, after.grant(p));
+        assertEquals(2, after.get(p.id()).line("straight").remaining());
+        assertEquals(8, after.get(p.id()).remaining());
+        var rest = payment(new Slot(9, "straight", 1, 3), new Slot(0, "corner", 0, 2),
+                new Slot(1, "launch", 0, 1), new Slot(2, "light_tray", 0, 1),
+                new Slot(3, Parcel.SPROUT, 0, 1), new Slot(6, Parcel.CASE, 0, 1));
+        assertThrows(WorldFile.Fault.class, () -> after.prepare(initial.revision(), p.id(), rest));
+        var paid = after.prepare(after.revision(), p.id(), rest).finish(rest.id());
+        assertTrue(paid.waiting().isEmpty());
+        assertSame(paid, paid.grant(p));
+        assertThrows(WorldFile.Fault.class, () -> paid.prepare(paid.revision(), p.id(), batch));
+    }
+
+    @Test void malformedAmountsAndRepeatedSlotsCannotSettle() {
+        var p = Parcel.course(finish(true));
+        assertThrows(WorldFile.Fault.class, () -> p.paid(payment(new Slot(0, "launch", 0, 2))));
+        assertThrows(WorldFile.Fault.class, () -> p.paid(payment(new Slot(0, "corner", 2, 1))));
+        assertThrows(WorldFile.Fault.class, () -> p.paid(payment(new Slot(0, "unknown", 0, 1))));
+        assertThrows(IllegalArgumentException.class, () -> payment(new Slot(5, "straight", 1, 2),
+                new Slot(5, "straight", 2, 3)));
+    }
+
+    @Test void receivingTwiceKeepsOneIdAndEditingDoesNotEraseTheFactoryRecord() {
+        var g = new Garage(() -> {});
+        var car = Parcel.course(finish(true)).vehicle();
+        g.receive(car);
+        g.receive(car);
+        assertEquals(List.of(car), g.ownedBy(player));
+        g.inscribe(player, car.id(), "夏天", new Vehicle.Plate("风", "你好"));
+        g.edit(player, car.id(), "冬天", Vehicle.Paint.RED);
+        assertThrows(WorldFile.Fault.class, () -> g.receive(car));
+        var saved = GarageFormat.decode(GarageFormat.encode(g.snapshot())).cars().getFirst();
+        assertEquals(car.id(), saved.id());
+        assertEquals(car.origin(), saved.origin());
+        assertEquals("冬天", saved.name());
+        assertEquals("你好", saved.plate().note());
+    }
+}

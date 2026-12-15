@@ -246,6 +246,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
             case AMBER -> GOLD;
             case CYAN -> 0x75D9F8;
             case RED -> 0xFF9385;
+            case MINT -> MINT;
         };
         return Component.literal(shortened).withColor(color).append(Component.literal("  " + code).withColor(0xDDDDDD));
     }

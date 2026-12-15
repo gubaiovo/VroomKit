@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#minecraft:planks",
+    "#minecraft:planks",
+    "minecraft:stick"
+  ],
+  "result": {
+    "count": 8,
+    "id": "vroomkit:straight"
+  }
+}

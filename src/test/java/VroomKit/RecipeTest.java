@@ -18,6 +18,9 @@ class RecipeTest {
 
     private static final List<Recipe> RECIPES = List.of(
             new Recipe("guide", 1, "minecraft:paper", "#minecraft:planks", "minecraft:redstone"),
+            new Recipe("launch", 1, "#minecraft:planks", "minecraft:stick", "minecraft:redstone"),
+            new Recipe("straight", 8, "#minecraft:planks", "#minecraft:planks", "minecraft:stick"),
+            new Recipe("corner", 4, "#minecraft:planks", "minecraft:stick", "minecraft:stick"),
             new Recipe("starter_box", 1, "#minecraft:planks", "minecraft:iron_ingot", "minecraft:redstone"),
             new Recipe("tire_tread", 1, "minecraft:cobblestone", "minecraft:string", "minecraft:iron_nugget"),
             new Recipe("tire_road", 1, "#minecraft:planks", "minecraft:string", "minecraft:iron_nugget"),

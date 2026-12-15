@@ -1,0 +1,139 @@
+package VroomKit.garage;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+
+/** One account per player and save. Unclaimed quantities stay in the account, never as drops. */
+final class Inbox {
+    private static final String RECEIPT = "vroomkit_delivery";
+    record Pending(UUID parcel, InventoryCommit batch) {}
+
+    record Account(UUID owner, UUID revision, String receipt, List<Parcel> parcels, Pending pending) {
+        Account {
+            Objects.requireNonNull(owner);
+            Objects.requireNonNull(revision);
+            if (!receipt.isEmpty()) UUID.fromString(receipt);
+            parcels = List.copyOf(parcels);
+            var ids = new HashSet<UUID>();
+            var boxes = new HashSet<UUID>();
+            var cars = new HashSet<Vehicle.Id>();
+            for (var p : parcels) {
+                if (!owner.equals(p.owner()) || !ids.add(p.id()) || p.box() != null && !boxes.add(p.box())
+                        || p.car() != null && !cars.add(p.car())) {
+                    throw new WorldFile.Fault("Conflicting ownership in delivery account");
+                }
+            }
+            if (pending != null) {
+                var found = find(parcels, pending.parcel());
+                found.paid(pending.batch()); // re-check the in-flight amount when reopening
+            }
+        }
+
+        static Account empty(UUID owner) { return new Account(owner, UUID.randomUUID(), "", List.of(), null); }
+
+        private static Parcel find(List<Parcel> parcels, UUID id) {
+            return parcels.stream().filter(p -> p.id().equals(id)).findFirst()
+                    .orElseThrow(() -> new WorldFile.Fault("Missing delivery"));
+        }
+
+        Parcel get(UUID id) { return find(parcels, id); }
+
+        List<Parcel> waiting() { return parcels.stream().filter(p -> p.remaining() > 0).toList(); }
+
+        Account grant(Parcel incoming) {
+            if (pending != null) throw new WorldFile.Fault("Recover previous batch first");
+            for (var existing : parcels) {
+                if (existing.id().equals(incoming.id())) {
+                    if (!existing.sameGrant(incoming)) throw new WorldFile.Fault("Conflicting grant");
+                    return this;
+                }
+            }
+            var next = new ArrayList<>(parcels);
+            next.add(incoming);
+            return new Account(owner, UUID.randomUUID(), receipt, next, null);
+        }
+
+        Account prepare(UUID expected, UUID parcel, InventoryCommit batch) {
+            if (pending != null || !revision.equals(expected) || receipt.equals(batch.id().toString())) {
+                throw new WorldFile.Fault("Stale delivery");
+            }
+            return new Account(owner, UUID.randomUUID(), receipt, parcels, new Pending(parcel, batch));
+        }
+
+        Account finish(UUID batch) {
+            if (pending == null && receipt.equals(batch.toString())) return this;
+            if (pending == null || !pending.batch().id().equals(batch)) throw new WorldFile.Fault("Unexpected receipt");
+            var next = new ArrayList<>(parcels);
+            var current = get(pending.parcel());
+            next.set(next.indexOf(current), current.paid(pending.batch()));
+            return new Account(owner, UUID.randomUUID(), batch.toString(), next, null);
+        }
+    }
+
+    private final ServerPlayer player;
+    private final WorldFile<Account> file;
+    private Account state;
+
+    Inbox(ServerPlayer player) {
+        this.player = player;
+        var path = WorldFile.folder(player.level().getServer()).resolve("inbox-" + player.getUUID() + ".vk");
+        file = new WorldFile<>(path, Account.class);
+        state = file.read();
+        if (state == null) state = Account.empty(player.getUUID());
+        if (!state.owner().equals(player.getUUID())) throw new WorldFile.Fault("Wrong delivery account");
+        if (state.pending() != null) complete();
+        if (!InventoryCommit.receipt(player, RECEIPT).equals(state.receipt())) {
+            throw new WorldFile.Fault("Player save and delivery account disagree");
+        }
+    }
+
+    Account account() { return state; }
+
+    private void write(Account next) {
+        file.put(state.parcels().isEmpty() ? null : state, next);
+        state = next;
+    }
+
+    Parcel grant(Parcel incoming) {
+        var posted = state.grant(incoming);
+        if (posted != state) write(posted);
+        return state.get(incoming.id());
+    }
+
+    Parcel claim(UUID revision, UUID id, int index, int requested) {
+        if (!revision.equals(state.revision()) || player.containerMenu != player.inventoryMenu
+                || !player.inventoryMenu.getCarried().isEmpty() || DriveServer.busy(player)
+                || !DriveServer.allowed(player) || state.parcels().stream().noneMatch(p -> p.id().equals(id))) return null;
+        var parcel = state.get(id);
+        if (index < -1 || index >= parcel.lines().size() || requested < 1) return null;
+        var plan = new InventoryCommit.Plan(player);
+        for (int i = 0; i < parcel.lines().size(); i++) {
+            var line = parcel.lines().get(i);
+            if (line.remaining() == 0 || index >= 0 && i != index) continue;
+            plan.add(line.item(), parcel.stack(line.item()), Math.min(requested, line.remaining()));
+        }
+        var batch = plan.batch();
+        if (batch == null) return parcel;
+        InventoryCommit.checkpoint(player);
+        write(state.prepare(revision, id, batch));
+        complete();
+        return state.get(id);
+    }
+
+    private void complete() {
+        var transfer = state.pending();
+        var parcel = state.get(transfer.parcel());
+        var batch = transfer.batch();
+        batch.apply(player, RECEIPT, state.receipt(), parcel::stack, () -> {
+            if (batch.slots().stream().anyMatch(s -> s.item().equals(Parcel.SPROUT))) {
+                GarageData.receive(player.level().getServer(), parcel.vehicle());
+            }
+        });
+        write(state.finish(batch.id()));
+        player.inventoryMenu.broadcastChanges();
+    }
+}

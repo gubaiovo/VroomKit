@@ -21,7 +21,7 @@ import net.minecraft.nbt.Tag;
 
 /** Strict, all-or-nothing NBT. A partial decode must never replace the original collection. */
 final class GarageFormat {
-    static final int SCHEMA = 4;
+    static final int SCHEMA = 5;
 
     static boolean supports(int schema) {
         return schema >= 1 && schema <= SCHEMA;
@@ -40,6 +40,7 @@ final class GarageFormat {
             tag.putLong("holder_version", car.holderVersion());
             tag.putString("state", car.state().name().toLowerCase(Locale.ROOT));
             tag.putString("name", car.name());
+            tag.putString("origin", car.origin().name().toLowerCase(Locale.ROOT));
             tag.putString("author", car.plate().author());
             tag.putString("note", car.plate().note());
             tag.put("spec", spec(car.spec()));
@@ -119,7 +120,8 @@ final class GarageFormat {
             requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source");
             plate = Vehicle.Plate.EMPTY;
         } else {
-            requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source", "author", "note");
+            if (version == 4) requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source", "author", "note");
+            else requireKeys(tag, "id", "owner", "holder_version", "state", "name", "spec", "source", "author", "note", "origin");
             plate = new Vehicle.Plate(text(tag, "author"), text(tag, "note"));
         }
         var rawOwner = text(tag, "owner");
@@ -130,7 +132,9 @@ final class GarageFormat {
                 required(tag, "holder_version", LongTag.class).value(),
                 value(Vehicle.State.class, text(tag, "state")), text(tag, "name"),
                 readSpec(required(tag, "spec", CompoundTag.class), version),
-                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)), plate);
+                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)), plate,
+                version >= 5 ? value(Vehicle.Origin.class, text(tag, "origin"))
+                        : source.isEmpty() ? Vehicle.Origin.STARTER : Vehicle.Origin.DESIGN);
     }
 
     private static Blueprint blueprint(CompoundTag tag, int version) {
@@ -164,6 +168,7 @@ final class GarageFormat {
         if (version < 3 && tires != Tires.ROAD) throw new IllegalArgumentException("Invalid legacy tires");
         var spec = new Vehicle.Spec(text(tag, "model"), tires,
                 value(Vehicle.Paint.class, text(tag, "paint")), body);
+        if (version < 5 && spec.paint().ordinal() > Vehicle.Paint.RED.ordinal()) throw new IllegalArgumentException("Unknown legacy paint");
         if (!spec.shell().equals(text(tag, "shell"))) throw new IllegalArgumentException("Mismatched shell");
         return spec;
     }

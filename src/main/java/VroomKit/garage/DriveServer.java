@@ -32,7 +32,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("7")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("8")
                 .playToClient(TrialStatus.TYPE, TrialStatus.CODEC)
                 .playToClient(CourseBook.Survey.TYPE, CourseBook.Survey.CODEC)
                 .playToClient(CourseBook.Site.TYPE, CourseBook.Site.CODEC)

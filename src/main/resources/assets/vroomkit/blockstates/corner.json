@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "vroomkit:block/corner"
+    },
+    "facing=south": {
+      "model": "vroomkit:block/corner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "vroomkit:block/corner",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "vroomkit:block/corner",
+      "y": 90
+    }
+  }
+}

@@ -9,9 +9,10 @@ import java.util.regex.Pattern;
 
 /** One physical car. Only the owning world's garage assigns its identity. */
 record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, Spec spec,
-               Optional<Blueprint.Key> source, Plate plate) {
+               Optional<Blueprint.Key> source, Plate plate, Origin origin) {
     enum State { BOXED, DEPLOYED }
-    enum Paint { AMBER, CYAN, RED }
+    enum Paint { AMBER, CYAN, RED, MINT }
+    enum Origin { STARTER, DESIGN, SPROUT }
 
     record Plate(String author, String note) {
         static final Plate EMPTY = new Plate("", "");
@@ -72,6 +73,8 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         Objects.requireNonNull(spec);
         Objects.requireNonNull(source);
         Objects.requireNonNull(plate);
+        Objects.requireNonNull(origin);
+        if (source.isPresent() != (origin == Origin.DESIGN)) throw new IllegalArgumentException("Unlinked design");
     }
 
     static void checkName(String name) {
@@ -88,23 +91,23 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
     }
 
     Vehicle in(State next) {
-        return next == state ? this : new Vehicle(id, owner, holderVersion, next, name, spec, source, plate);
+        return next == state ? this : new Vehicle(id, owner, holderVersion, next, name, spec, source, plate, origin);
     }
 
     Vehicle paired() {
         if (state != State.BOXED || holderVersion == Long.MAX_VALUE) {
             throw new IllegalArgumentException("Car cannot be paired");
         }
-        return new Vehicle(id, owner, holderVersion + 1, state, name, spec, source, plate);
+        return new Vehicle(id, owner, holderVersion + 1, state, name, spec, source, plate, origin);
     }
 
     Vehicle edited(String label, Spec appearance) {
         if (state != State.BOXED) throw new IllegalArgumentException("Pack the car before editing");
-        return new Vehicle(id, owner, holderVersion, state, label, appearance, source, plate);
+        return new Vehicle(id, owner, holderVersion, state, label, appearance, source, plate, origin);
     }
 
     Vehicle inscribed(String label, Plate text) {
         if (state != State.BOXED) throw new IllegalArgumentException("Pack before changing the nameplate");
-        return new Vehicle(id, owner, holderVersion, state, label, spec, source, text);
+        return new Vehicle(id, owner, holderVersion, state, label, spec, source, text, origin);
     }
 }

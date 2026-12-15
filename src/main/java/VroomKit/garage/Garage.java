@@ -115,11 +115,22 @@ final class Garage {
     }
 
     private Vehicle add(UUID owner, String name, Vehicle.Spec spec, Optional<Blueprint.Key> source) {
-        var car = new Vehicle(Vehicle.Id.fresh(), owner, 1, Vehicle.State.BOXED, name, spec, source, Vehicle.Plate.EMPTY);
+        var car = new Vehicle(Vehicle.Id.fresh(), owner, 1, Vehicle.State.BOXED, name, spec, source,
+                Vehicle.Plate.EMPTY, source.isPresent() ? Vehicle.Origin.DESIGN : Vehicle.Origin.STARTER);
         if (cars.putIfAbsent(car.id(), car) != null) throw new IllegalStateException("Vehicle ID collision");
         changed.run();
         select(owner, car.id());
         return car;
+    }
+
+    /** Recovery may repeat a grant after the garage save and before the inventory receipt. */
+    void receive(Vehicle car) {
+        if (car.holderVersion() != 2 || car.state() != Vehicle.State.BOXED) {
+            throw new IllegalArgumentException("Expected a newly paired boxed vehicle");
+        }
+        var previous = cars.putIfAbsent(car.id(), car);
+        if (previous == null) changed.run();
+        else if (!car.equals(previous)) throw new WorldFile.Fault("Conflicting car " + car.id().shortCode());
     }
 
     Vehicle owned(UUID actor, Vehicle.Id id) {

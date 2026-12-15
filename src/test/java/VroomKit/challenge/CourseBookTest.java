@@ -24,9 +24,9 @@ class CourseBookTest {
         var blocked = new Check(Problem.OCCUPIED, new BlockPos(-27, 76, 10));
         for (var origin : new BlockPos[]{null, new BlockPos(-31, 74, 3)}) {
             for (int turns = 0; turns < 4; turns++) {
-                var survey = new Survey(token, origin, Check.CLEAR, blocked, turns);
+                var survey = new Survey(token, origin, Check.CLEAR, blocked, turns, origin != null);
                 Survey.CODEC.encode(buffer, survey);
-                var site = new Site(origin, turns);
+                var site = new Site(origin, turns, origin != null);
                 Site.CODEC.encode(buffer, site);
                 assertEquals(survey, Survey.CODEC.decode(buffer));
                 assertEquals(turns % 2 == 0 ? Check.CLEAR : blocked, survey.check(turns));

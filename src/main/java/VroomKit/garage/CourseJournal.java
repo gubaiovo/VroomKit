@@ -31,15 +31,20 @@ final class CourseJournal {
     static CourseJournal begin(ServerPlayer player, CourseSite site) {
         var journal = open(player.level().getServer());
         journal.recover(player);
+        boolean pay = rewarding(player);
+        if (pay) new Inbox(player); // Recover or reject a conflicting receipt before starting a paid run.
         journal.prepare(CourseRun.prepare(player.getUUID(), player.level().dimension().identifier().toString(),
-                site, rewarding(player)));
+                site, pay));
         return journal;
     }
 
     static void login(ServerPlayer player) {
         if (!DriveServer.allowed(player) || DriveServer.busy(player)) return;
         try {
-            open(player.level().getServer()).recover(player);
+            var journal = open(player.level().getServer());
+            journal.recover(player);
+            var waiting = new Inbox(player).account().waiting();
+            if (!waiting.isEmpty()) player.sendSystemMessage(RewardPage.text("waiting", waiting.size()));
         } catch (WorldFile.Fault fault) {
             report(player, fault);
         }
@@ -53,10 +58,23 @@ final class CourseJournal {
     private void recover(ServerPlayer player) {
         if (run == null || run.terminal()) return;
         if (!run.owner().equals(player.getUUID())) throw new WorldFile.Fault("Unexpected course owner");
-        clear();
+        withdraw(player);
         if (run.phase() == CourseRun.Phase.CANCELLED) {
             player.sendSystemMessage(Component.translatable("vroomkit.course.cancelled"));
         }
+    }
+
+    void withdraw(ServerPlayer player) {
+        clear();
+        if (run.phase() != CourseRun.Phase.CLEARED || player.hasDisconnected()
+                || !DriveServer.allowed(player) || !run.owner().equals(player.getUUID())) return;
+        var inbox = new Inbox(player);
+        var posted = inbox.grant(Parcel.course(run));
+        write(run.settled());
+        var delivered = inbox.claim(inbox.account().revision(), posted.id(), -1, Integer.MAX_VALUE);
+        var result = delivered == null ? posted : delivered;
+        player.sendSystemMessage(RewardPage.text("earned", run.car().shortCode()));
+        if (result.remaining() > 0) player.sendSystemMessage(RewardPage.text("left", result.remaining()));
     }
 
     CourseRun current() { return run; }

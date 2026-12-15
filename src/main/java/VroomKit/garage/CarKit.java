@@ -27,6 +27,7 @@ final class CarKit extends Item {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(VroomKitMod.MOD_ID);
     private static final DeferredItem<CarKit> KIT = ITEMS.registerItem("car_kit", CarKit::new, p -> p.stacksTo(1));
 
+    static final DeferredItem<SeriesCase> CASE = ITEMS.registerItem("starbridge_case", SeriesCase::new, p -> p.stacksTo(1));
     static final DeferredItem<GuideBook> GUIDE = ITEMS.registerItem("guide", GuideBook::new, p -> p.stacksTo(1));
     private static final DeferredItem<CarKit> STARTER = ITEMS.registerItem("starter_box", CarKit::new, p -> p.stacksTo(1));
 
@@ -73,6 +74,12 @@ final class CarKit extends Item {
         } else {
             player.sendSystemMessage(message("inventory", id.shortCode()));
         }
+    }
+
+    static ItemStack boxed(Vehicle paired) {
+        var stack = new ItemStack(KIT.get());
+        bind(stack, paired);
+        return stack;
     }
 
     private static void bind(ItemStack stack, Vehicle paired) {

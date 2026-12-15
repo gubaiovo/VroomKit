@@ -170,7 +170,7 @@ final class ChallengeScreen extends Screen {
         label(g, t("loan"), 238, 41, MINT);
         right(g, t("car"), 405, 99, WHITE);
         label(g, t("objective"), 231, 121, WHITE);
-        label(g, t("forecast"), 231, 139, GOLD);
+        label(g, t(survey.rewarding() ? "forecast" : "training"), 231, 139, GOLD);
         var bill = data.parts();
         label(g, t("parts", bill.get(Part.LAUNCH), bill.get(Part.STRAIGHT), bill.get(Part.CORNER),
                 bill.get(Part.TRAY)), 231, 153, GREY);

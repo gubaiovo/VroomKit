@@ -6,6 +6,8 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -60,6 +62,19 @@ final class GarageData extends SavedData {
             data.setDirty(false);
         }
         return data.requireGarage();
+    }
+
+    static void receive(MinecraftServer server, Vehicle car) {
+        try {
+            var garage = open(server);
+            garage.receive(car);
+            server.getDataStorage().saveAndJoin();
+            var path = ID.withSuffix(".dat").resolveAgainst(server.getWorldPath(LevelResource.DATA));
+            var tag = NbtIo.readCompressed(path, NbtAccounter.defaultQuota()).getCompoundOrEmpty("data");
+            if (!GarageFormat.decode(tag).cars().contains(car)) throw new WorldFile.Fault("Missing boxed vehicle");
+        } catch (java.io.IOException | Unavailable | RuntimeException failure) {
+            throw new WorldFile.Fault("Vehicle save not verified: " + car.id().shortCode(), failure);
+        }
     }
 
     static void requireAbsent(Path file) throws Unavailable {

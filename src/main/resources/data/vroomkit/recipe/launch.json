@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#minecraft:planks",
+    "minecraft:stick",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "count": 1,
+    "id": "vroomkit:launch"
+  }
+}

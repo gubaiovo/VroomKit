@@ -32,7 +32,7 @@ public final class CourseBook {
     }
 
     /** A rectangular footprint has just two different clearance checks, even after four rotations. */
-    public record Survey(UUID token, BlockPos origin, Check even, Check odd, int turns) implements CustomPacketPayload {
+    public record Survey(UUID token, BlockPos origin, Check even, Check odd, int turns, boolean rewarding) implements CustomPacketPayload {
         public static final Type<Survey> TYPE = id("survey");
         public static final StreamCodec<RegistryFriendlyByteBuf, Survey> CODEC =
                 StreamCodec.ofMember(Survey::write, Survey::new);
@@ -41,7 +41,7 @@ public final class CourseBook {
 
         private Survey(RegistryFriendlyByteBuf in) {
             this(in.readUUID(), in.readBoolean() ? in.readBlockPos() : null, new Check(in), new Check(in),
-                    in.readUnsignedByte());
+                    in.readUnsignedByte(), in.readBoolean());
         }
 
         private void write(RegistryFriendlyByteBuf out) {
@@ -51,6 +51,7 @@ public final class CourseBook {
             even.write(out);
             odd.write(out);
             out.writeByte(turns);
+            out.writeBoolean(rewarding);
         }
 
         @Override public Type<Survey> type() { return TYPE; }
@@ -79,19 +80,21 @@ public final class CourseBook {
         @Override public Type<Choice> type() { return TYPE; }
     }
 
-    public record Site(BlockPos origin, int turns) implements CustomPacketPayload {
+    public record Site(BlockPos origin, int turns, boolean rewarding) implements CustomPacketPayload {
+        public Site(BlockPos origin, int turns) { this(origin, turns, false); }
         public static final Type<Site> TYPE = id("site");
         public static final StreamCodec<RegistryFriendlyByteBuf, Site> CODEC =
                 StreamCodec.ofMember(Site::write, Site::new);
 
         private Site(RegistryFriendlyByteBuf in) {
-            this(in.readBoolean() ? in.readBlockPos() : null, in.readUnsignedByte());
+            this(in.readBoolean() ? in.readBlockPos() : null, in.readUnsignedByte(), in.readBoolean());
         }
 
         private void write(RegistryFriendlyByteBuf out) {
             out.writeBoolean(origin != null);
             if (origin != null) out.writeBlockPos(origin);
             out.writeByte(turns);
+            out.writeBoolean(rewarding);
         }
 
         @Override public Type<Site> type() { return TYPE; }

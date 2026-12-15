@@ -32,7 +32,7 @@ class GarageDataTest {
     @Test
     void upgradesOriginalCarsAndBlueprintsWithoutReassigningIdentity() throws Exception {
         var original = cars().snapshot();
-        for (int schema : new int[]{1, 2, 3}) {
+        for (int schema : new int[]{1, 2, 3, 4}) {
             var old = GarageFormat.encode(original);
             downgrade(old, schema);
             var copy = old.copy();
@@ -46,8 +46,10 @@ class GarageDataTest {
 
     private static void downgrade(CompoundTag tag, int schema) {
         tag.putInt("schema", schema);
-        tag.remove("parts");
+        if (schema < 4) tag.remove("parts");
         for (var item : tag.getListOrEmpty("cars")) {
+            ((CompoundTag) item).remove("origin");
+            if (schema == 4) continue;
             ((CompoundTag) item).remove("author");
             ((CompoundTag) item).remove("note");
         }

@@ -55,6 +55,8 @@ final class GuideBook extends Item {
             DriveServer.withdraw(player);
         } else if (DriveServer.busy(player)) {
             player.sendOverlayMessage(CarKit.message("deployed"));
+        } else if (player.isShiftKeyDown()) {
+            RewardPage.open(player, 0);
         } else {
             survey(player, origin, 0);
         }
@@ -73,7 +75,7 @@ final class GuideBook extends Item {
             PENDING.put(server, new Ticket(player, level, player.getInventory().getSelectedSlot(),
                     player.getMainHandItem(), token, origin, server.getTickCount() + 2400));
         }
-        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns));
+        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns, CourseJournal.rewarding(player)));
     }
 
     static void choose(ServerPlayer player, Choice choice) {
