@@ -22,7 +22,8 @@ record Album(UUID owner, String pool, List<Draw> draws, Hold hold) {
         Hold {
             Objects.requireNonNull(box);
             var slots = debit.slots();
-            if (slots.size() != 2 || !slots.getFirst().item().equals(Parcel.CASE)
+            if (slots.size() != 2 || slots.stream().anyMatch(s -> s.replacement() != null)
+                    || !slots.getFirst().item().equals(Parcel.CASE)
                     || slots.getFirst().before() != 1 || slots.getFirst().after() != 0
                     || !slots.getLast().item().equals(Starbridge.KEY)
                     || slots.getLast().before() - slots.getLast().after() != 1) {

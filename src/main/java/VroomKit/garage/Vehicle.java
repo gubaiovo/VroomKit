@@ -12,7 +12,7 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
                Optional<Blueprint.Key> source, Plate plate, Origin origin) {
     enum State { BOXED, DEPLOYED }
     enum Paint { AMBER, CYAN, RED, MINT, COBALT, IVORY }
-    enum Origin { STARTER, DESIGN, SPROUT, COMET, PAPER_MOON }
+    enum Origin { STARTER, DESIGN, SPROUT, COMET, PAPER_MOON, REBUILT }
 
     record Plate(String author, String note) {
         static final Plate EMPTY = new Plate("", "");

@@ -87,6 +87,7 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
     Parcel paid(InventoryCommit batch) {
         var updated = new ArrayList<>(lines);
         for (var slot : batch.slots()) {
+            if (slot.replacement() != null) throw new WorldFile.Fault("Delivery cannot replace an item");
             int delta = slot.after() - slot.before();
             int index = lines.indexOf(line(slot.item()));
             var old = updated.get(index);

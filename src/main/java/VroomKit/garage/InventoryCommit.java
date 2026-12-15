@@ -2,8 +2,10 @@ package VroomKit.garage;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.nbt.CompoundTag;
@@ -19,9 +21,14 @@ import net.minecraft.world.level.storage.LevelResource;
  * enter this method. Nothing is broadcast until the receipt has been read back from disk.
  */
 record InventoryCommit(UUID id, List<Slot> slots) {
-    record Slot(int index, String item, int before, int after) {
+    record Slot(int index, String item, int before, int after, String replacement) {
+        Slot(int index, String item, int before, int after) { this(index, item, before, after, null); }
+
+        String result() { return replacement == null ? item : replacement; }
+
         Slot {
-            if (index < 0 || index >= 36 || item.isBlank() || before == after
+            if (index < 0 || index >= 36 || item.isBlank() || replacement == null && before == after
+                    || replacement != null && (before == 0 || after == 0 || item.equals(replacement) || replacement.isBlank())
                     || before < 0 || before > 64 || after < 0 || after > 64) {
                 throw new IllegalArgumentException("Invalid inventory change");
             }
@@ -33,6 +40,16 @@ record InventoryCommit(UUID id, List<Slot> slots) {
         if (id == null || slots.isEmpty() || slots.size() > 36) throw new IllegalArgumentException("Empty change");
         var seen = new HashSet<Integer>();
         for (var slot : slots) if (!seen.add(slot.index())) throw new IllegalArgumentException("Repeated slot");
+    }
+
+    Map<String, Integer> bill() {
+        var totals = new HashMap<String, Integer>();
+        for (var slot : slots) {
+            totals.merge(slot.item(), slot.before(), Integer::sum);
+            totals.merge(slot.result(), -slot.after(), Integer::sum);
+        }
+        totals.values().removeIf(n -> n == 0);
+        return Map.copyOf(totals);
     }
 
     private static CompoundTag data(ServerPlayer player) {
@@ -81,14 +98,17 @@ record InventoryCommit(UUID id, List<Slot> slots) {
         boolean paid = isCommitted(previous, receipt(player, key));
         var copies = new ArrayList<ItemStack>();
         for (var change : slots) {
-            var sample = template.apply(change.item());
+            var before = template.apply(change.item());
+            var after = change.replacement() == null ? before : template.apply(change.replacement());
+            var sample = paid ? after : before;
             int count = paid ? change.after() : change.before();
             var current = inventory.getItem(change.index());
-            if (sample.isEmpty() || Math.max(change.before(), change.after()) > sample.getMaxStackSize()
+            if (before.isEmpty() || after.isEmpty() || change.before() > before.getMaxStackSize()
+                    || change.after() > after.getMaxStackSize()
                     || current.getCount() != count || count > 0 && !ItemStack.isSameItemSameComponents(current, sample)) {
                 throw new WorldFile.Fault("Inventory conflict in slot " + change.index() + " for batch " + id);
             }
-            copies.add(change.after() == 0 ? ItemStack.EMPTY : sample.copyWithCount(change.after()));
+            copies.add(change.after() == 0 ? ItemStack.EMPTY : after.copyWithCount(change.after()));
         }
         beforeCommit.run();
         if (!paid) {
@@ -99,13 +119,26 @@ record InventoryCommit(UUID id, List<Slot> slots) {
         checkpoint(player);
     }
 
+    /** Simulate all debits first. An emptied slot can hold a refund or the newly assembled vehicle. */
     static final class Plan {
         private final List<ItemStack> items;
-        private final List<Slot> changes = new ArrayList<>();
-        private final boolean[] changed = new boolean[36];
+        private final Slot[] changes = new Slot[36];
 
         Plan(ServerPlayer player) {
             items = player.getInventory().getNonEquipmentItems();
+        }
+
+        int take(String item, ItemStack sample, int amount) {
+            if (sample.isEmpty()) throw new WorldFile.Fault("Unknown part " + item);
+            int left = amount;
+            for (int i = 0; i < items.size() && left > 0; i++) {
+                var stack = items.get(i);
+                if (changes[i] != null || !ItemStack.isSameItemSameComponents(stack, sample)) continue;
+                int take = Math.min(left, stack.getCount());
+                changes[i] = new Slot(i, item, stack.getCount(), stack.getCount() - take);
+                left -= take;
+            }
+            return amount - left;
         }
 
         int add(String item, ItemStack sample, int amount) {
@@ -113,19 +146,24 @@ record InventoryCommit(UUID id, List<Slot> slots) {
             int left = amount;
             for (int pass = 0; pass < 2 && left > 0; pass++) {
                 for (int i = 0; i < items.size() && left > 0; i++) {
-                    var stack = items.get(i);
-                    if (changed[i] || stack.isEmpty() != (pass == 1)) continue;
+                    var previous = changes[i];
+                    if (previous != null && previous.after() != 0) continue;
+                    var stack = previous == null ? items.get(i) : ItemStack.EMPTY;
+                    if (stack.isEmpty() != (pass == 1)) continue;
                     if (!stack.isEmpty() && !ItemStack.isSameItemSameComponents(stack, sample)) continue;
                     int give = Math.min(left, sample.getMaxStackSize() - stack.getCount());
                     if (give <= 0) continue;
-                    changes.add(new Slot(i, item, stack.getCount(), stack.getCount() + give));
-                    changed[i] = true;
+                    changes[i] = previous == null ? new Slot(i, item, stack.getCount(), stack.getCount() + give)
+                            : new Slot(i, previous.item(), previous.before(), give, item);
                     left -= give;
                 }
             }
             return amount - left;
         }
 
-        InventoryCommit batch() { return changes.isEmpty() ? null : new InventoryCommit(UUID.randomUUID(), changes); }
+        InventoryCommit batch() {
+            var planned = java.util.Arrays.stream(changes).filter(java.util.Objects::nonNull).toList();
+            return planned.isEmpty() ? null : new InventoryCommit(UUID.randomUUID(), planned);
+        }
     }
 }
