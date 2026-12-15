@@ -1,0 +1,36 @@
+{
+  "format": "vroomkit.design.stage.v1",
+  "id": "vroomkit:c01",
+  "version": 1,
+  "title": "窗边第一弯",
+  "sizeXYZ": [8, 3, 5],
+  "car": {
+    "id": "vroomkit:sprout", "name": "豆芽号",
+    "board": "short", "body": "vroomkit:mint_bug", "whole": true,
+    "tuning": {"tire": "road", "drive": "even", "spring": "low"}
+  },
+  "track": [
+    {"x": 1, "z": 3, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:launch"},
+    {"x": 2, "z": 3, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 3, "z": 3, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 4, "z": 3, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 5, "z": 3, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:corner"},
+    {"x": 5, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 5, "z": 1, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:corner"},
+    {"x": 4, "z": 1, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 3, "z": 1, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:light_tray"}
+  ],
+  "checkpoints": [4, 6],
+  "props": [],
+  "reward": {
+    "parts": {
+      "vroomkit:launch": 1,
+      "vroomkit:straight": 5,
+      "vroomkit:corner": 2,
+      "vroomkit:light_tray": 1
+    },
+    "case": "vroomkit:starbridge_case", "cases": 1,
+    "wholeCar": "vroomkit:sprout"
+  },
+  "easterEgg": null
+}
