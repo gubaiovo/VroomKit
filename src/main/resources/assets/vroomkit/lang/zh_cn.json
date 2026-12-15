@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "短轴原厂车  ·  0.50 × 0.30 格\n用木板、铁锭和红石粉合成一盒。主手拿车盒，右键地面开始试驾。",
   "vroomkit.guide.help": "输入 /vroomkit 打开指南。\n输入 /vroomkit version 核对版本。",
   "vroomkit.guide.changes": "本次更新",
-  "vroomkit.guide.notes": "拿车盒潜行并右键地面，选择盒盖、托盘或展盒。移动到新位置可重新摆放。合盒前会列出本套各件的位置。",
+  "vroomkit.guide.notes": "用同一辆车在近处停稳，再把托盘向前移一格，加速越过盒盖。打开“一盒两条路”查看摆法。",
   "vroomkit.guide.close": "完成",
   "vroomkit.guide.install": "在 mods 文件夹中只保留一份 VroomKit。更新前请备份世界，用副本试装。",
   "vroomkit.guide.room": "试车房",
@@ -282,5 +282,13 @@
   "vroomkit.scene.support": "%s 下方需要干燥、平整的支撑面。不能放在容器上。",
   "vroomkit.scene.reach": "%s 超出放置距离，请靠近后再摆放。",
   "vroomkit.scene.placed": "已摆放 %1$s  ·  %2$s",
-  "vroomkit.scene.collected": "车盒 %1$s 已收回 %2$s 件，保留有变化的位置 %3$s 处。"
+  "vroomkit.scene.collected": "车盒 %1$s 已收回 %2$s 件，保留有变化的位置 %3$s 处。",
+
+  "vroomkit.room.showcase": "一盒两条路已建好。中间直道的黄色起点在 %s，车头朝东。输入 /vroomkit 查看摆法。",
+  "vroomkit.guide.showcase": "一盒两条路",
+  "vroomkit.guide.marks": "直线向前，起点算第 0 格。\n黄 0 起步  ·  青 3 盒盖  ·  白 5 近停  ·  橙 6 远跳",
+  "vroomkit.guide.first": "拿车盒，面向前方潜行右键，放好盒盖和近端托盘。\n用硬地胎，按 W 上坡。前轮接近托盘时\n按住空格，停稳半秒等灯亮。",
+  "vroomkit.guide.second": "按 B 收车。托盘前移一格，盒盖留在原位。\n从黄格按住 W 和左 Ctrl。车尾离开盒盖时\n按住空格，落地刹停。",
+  "vroomkit.guide.retry": "没停准就按 B 收车，回到起点再试。\n冲过头就早点刹，没上盘就晚点刹。",
+  "vroomkit.guide.board": "单人创造档可选。东南预留 17 × 13 × 5 格。\n以下命令会永久放置原版方块。\n/vroomkit room showcase ~2 ~ ~2"
 }

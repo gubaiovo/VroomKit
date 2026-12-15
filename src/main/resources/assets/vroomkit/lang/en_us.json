@@ -4,7 +4,7 @@
   "vroomkit.guide.intro": "Stock short car  ·  0.50 × 0.30 blocks\nCraft a box from planks, an iron ingot and redstone dust. Hold it and use it on the ground.",
   "vroomkit.guide.help": "Use /vroomkit for this guide or /vroomkit version for build details.",
   "vroomkit.guide.changes": "What’s new",
-  "vroomkit.guide.notes": "Sneak and use the box on a floor to set out the lid, tray or case. Repeat on another floor to move it. Review the parts before folding.",
+  "vroomkit.guide.notes": "Park close, then move the tray one block farther and accelerate off the lid. See One box, two routes for the layout.",
   "vroomkit.guide.close": "Done",
   "vroomkit.guide.install": "Install only one version of VroomKit in the mods folder. Use a copy of your world to test a new build.",
   "vroomkit.guide.room": "Test room",
@@ -282,5 +282,13 @@
   "vroomkit.scene.support": "Choose a flat, dry support under %s. Containers are excluded.",
   "vroomkit.scene.reach": "Move closer to place a part at %s.",
   "vroomkit.scene.placed": "Placed %1$s at %2$s",
-  "vroomkit.scene.collected": "Box %1$s packed %2$s parts. Left %3$s changed positions untouched."
+  "vroomkit.scene.collected": "Box %1$s packed %2$s parts. Left %3$s changed positions untouched.",
+
+  "vroomkit.room.showcase": "The practice board is ready. Start on the yellow center tile at %s, facing east. See /vroomkit for instructions.",
+  "vroomkit.guide.showcase": "One box, two routes",
+  "vroomkit.guide.marks": "Start at 0 and count forward in a straight line.\nYellow 0 • Teal 3 • White 5 • Orange 6",
+  "vroomkit.guide.first": "Face forward and sneak-use the box to place the lid and tray. Hold W on road tires. Brake with Space as the front wheels approach the tray. Stop for half a second.",
+  "vroomkit.guide.second": "Press B and move just the tray one block farther. Start with W and Left Ctrl. Hold Space as the rear wheels clear the lid to brake on landing.",
+  "vroomkit.guide.retry": "Missed the tray? Press B and retry from yellow. Brake earlier if you overshoot, later if you fall short.",
+  "vroomkit.guide.board": "Optional permanent board for a creative solo test world. Leave 17 × 13 × 5 clear to the southeast.\n/vroomkit room showcase ~2 ~ ~2"
 }

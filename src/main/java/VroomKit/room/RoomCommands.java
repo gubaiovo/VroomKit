@@ -37,6 +37,9 @@ public final class RoomCommands {
                 .then(literal("build")
                         .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::build)))
+                .then(literal("showcase")
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::showcase)))
                 .then(literal("check")
                         .then(argument("origin", BlockPosArgument.blockPos()).executes(RoomCommands::check)))
                 .then(literal("routes")
@@ -70,6 +73,16 @@ public final class RoomCommands {
         source.sendSuccess(() -> translatable("vroomkit.room.built", coordinates(pos))
                 .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(
                         "/vroomkit room check " + coordinates(pos)))), false);
+        return 1;
+    }
+
+    private static int showcase(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        var player = context.getSource().getPlayerOrException();
+        if (!player.isCreative()) throw error("creative");
+        var site = site(context, false);
+        site.build(player, Showcase::state);
+        context.getSource().sendSuccess(() -> translatable("vroomkit.room.showcase",
+                coordinates(site.origin().offset(3, 0, 4))), false);
         return 1;
     }
 

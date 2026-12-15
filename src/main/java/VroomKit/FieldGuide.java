@@ -71,6 +71,12 @@ record FieldGuide(String name, String version) {
                 message("vroomkit.guide.recipe.sticker"),
                 message("vroomkit.guide.recipe.pocket_ramp"),
                 message("vroomkit.guide.recipe.light_tray"))), done());
+        var showcase = new NoticeDialog(page(translatable("vroomkit.guide.showcase"), List.of(
+                new PlainMessage(translatable("vroomkit.guide.marks").withColor(AMBER), 240),
+                message("vroomkit.guide.first"),
+                message("vroomkit.guide.second"),
+                message("vroomkit.guide.retry"),
+                message("vroomkit.guide.board"))), done());
         var changes = new NoticeDialog(page(translatable("vroomkit.guide.changes"), List.of(
                 new PlainMessage(buildDetails(), 240),
                 message("vroomkit.guide.notes"),
@@ -79,7 +85,7 @@ record FieldGuide(String name, String version) {
                 List.of(command("vroomkit.garage.title", "/vroomkit garage"),
                         command("vroomkit.garage.designs", "/vroomkit garage blueprints"),
                         link("vroomkit.guide.recipes", recipes), link("vroomkit.guide.room", room),
-                        link("vroomkit.guide.changes", changes)),
+                        link("vroomkit.guide.showcase", showcase), link("vroomkit.guide.changes", changes)),
                 Optional.of(done()), 2)));
         return 1;
     }

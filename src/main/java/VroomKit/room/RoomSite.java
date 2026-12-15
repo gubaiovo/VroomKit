@@ -3,6 +3,7 @@ package VroomKit.room;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.ArrayList;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -45,6 +46,10 @@ record RoomSite(ServerLevel level, BlockPos origin) {
     }
 
     void build(ServerPlayer player) throws CommandSyntaxException {
+        build(player, cell -> state(cell.piece()));
+    }
+
+    void build(ServerPlayer player, Function<Cell, BlockState> layout) throws CommandSyntaxException {
         var bounds = new AABB(Vec3.atLowerCornerOf(origin), Vec3.atLowerCornerOf(end()).add(1, 1, 1));
         if (!level.getEntities((Entity) null, bounds, Entity::isAlive).isEmpty()) throw error("occupied");
         for (var cell : CELLS) {
@@ -55,12 +60,13 @@ record RoomSite(ServerLevel level, BlockPos origin) {
         // Same server tick. Recheck each write in case a neighbor update filled the space.
         var placed = new ArrayList<Cell>();
         for (var cell : CELLS) {
-            if (cell.piece() == Piece.AIR) continue;
+            var block = layout.apply(cell);
+            if (block.isAir()) continue;
             var pos = position(cell);
-            if (!clear(pos) || !level.setBlock(pos, state(cell.piece()), Block.UPDATE_ALL)) {
+            if (!clear(pos) || !level.setBlock(pos, block, Block.UPDATE_ALL)) {
                 for (var previous : placed.reversed()) {
                     var target = position(previous);
-                    if (level.getBlockState(target) == state(previous.piece())) {
+                    if (level.getBlockState(target) == layout.apply(previous)) {
                         level.setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
                 }
