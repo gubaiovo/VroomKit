@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Shell;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,10 +19,10 @@ import net.minecraft.nbt.Tag;
 
 /** Strict, all-or-nothing NBT. A partial decode must never replace the original collection. */
 final class GarageFormat {
-    static final int SCHEMA = 2;
+    static final int SCHEMA = 3;
 
     static boolean supports(int schema) {
-        return schema == 1 || schema == SCHEMA;
+        return schema == 1 || schema == 2 || schema == SCHEMA;
     }
 
     private GarageFormat() {}
@@ -59,7 +60,8 @@ final class GarageFormat {
         tag.putString("model", spec.model());
         tag.putString("shell", spec.shell());
         tag.putIntArray("pieces", spec.body().packed());
-        tag.putString("tires", spec.tires());
+        tag.putString("tires", spec.tires().id());
+        tag.putInt("rules", Tires.RULES);
         tag.putString("paint", spec.paint().name().toLowerCase(Locale.ROOT));
         return tag;
     }
@@ -111,10 +113,19 @@ final class GarageFormat {
             requireKeys(tag, "model", "shell", "tires", "paint");
             body = Shell.STOCK;
         } else {
-            requireKeys(tag, "model", "shell", "tires", "paint", "pieces");
+            if (version == 2) {
+                requireKeys(tag, "model", "shell", "tires", "paint", "pieces");
+            } else {
+                requireKeys(tag, "model", "shell", "tires", "paint", "pieces", "rules");
+                if (required(tag, "rules", IntTag.class).value() != Tires.RULES) {
+                    throw new IllegalArgumentException("Unknown driving rules");
+                }
+            }
             body = Shell.unpack(required(tag, "pieces", IntArrayTag.class).getAsIntArray());
         }
-        var spec = new Vehicle.Spec(text(tag, "model"), text(tag, "tires"),
+        var tires = Tires.fromId(text(tag, "tires"));
+        if (version < 3 && tires != Tires.ROAD) throw new IllegalArgumentException("Invalid legacy tires");
+        var spec = new Vehicle.Spec(text(tag, "model"), tires,
                 value(Vehicle.Paint.class, text(tag, "paint")), body);
         if (!spec.shell().equals(text(tag, "shell"))) throw new IllegalArgumentException("Mismatched shell");
         return spec;

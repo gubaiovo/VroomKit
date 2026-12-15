@@ -16,7 +16,8 @@ public final class ShortChassis {
     public static final int TICKS_PER_SECOND = 20;
 
     // Wheel centres in the short model are 4.70 model units apart (16 units per block).
-    private static final double WHEELBASE = 4.70 / 16;
+    public static final double WHEELBASE = 4.70 / 16;
+    public static final double HALF_TRACK = 1.945 / 16;
     public static final double MIN_RADIUS = WHEELBASE / Math.tan(Math.toRadians(22.5));
     private static final double MAX_YAW_RATE = Math.toRadians(225);
     private static final double ACCELERATION = 6;
@@ -76,10 +77,9 @@ public final class ShortChassis {
     public static boolean stable(State s, List<AABB> blocks) {
         if (!s.grounded || !fits(s, blocks)) return false;
         var body = Footprint.at(s.yaw);
-        double halfTrack = 1.945 / 16;
         for (int i = 0; i < 4; i++) {
             double along = (i & 1) == 0 ? -WHEELBASE / 2 : WHEELBASE / 2;
-            double across = (i & 2) == 0 ? -halfTrack : halfTrack;
+            double across = (i & 2) == 0 ? -HALF_TRACK : HALF_TRACK;
             double x = s.x + along * body.cos() - across * body.sin();
             double z = s.z + along * body.sin() + across * body.cos();
             boolean supported = false;
@@ -104,16 +104,21 @@ public final class ShortChassis {
 
     /** Supply nearby collision boxes, including support below and clearance above a full step. */
     public static Frame advance(State start, Input input, List<AABB> blocks) {
+        return advance(start, input, blocks, Tires.Grip.ROAD_FIRM);
+    }
+
+    public static Frame advance(State start, Input input, List<AABB> blocks, Tires.Grip grip) {
         if (!fits(start, blocks)) throw new IllegalArgumentException("Blocked starting position");
         var step = new Step(start, blocks);
-        for (int i = 0; i < SUBSTEPS; i++) step.move(input);
+        for (int i = 0; i < SUBSTEPS; i++) step.move(input, grip);
         return step.finish();
     }
 
-    private static double drive(double speed, Input input) {
+    private static double drive(double speed, Input input, Tires.Grip grip) {
         boolean reversing = speed * input.throttle < 0;
-        double target = input.brake || reversing ? 0 : input.throttle * (input.throttle < 0 ? MAX_SPEED / 2 : MAX_SPEED);
-        double rate = input.brake || reversing ? BRAKING : input.throttle == 0 ? COAST : ACCELERATION;
+        double limit = (input.throttle < 0 ? MAX_SPEED / 2 : MAX_SPEED) * grip.speed;
+        double target = input.brake || reversing ? 0 : input.throttle * limit;
+        double rate = input.brake || reversing ? BRAKING : input.throttle == 0 ? COAST : ACCELERATION * grip.acceleration;
         return speed + Math.clamp(target - speed, -rate * DT, rate * DT);
     }
 
@@ -138,11 +143,12 @@ public final class ShortChassis {
             grounded = start.grounded && floor() >= y - EPS;
         }
 
-        void move(Input input) {
+        void move(Input input, Tires.Grip grip) {
             double direction = yaw;
             if (grounded) {
-                speed = drive(speed, input);
-                double change = input.steering * Math.clamp(speed / MIN_RADIUS, -MAX_YAW_RATE, MAX_YAW_RATE) * DT;
+                speed = drive(speed, input, grip);
+                double turnRate = Math.clamp(speed / MIN_RADIUS, -MAX_YAW_RATE, MAX_YAW_RATE);
+                double change = input.steering * grip.steering * turnRate * DT;
                 if (change != 0) {
                     var next = Footprint.at(yaw + change);
                     // Each substep rotates at most 1.41 degrees. Do not pivot through a wall.

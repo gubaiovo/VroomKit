@@ -1,15 +1,21 @@
 package VroomKit.garage;
 
+import VroomKit.VroomKitMod;
 import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Tires;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 
 import static VroomKit.motion.ShortChassis.*;
@@ -17,6 +23,24 @@ import static VroomKit.motion.ShortChassis.*;
 /** Queries the existing world. Never requests a ticket, changes a block or spawns a platform. */
 record DrivingSurface(ServerLevel level) {
     private static final double REACH = Math.hypot(LENGTH, WIDTH) / 2 + MAX_SPEED / TICKS_PER_SECOND + 0.01;
+
+    private static final TagKey<Block> LOOSE = TagKey.create(Registries.BLOCK,
+            Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "loose_surface"));
+
+    /** Sample the four contact patches in already ticking chunks. At a seam, two loose wheels suffice. */
+    Tires.Grip grip(State state, Tires tires) {
+        if (!state.grounded()) return tires.grip(false);
+        double cos = Math.cos(state.yaw()), sin = Math.sin(state.yaw());
+        int loose = 0;
+        for (int i = 0; i < 4; i++) {
+            double along = (i & 1) == 0 ? -WHEELBASE / 2 : WHEELBASE / 2;
+            double across = (i & 2) == 0 ? -HALF_TRACK : HALF_TRACK;
+            var pos = BlockPos.containing(state.x() + along * cos - across * sin, state.y() - 1e-6,
+                    state.z() + along * sin + across * cos);
+            if (level.getBlockState(pos).is(LOOSE) && ++loose == 2) break;
+        }
+        return tires.grip(loose >= 2);
+    }
 
     State placement(ServerPlayer player, BlockPos pos, Direction direction, Entity preview) {
         double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;

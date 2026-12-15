@@ -32,17 +32,41 @@ class GarageDataTest {
     @Test
     void upgradesOriginalCarsAndBlueprintsWithoutReassigningIdentity() throws Exception {
         var original = cars().snapshot();
-        var old = GarageFormat.encode(original);
-        old.putInt("schema", 1);
-        for (String list : new String[]{"cars", "designs"}) {
-            old.getListOrEmpty(list).forEach(item -> ((CompoundTag) item).getCompoundOrEmpty("spec").remove("pieces"));
+        for (int schema : new int[]{1, 2}) {
+            var old = GarageFormat.encode(original);
+            downgrade(old, schema);
+            var copy = old.copy();
+            var data = GarageData.decode(old);
+            assertEquals(original, data.requireGarage().snapshot());
+            assertEquals(copy, old);
+            assertEquals(GarageFormat.SCHEMA, data.encode().getIntOr("schema", -1));
+            assertFalse(data.isDirty());
         }
-        var copy = old.copy();
-        var data = GarageData.decode(old);
-        assertEquals(original, data.requireGarage().snapshot());
-        assertEquals(copy, old);
-        assertEquals(2, data.encode().getIntOr("schema", -1));
-        assertFalse(data.isDirty());
+    }
+
+    private static void downgrade(CompoundTag tag, int schema) {
+        tag.putInt("schema", schema);
+        for (String list : new String[]{"cars", "designs"}) {
+            for (var item : tag.getListOrEmpty(list)) {
+                var spec = ((CompoundTag) item).getCompoundOrEmpty("spec");
+                if (schema == 1) spec.remove("pieces");
+                spec.remove("rules");
+            }
+        }
+    }
+
+    @Test
+    void rejectsUnlistedSlotsDrivingValuesAndTiresUnavailableInOldVersions() {
+        for (String key : new String[]{"speed", "acceleration", "suspension", "gearbox", "radius", "mass"}) {
+            reject(t -> first(t).getCompoundOrEmpty("spec").putDouble(key, 99));
+        }
+        reject(t -> first(t).getCompoundOrEmpty("spec").putInt("rules", 999));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putString("model", "vroomkit:long"));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putString("tires", "vroomkit:tire_boost"));
+        reject(t -> {
+            downgrade(t, 2);
+            first(t).getCompoundOrEmpty("spec").putString("tires", "vroomkit:tire_tread");
+        });
     }
 
     @Test
@@ -86,7 +110,7 @@ class GarageDataTest {
 
     @Test
     void oldAndFutureSchemasAreNeverLoadedOrMarkedDirty() {
-        for (int version : new int[]{0, 3, Integer.MAX_VALUE}) {
+        for (int version : new int[]{0, GarageFormat.SCHEMA + 1, Integer.MAX_VALUE}) {
             reject(tag -> tag.putInt("schema", version), GarageData.Problem.UNSUPPORTED);
         }
     }

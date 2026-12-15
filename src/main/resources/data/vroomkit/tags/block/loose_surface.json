@@ -1,0 +1,12 @@
+{
+  "values": [
+    "#minecraft:sand",
+    "#minecraft:dirt",
+    "minecraft:dirt_path",
+    "minecraft:gravel",
+    "minecraft:sandstone_stairs",
+    "minecraft:red_sandstone_stairs",
+    "minecraft:sandstone_slab",
+    "minecraft:red_sandstone_slab"
+  ]
+}

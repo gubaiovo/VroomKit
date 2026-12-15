@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.motion.Tires;
 import VroomKit.workshop.Shell;
 import java.util.Objects;
 import java.util.Optional;
@@ -28,11 +29,12 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         }
     }
 
-    record Spec(String model, String tires, Paint paint, Shell body) {
-        static final Spec FACTORY = new Spec("vroomkit:short", "vroomkit:tire_road", Paint.AMBER, Shell.STOCK);
+    record Spec(String model, Tires tires, Paint paint, Shell body) {
+        static final Spec FACTORY = new Spec("vroomkit:short", Tires.ROAD, Paint.AMBER, Shell.STOCK);
 
         Spec {
-            if (!"vroomkit:short".equals(model) || !"vroomkit:tire_road".equals(tires)) {
+            Objects.requireNonNull(tires);
+            if (!"vroomkit:short".equals(model)) {
                 throw new IllegalArgumentException("Unsupported vehicle parts");
             }
             Objects.requireNonNull(paint);
