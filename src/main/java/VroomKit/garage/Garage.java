@@ -189,6 +189,10 @@ final class Garage {
         selections.remove(actor);
     }
 
+    Optional<Vehicle> linked(ScenePiece part) {
+        return parts.contains(part) ? Optional.ofNullable(cars.get(part.car())) : Optional.empty();
+    }
+
     List<ScenePiece> parts(Vehicle.Id id) {
         return parts.stream().filter(part -> part.car().equals(id)).toList();
     }

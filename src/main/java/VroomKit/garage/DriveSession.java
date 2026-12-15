@@ -48,6 +48,12 @@ final class DriveSession {
         this.state = state;
     }
 
+    boolean parkedOn(BlockPos tray, Vehicle.Id car) {
+        return deployed() && (car == null || car.equals(key.id()))
+                && recovery.condition() == DriveStatus.Condition.UPRIGHT && !display.isRemoved()
+                && StopLight.contains(tray, state);
+    }
+
     boolean deployed() {
         return outing != null && garage.active(outing);
     }

@@ -8,6 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -142,6 +143,11 @@ public final class DriveServer {
 
     static void remove(MinecraftServer server, DriveSession session) {
         SESSIONS.remove(server, session);
+    }
+
+    static boolean parkedOn(ServerLevel level, BlockPos pos, Vehicle.Id car) {
+        var session = SESSIONS.get(level.getServer());
+        return session != null && session.owner.level() == level && session.parkedOn(pos, car);
     }
 
     private static DriveSession current(ServerPlayer player) {

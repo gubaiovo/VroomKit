@@ -53,6 +53,7 @@ public final class DriveClient {
     public DriveClient(IEventBus bus) {
         bus.addListener(DriveKeys::register);
         bus.addListener(CarItemModel::register);
+        bus.addListener(CaseRenderer::register);
         bus.addListener((RegisterPictureInPictureRenderersEvent event) ->
                 event.register(TurntableRenderer.View.class, TurntableRenderer::new));
         bus.addListener((AddClientReloadListenersEvent event) -> event.addListener(

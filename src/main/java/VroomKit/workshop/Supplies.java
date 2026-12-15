@@ -1,6 +1,7 @@
 package VroomKit.workshop;
 
 import VroomKit.VroomKitMod;
+import VroomKit.garage.SceneBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -19,8 +20,7 @@ public final class Supplies {
         items.registerSimpleItem("window");
         items.registerSimpleItem("light");
         items.registerSimpleItem("sticker");
-        items.registerSimpleItem("pocket_ramp");
-        items.registerSimpleItem("light_tray");
+        SceneBlock.register(bus, items);
         items.register(bus);
     }
 }

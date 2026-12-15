@@ -1,0 +1,27 @@
+{
+  "ambientocclusion": false,
+  "textures": {"particle":"#dark","dark":"minecraft:block/gray_concrete","teal":"minecraft:block/cyan_concrete","signal":"minecraft:block/blue_concrete","paint":"minecraft:block/white_concrete","lamp":"minecraft:block/light_gray_concrete"},
+  "elements": [
+    {"from":[0,0,0],"to":[16,1,16],"faces":{"north":{"texture":"#dark"},"south":{"texture":"#dark"},"west":{"texture":"#dark"},"east":{"texture":"#dark"},"up":{"texture":"#dark"},"down":{"texture":"#dark"}}},
+    {"from":[1.5,1,1.5],"to":[14.5,1.04,14.5],"faces":{"up":{"texture":"#teal"}}},
+    {"from":[3,1.04,3],"to":[13,1.09,13],"faces":{"up":{"texture":"#signal"}}},
+    {"from":[5.5,1.09,4.5],"to":[7,1.13,11.5],"faces":{"up":{"texture":"#paint"}}},
+    {"from":[7,1.09,4.5],"to":[10.5,1.13,6],"faces":{"up":{"texture":"#paint"}}},
+    {"from":[9.5,1.09,6],"to":[11,1.13,8],"faces":{"up":{"texture":"#paint"}}},
+    {"from":[7,1.09,8],"to":[10.5,1.13,9.5],"faces":{"up":{"texture":"#paint"}}},
+    {"from":[0.4,1,0.4],"to":[4.5,1.18,1.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[0.4,1,1.5],"to":[1.5,1.18,4.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[0.4,1,14.5],"to":[4.5,1.18,15.6],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[0.4,1,11.5],"to":[1.5,1.18,14.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[11.5,1,0.4],"to":[15.6,1.18,1.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[14.5,1,1.5],"to":[15.6,1.18,4.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[11.5,1,14.5],"to":[15.6,1.18,15.6],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[14.5,1,11.5],"to":[15.6,1.18,14.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[5.5,1,0.4],"to":[6.5,1.35,1.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[5.5,1,14.5],"to":[6.5,1.35,15.6],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[7.5,1,0.4],"to":[8.5,1.35,1.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[7.5,1,14.5],"to":[8.5,1.35,15.6],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[9.5,1,0.4],"to":[10.5,1.35,1.5],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}},
+    {"from":[9.5,1,14.5],"to":[10.5,1.35,15.6],"faces":{"north":{"texture":"#lamp"},"south":{"texture":"#lamp"},"west":{"texture":"#lamp"},"east":{"texture":"#lamp"},"up":{"texture":"#lamp"},"down":{"texture":"#lamp"}}}
+  ]
+}

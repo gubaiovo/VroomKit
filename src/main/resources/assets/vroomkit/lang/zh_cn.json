@@ -231,5 +231,11 @@
   "vroomkit.workshop.tire_road": "换胎  /  硬地胎",
   "vroomkit.workshop.tire_tread": "换胎  /  粗纹胎",
   "vroomkit.workshop.tire_road_hint": "硬地胎在木板上弯更小。点击换为粗纹胎，适合砂土坡。",
-  "vroomkit.workshop.tire_tread_hint": "粗纹胎在砂土上起步更快。点击换为硬地胎，适合木板窄弯。"
+  "vroomkit.workshop.tire_tread_hint": "粗纹胎在砂土上起步更快。点击换为硬地胎，适合木板窄弯。",
+
+  "vroomkit.scene.fixed": "这是车盒附带的摆件。拿原车盒潜行右键，可以移位或合盒。",
+
+  "block.vroomkit.pocket_ramp": "小斜坡",
+  "block.vroomkit.light_tray": "停靠托盘",
+  "block.vroomkit.display_case": "透窗展盒"
 }

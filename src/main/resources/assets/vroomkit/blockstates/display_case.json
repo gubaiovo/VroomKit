@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "vroomkit:block/display_case"
+    },
+    "facing=east": {
+      "model": "vroomkit:block/display_case",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "vroomkit:block/display_case",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "vroomkit:block/display_case",
+      "y": 270
+    }
+  }
+}

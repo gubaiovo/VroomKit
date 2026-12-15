@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "vroomkit:block/pocket_ramp"
+    },
+    "facing=east": {
+      "model": "vroomkit:block/pocket_ramp",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "vroomkit:block/pocket_ramp",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "vroomkit:block/pocket_ramp",
+      "y": 270
+    }
+  }
+}

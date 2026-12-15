@@ -231,5 +231,11 @@
   "vroomkit.workshop.tire_road": "Tires  /  Road",
   "vroomkit.workshop.tire_tread": "Tires  /  Tread",
   "vroomkit.workshop.tire_road_hint": "Road tires turn tighter on planks. Click for tread on loose ground.",
-  "vroomkit.workshop.tire_tread_hint": "Tread starts faster on dirt. Click for road tires on tight bends."
+  "vroomkit.workshop.tire_tread_hint": "Tread starts faster on dirt. Click for road tires on tight bends.",
+
+  "vroomkit.scene.fixed": "Sneak and use the original box to move or fold this part.",
+
+  "block.vroomkit.pocket_ramp": "Pocket ramp",
+  "block.vroomkit.light_tray": "Parking tray",
+  "block.vroomkit.display_case": "Window case"
 }
