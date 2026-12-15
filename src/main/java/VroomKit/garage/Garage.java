@@ -1,12 +1,17 @@
 package VroomKit.garage;
 
 import VroomKit.control.DrivingRange;
+import VroomKit.workshop.Materials;
+import VroomKit.workshop.Workbench;
+import VroomKit.workshop.Workbench.Result;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 /** Lives on one server thread for one loaded world. No shared inventory or selection cache. */
 final class Garage {
@@ -28,6 +33,8 @@ final class Garage {
     record Outing(UUID token, UUID owner, Key key) {}
 
     private final Map<UUID, Outing> outings = new LinkedHashMap<>();
+    private record Editing(UUID token, Vehicle expected) {}
+    private final Map<UUID, Editing> edits = new LinkedHashMap<>();
     private final Runnable changed;
     private DrivingRange range = DrivingRange.DEFAULT;
 
@@ -146,6 +153,7 @@ final class Garage {
     Handle select(UUID actor, Vehicle.Id id) {
         var car = owned(actor, id);
         var handle = new Handle(UUID.randomUUID(), id, car.holderVersion());
+        edits.remove(actor);
         selections.put(actor, handle);
         return handle;
     }
@@ -162,6 +170,7 @@ final class Garage {
     }
 
     void clearSelection(UUID actor) {
+        edits.remove(actor);
         selections.remove(actor);
     }
 
@@ -173,6 +182,42 @@ final class Garage {
             changed.run();
         }
         return next;
+    }
+
+    Workbench.View begin(UUID actor, Vehicle.Id id) {
+        var car = owned(actor, id);
+        if (car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
+            throw new IllegalArgumentException("Pack before editing");
+        }
+        var token = UUID.randomUUID();
+        edits.put(actor, new Editing(token, car));
+        return new Workbench.View(token, car.holderVersion(), id.shortCode(), car.name(),
+                car.spec().paint().name().toLowerCase(Locale.ROOT), car.spec().body());
+    }
+
+    Result assemble(UUID actor, Workbench.Apply request, Function<Map<String, Integer>, Result> exchange) {
+        var editing = edits.get(actor);
+        if (editing == null || !editing.token().equals(request.token())) return Result.STALE;
+        var car = editing.expected();
+        // Records are immutable. Replacing one, even with an identical set of parts,
+        // invalidates any proposals issued before a trip, re-pairing or edit.
+        if (cars.get(car.id()) != car || request.version() != car.holderVersion()
+                || car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) return Result.STALE;
+        Vehicle next;
+        try {
+            next = car.edited(car.name(), car.spec().assembled(request.proposed()));
+        } catch (IllegalArgumentException malformed) {
+            return Result.CONFLICT;
+        }
+        if (!car.equals(next)) {
+            var cost = Materials.delta(car.spec().body(), next.spec().body());
+            var result = exchange.apply(cost);
+            if (result != Result.OK) return result;
+            cars.put(car.id(), next);
+            changed.run();
+        }
+        edits.remove(actor);
+        return Result.OK;
     }
 
     Blueprint saveDesign(UUID actor, Vehicle.Id id) {
