@@ -35,7 +35,7 @@ public final class StudioPage {
     private static final Map<MinecraftServer, Session> OPEN = new IdentityHashMap<>();
 
     private record Session(ServerPlayer player, ServerLevel level, int until, Studio view,
-                           List<?> items, LocalWork work) {}
+                           List<?> items, LocalWork work, Build track) {}
 
     private final ServerPlayer player;
     private final MinecraftServer server;
@@ -90,8 +90,8 @@ public final class StudioPage {
         }
     }
 
-    private void send(Studio view, List<?> items, LocalWork work) {
-        OPEN.put(server, new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work));
+    private void send(Studio view, List<?> items, LocalWork work, Build track) {
+        OPEN.put(server, new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work, track));
         PacketDistributor.sendToPlayer(player, view);
     }
 
@@ -127,7 +127,7 @@ public final class StudioPage {
             }
         }
         send(new Studio(UUID.randomUUID(), tab, page, pages, rows, Mode.LIST, "", false, false,
-                Map.of(), false, notice), items, null);
+                Map.of(), false, notice, null), items, null, null);
     }
 
     private void show(Tab tab, int page, Mode mode, LocalWork work, String notice) {
@@ -138,9 +138,14 @@ public final class StudioPage {
         var shelf = db.shelf();
         var source = mode == Mode.DETAIL ? shelf : WorkShelf.empty(player.getUUID()).accept(work);
         var costs = db.quote(source, Build.make(work, dimension, BlockPos.ZERO, 0), false);
+        // Only offer an in-place upgrade when a second route cannot be built from this inventory.
+        var track = mode == Mode.DETAIL && work.design() instanceof Road road && road.hasScenery()
+                && road.roadOnly().bill().keySet().stream().anyMatch(costs.missing()::containsKey)
+                ? db.state().trackFor(work, dimension) : null;
+        var addition = track == null ? null : new Addition(track.anchor().pos(), track.turns());
         send(new Studio(UUID.randomUUID(), tab, page, 1, alternatives, mode, work.json(),
                 mode == Mode.DETAIL && shelf.canRevise(work), shelf.source(work) == WorkShelf.Source.UNVERIFIED,
-                costs.missing(), costs.full(), notice), List.of(), work);
+                costs.missing(), costs.full(), notice, addition), List.of(), work, track);
     }
 
     private void incoming(Tab tab, int page, WorkCodec.Preview preview) {
@@ -232,6 +237,14 @@ public final class StudioPage {
             case DROP -> incoming(view.tab(), view.page(), WorkCodec.preview(request.document()));
             case CREATE, REVISE, FORK -> save(session, request);
             case ACCEPT -> accept(session, request.index() == Studio.ROAD_ONLY);
+            case ATTACH -> {
+                if (view.mode() != Mode.DETAIL || session.track == null) return;
+                if (!session.track.equals(db.state().trackFor(work, dimension))) {
+                    player.sendOverlayMessage(Placement.text("expired"));
+                    return;
+                }
+                Placement.layer(player, db, session.track);
+            }
             case BUILD, EXPORT -> {
                 if (view.mode() != Mode.DETAIL || db.shelf().match(work) != WorkShelf.Match.SAME) return;
                 if (request.action() == Action.BUILD) construct(session, request.index() & 3, (request.index() & Studio.ROAD_ONLY) != 0);

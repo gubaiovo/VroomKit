@@ -146,6 +146,22 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         }
     }
 
+    /** Only a single matching installation can be offered without an explicit site selection. */
+    Build trackFor(LocalWork work, String dimension) {
+        if (!(work.design() instanceof Road road) || !road.hasScenery() || shelf.match(work) != WorkShelf.Match.SAME) {
+            return null;
+        }
+        Build match = null;
+        for (var installed : builds) {
+            if (!dimension.equals(installed.dimension) || installed.key == null) continue;
+            var next = installed.switchLayer(shelf);
+            if (next == null || next.roadOnly || !work.key().equals(next.key)) continue;
+            if (match != null) return null;
+            match = installed;
+        }
+        return match;
+    }
+
     Map<String, Integer> charge(Build order, boolean removing) {
         return charge(shelf, builds, order, removing);
     }

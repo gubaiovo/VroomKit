@@ -204,6 +204,16 @@ final class Placement {
         PacketDistributor.sendToPlayer(player, view);
     }
 
+    static void layer(ServerPlayer player, ProjectStore db, Build current) {
+        var next = current.switchLayer(db.shelf());
+        if (next == null) {
+            player.sendOverlayMessage(text("expired"));
+            return;
+        }
+        view(player, db, ToySites.layout(next, db.shelf()), next.roadOnly() ? Mode.STRIP : Mode.ATTACH,
+                current, null, null, next.key(), next.turns());
+    }
+
     static void handle(ServerPlayer player, BuildOffer.Reply reply) {
         var server = player.level().getServer();
         var offer = OFFERS.get(server);
@@ -224,13 +234,7 @@ final class Placement {
             var layout = offer.view.layout();
             var mode = offer.view.mode();
             if (reply.action() == Action.LAYER && mode == Mode.RECOVER && offer.view.canLayer()) {
-                var next = offer.previous.switchLayer(db.shelf());
-                if (next == null) {
-                    player.sendOverlayMessage(text("expired"));
-                    return;
-                }
-                view(player, db, ToySites.layout(next, db.shelf()), next.roadOnly() ? Mode.STRIP : Mode.ATTACH,
-                        offer.previous, null, null, next.key(), next.turns());
+                layer(player, db, offer.previous);
             } else if (reply.action() == Action.ROTATE && mode.placing() && offer.key != null) {
                 design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (offer.turns + 1) & 3, mode == Mode.ROAD);
             } else if (reply.action() == Action.RETARGET && (mode.placing() || offer.fixed != null)) {

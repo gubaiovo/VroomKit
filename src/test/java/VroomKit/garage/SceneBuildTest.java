@@ -81,6 +81,8 @@ class SceneBuildTest {
         assertNull(build.switchLayer(installed.shelf()));
         var next = installed.save(installed.shelf().accept(original));
         assertEquals(WorkShelf.Source.LINKED, next.shelf().source(copy));
+        assertEquals(build, next.trackFor(original, build.dimension()));
+        assertNull(next.trackFor(copy, build.dimension()));
         var expanded = build.switchLayer(next.shelf());
         assertEquals(build.id(), expanded.id());
         assertEquals(original.key(), expanded.key());
@@ -91,6 +93,22 @@ class SceneBuildTest {
         assertNull(build.switchLayer(installed.shelf().accept(wrong)));
         var recredited = new LocalWork(original.key(), original.title(), "Other", null, scene);
         assertNull(build.switchLayer(installed.shelf().accept(recredited)));
+    }
+
+    @Test void offerAnInPlaceUpgradeOnlyForOneMatchingRouteInThisWorldAndDimension() {
+        var first = at(original);
+        var saved = empty.save(empty.shelf().accept(original));
+        var bare = first.switchLayer(saved.shelf());
+        var installed = apply(saved, order(saved, bare, false));
+        assertEquals(bare, installed.trackFor(original, first.dimension()));
+        assertNull(installed.trackFor(original, "minecraft:the_end"));
+        var another = Build.make(original, first.dimension(), origin.south(100), 1).switchLayer(saved.shelf());
+        var both = apply(installed, order(installed, another, false));
+        assertNull(both.trackFor(original, first.dimension()));
+        var decorated = apply(both, order(both, first, false));
+        assertEquals(another, decorated.trackFor(original, first.dimension()));
+        var full = apply(decorated, order(decorated, another.switchLayer(saved.shelf()), false));
+        assertNull(full.trackFor(original, first.dimension()));
     }
 
     @Test void aChosenSubstituteIsAnIndependentCopyAndAmbiguousCopiesAreNeverGuessed() {

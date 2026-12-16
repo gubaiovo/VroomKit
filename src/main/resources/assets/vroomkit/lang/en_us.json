@@ -823,5 +823,12 @@
   "vroomkit.studio.substitutes": "Missing decor is in gold. Save a copy using the substitutes shown. The source stays intact.",
   "vroomkit.studio.partial_copy": "Save the track as a copy for free. Import the full file later to add scenery.",
   "vroomkit.studio.partial_build": "Build just the track now. Editing and export use the full design.",
-  "vroomkit.studio.road_imported": "Track copied. Import the whole file to add scenery from Built."
+  "vroomkit.studio.road_imported": "Track copied. Import the whole file to add scenery from Built.",
+
+  "vroomkit.studio.scenery_layer": "Scenery",
+  "vroomkit.studio.all_parts": "Full parts list",
+  "vroomkit.studio.extra_parts": "Show additions",
+  "vroomkit.studio.attach": "Preview scenery",
+  "vroomkit.studio.road_here": "Track at %s is in place. Only scenery is needed.",
+  "vroomkit.studio.whole_bill": "Full list. Add scenery separately at %s."
 }

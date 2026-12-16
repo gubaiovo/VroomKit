@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -45,7 +46,7 @@ final class StudioScreen extends PanelScreen {
     private WorkshopCamera camera = WorkshopCamera.HOME;
     private List<FormattedCharSequence> json;
     private int divider, info, span, turns, scroll, maxScroll;
-    private boolean sent, drag, moved, raw, roadOnly;
+    private boolean sent, drag, moved, raw, roadOnly, adding;
     private double startX, startY;
     private String error = "";
 
@@ -59,6 +60,11 @@ final class StudioScreen extends PanelScreen {
             if (work.design() instanceof Body body) {
                 car = CarItemModel.workshop(body.shell(), body.paint(), body.tuning(), WorkshopPlan.AUTO);
             } else route = RouteDraft.of(work.design());
+            if (view.addition() != null) {
+                adding = true;
+                turns = view.addition().turns();
+                for (int i = 0; i < turns; i++) route = route.rotate();
+            }
             estimate(work.design());
         }
     }
@@ -72,7 +78,8 @@ final class StudioScreen extends PanelScreen {
             }
         }
         var costs = design.bill();
-        costs.keySet().stream()
+        Map<String, Integer> installed = adding ? ((Road) design).roadOnly().bill() : Map.of();
+        costs.keySet().stream().filter(k -> !installed.containsKey(k))
                 .sorted(Comparator.comparing((String k) -> !view.missing().containsKey(k)).thenComparing(k -> k))
                 .forEach(k -> {
                     int count = costs.get(k);
@@ -182,7 +189,15 @@ final class StudioScreen extends PanelScreen {
             footer(1, 2, "write", () -> send(Action.EXPORT));
             return;
         }
-        if (route != null) {
+        if (page == Page.DETAIL && view.addition() != null) {
+            button("bill", t(adding ? "all_parts" : "extra_parts"), left + 10, bottom - 72,
+                    divider - left - 12, 19, false, () -> {
+                        adding = !adding;
+                        estimate(work.design());
+                        scroll = maxScroll = 0;
+                        rebuildWidgets();
+                    });
+        } else if (route != null) {
             int area = divider - left - 12;
             boolean canFilter = page == Page.DETAIL && view.mode() != Mode.CONFLICT
                     && work.design() instanceof Road road && road.hasScenery();
@@ -206,7 +221,8 @@ final class StudioScreen extends PanelScreen {
                 int count = ready ? 3 : 2;
                 footer(0, count, view.revisable() ? "edit" : "fork", () -> change(Page.EDIT));
                 footer(1, count, "export", () -> change(Page.EXPORT));
-                if (ready) footer(2, 3, roadOnly ? "build_road" : car == null ? "build" : "make",
+                if (ready && adding) footer(2, 3, "attach", () -> send(Action.ATTACH));
+                else if (ready) footer(2, 3, roadOnly ? "build_road" : car == null ? "build" : "make",
                         () -> submit(Action.BUILD, turns | (roadOnly ? Studio.ROAD_ONLY : 0), ""));
             }
             case IMPORT, SUBSTITUTE -> footer(0, 1,
@@ -339,7 +355,7 @@ final class StudioScreen extends PanelScreen {
     }
 
     private void rotate() {
-        if (route == null) return;
+        if (route == null || page == Page.DETAIL && view.addition() != null) return;
         if (page == Page.DETAIL) turns = (turns + 1) & 3;
         route = page == Page.EDIT ? tools.change(route, route.rotate()) : route.rotate();
         refit();
@@ -536,7 +552,7 @@ final class StudioScreen extends PanelScreen {
     private void detail(GuiGraphicsExtractor g) {
         var parent = work.parent();
         int y = top + 39;
-        String spec = roadOnly ? "track_layer" : work.design().kind();
+        String spec = adding ? "scenery_layer" : roadOnly ? "track_layer" : work.design().kind();
         if (car == null) {
             line(g, t("direction", t(spec), turns * 90), info, y, span, MINT);
         } else {
@@ -578,7 +594,11 @@ final class StudioScreen extends PanelScreen {
                 line(g, count, right - 11 - wide, y, wide, color);
             }
         }
-        if (view.mode() == Mode.SUBSTITUTE && !roadOnly) {
+        if (view.addition() != null && (view.notice().isEmpty() || view.notice().equals("same")
+                || view.notice().equals("imported"))) {
+            fit(g, t(adding ? "road_here" : "whole_bill", view.addition().anchor().toShortString()),
+                    divider, bottom - 42, w - 22, MINT);
+        } else if (view.mode() == Mode.SUBSTITUTE && !roadOnly) {
             fit(g, t("substitutes"), divider, bottom - 42, w - 22, GOLD);
         } else if (roadOnly) {
             fit(g, t(view.mode() == Mode.DETAIL ? "partial_build" : "partial_copy"), divider, bottom - 42, w - 22, MINT);

@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -14,14 +15,15 @@ import net.minecraft.resources.Identifier;
 /** Paginated labels or one validated design. No file paths, world inventories or vehicle IDs in requests. */
 public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, Mode mode, String document,
                      boolean revisable, boolean unverified, Map<String, Integer> missing, boolean full,
-                     String notice) implements CustomPacketPayload {
+                     String notice, Addition addition) implements CustomPacketPayload {
     public static final UUID DROP = new UUID(0, 0);
     public static final int PAGE = 5;
     public static final int ROAD_ONLY = 4;
     static final int DOCUMENT = 24 * 1024;
     public enum Tab { SHELF, FILES, SITES }
     public enum Mode { LIST, DETAIL, IMPORT, CONFLICT, SHELL, SUBSTITUTE }
-    public enum Action { SHELF, FILES, SITES, PICK, DROP, ACCEPT, CREATE, REVISE, FORK, BUILD, EXPORT, CLOSE }
+    public enum Action { SHELF, FILES, SITES, PICK, DROP, ACCEPT, CREATE, REVISE, FORK, BUILD, EXPORT, CLOSE, ATTACH }
+    public record Addition(BlockPos anchor, int turns) {}
     public record Row(String kind, String title, String caption) {
         private Row(RegistryFriendlyByteBuf in) { this(in.readUtf(24), in.readUtf(300), in.readUtf(96)); }
         private void write(RegistryFriendlyByteBuf out) {
@@ -42,7 +44,8 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
     private Studio(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readEnum(Tab.class), in.readVarInt(), in.readVarInt(), readRows(in),
                 in.readEnum(Mode.class), in.readUtf(DOCUMENT), in.readBoolean(), in.readBoolean(),
-                readBill(in), in.readBoolean(), in.readUtf(64));
+                readBill(in), in.readBoolean(), in.readUtf(64),
+                in.readBoolean() ? new Addition(in.readBlockPos(), in.readVarInt()) : null);
     }
 
     private static List<Row> readRows(RegistryFriendlyByteBuf in) {
@@ -79,6 +82,11 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
         });
         out.writeBoolean(full);
         out.writeUtf(notice, 64);
+        out.writeBoolean(addition != null);
+        if (addition != null) {
+            out.writeBlockPos(addition.anchor());
+            out.writeVarInt(addition.turns());
+        }
     }
 
     @Override public Type<Studio> type() { return TYPE; }
