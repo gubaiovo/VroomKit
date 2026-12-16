@@ -1,25 +1,33 @@
 package VroomKit.client;
 
 import VroomKit.Handbook;
+import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.Item;
 import VroomKit.challenge.RewardReport.Kind;
+import VroomKit.challenge.Studio;
+import VroomKit.challenge.Track;
 import VroomKit.workshop.Materials;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-/** U always starts at the latest attempt, including a practice run or an empty world. */
+/** History stays separate from the action that starts a new attempt or opens a drawing. */
 final class GuideScreen extends PanelScreen {
     private final Handbook book;
     private final RewardReport recent;
-    private int columns, unit, row, grid;
+    private final LocalWork work;
+    private final boolean showRun;
+    private int columns, unit, row, grid, section, actions;
 
     GuideScreen(Handbook book) {
         super(Component.literal("VroomKit"));
         this.book = book;
         recent = book.report();
+        work = book.project() == null ? null : LocalWork.read(book.project().document());
+        showRun = recent.kind() != Kind.EMPTY || work == null;
     }
 
     private static Component t(String key, Object... args) {
@@ -32,10 +40,17 @@ final class GuideScreen extends PanelScreen {
         boolean free = book.mode().freePlay();
         columns = free ? 2 : 3;
         unit = (w - 14) / columns;
-        grid = top + h * 48 / 100;
+        boolean both = showRun && work != null;
+        section = both ? Math.max(51, (h - 126) / 2) : Math.min(92, h / 3);
+        grid = top + 34 + (both ? 2 : 1) * section;
         row = (bottom - grid - 5) / 2;
+        actions = Math.min(128, w / 3);
         if (!free) {
-            addRenderableWidget(new Recent());
+            var label = book.waiting() > 0 ? t("records_waiting", book.waiting()) : t("records");
+            button("rewards", label, right - 39 - actions, top + 5, actions, 19, false,
+                    () -> navigate("rewards history 0"));
+            if (showRun) recentActions(top + 34);
+            if (work != null) projectActions(projectTop());
             card(0, "challenge", "guide", () -> navigate("challenge"));
             card(5, "album", "series_key", () -> navigate("album"));
         }
@@ -43,6 +58,47 @@ final class GuideScreen extends PanelScreen {
         card(free ? 1 : 2, "works", "straight", () -> navigate("works"));
         card(free ? 2 : 3, "sites", "launch", () -> navigate("works sites"));
         card(free ? 3 : 4, "recipes", "brick", () -> minecraft.gui.setScreen(new RecipeScreen(book.mode(), false)));
+    }
+
+    private int projectTop() { return top + 34 + (showRun ? section : 0); }
+
+    private void action(int y, int index, String key, Component title, Runnable run) {
+        int height = Math.min(22, (section - 12) / 2);
+        int mid = y + (section - 5) / 2;
+        int at = index == 0 ? mid - height / 2 : index == 1 ? mid - height - 1 : mid + 2;
+        button(key, title, right - 14 - actions, at, actions, height, index < 2, run);
+    }
+
+    private void recentActions(int y) {
+        if (recent.kind() == Kind.PRACTICE || recent.kind() == Kind.INCOMPLETE) {
+            action(y, 1, "retry", Results.retryLabel(recent), () -> navigate(Results.retry(recent)));
+            action(y, 2, "other", Results.text("other"), () -> minecraft.gui.setScreen(new CoursePicker(this, recent)));
+        } else if (recent.remaining() > 0) {
+            action(y, 0, "pending", Results.text("pending_count", book.waiting()),
+                    () -> navigate("rewards record " + recent.id()));
+        } else if (recent.kind() == Kind.PAID && recent.delivered(Item.CAR)) {
+            boolean locate = Results.caseSlot(recent) >= 0;
+            action(y, locate ? 1 : 0, "car", t("view_car", Results.model(recent)),
+                    () -> navigate("garage select " + recent.car()));
+            if (locate) action(y, 2, "case", t("find_case"),
+                    () -> minecraft.gui.setScreen(new RewardInventory(minecraft.player, recent)));
+        } else if (recent.kind() == Kind.EMPTY) {
+            if (Materials.available(minecraft.player.getInventory(), "guide") == 0) {
+                action(y, 0, "guide", t("get_guide"), () -> minecraft.gui.setScreen(new RecipeScreen(book.mode(), false)));
+            } else action(y, 0, "choose", Results.text("choose"), () -> minecraft.gui.setScreen(new CoursePicker(this, recent)));
+        }
+    }
+
+    private void projectActions(int y) {
+        var project = book.project();
+        boolean resume = project.addition() != null;
+        action(y, 1, resume ? "resume" : "first", t(resume ? "resume" : "first_piece"), () -> {
+            SiteInput.await();
+            ClientPacketDistributor.sendToServer(new Studio.Request(project.token(), Studio.Action.PLAN, resume ? -1 : 0, ""));
+            onClose();
+        });
+        action(y, 2, "materials", t(resume ? "remaining" : "materials"),
+                () -> minecraft.gui.setScreen(new StudioScreen(project, null)));
     }
 
     private void card(int i, String key, String item, Runnable run) {
@@ -71,44 +127,52 @@ final class GuideScreen extends PanelScreen {
         }
     }
 
-    private final class Recent extends Choice {
-        Recent() {
-            super("rewards", Results.text("history"), left + 10, top + 36, w - 20, grid - top - 42, false,
-                    () -> navigate("rewards history 0"));
-        }
-
-        @Override protected void extractContents(GuiGraphicsExtractor g) {
-            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            int action = Math.min(135, w / 3);
-            int body = w - action - 22;
-            g.fill(x, y, x + w, y + h, isHighlighted() ? 0xFF244C56 : WELL);
-            g.fill(x, y, x + 3, y + h, book.waiting() > 0 ? GOLD : MINT);
-            if (isFocused()) g.outline(x, y, w, h, MINT);
-            Component heading = recent.course() == null ? Results.status(recent) : t("recent", Results.title(recent));
-            line(g, heading, x + 10, y + h / 5 - 4, body, WHITE);
-            var summary = recent.course() == null ? Results.reason(recent) : Results.status(recent);
-            if (recent.kind() == Kind.PAID && recent.remaining() == 0) {
-                summary = t("destinations", Results.location(recent));
-            }
-            fit(g, summary, x + 10 + Math.min(body, font.width(summary)) / 2, y + h / 2, body,
-                    recent.remaining() > 0 || recent.kind() == Kind.PRACTICE ? GOLD : MINT);
-            var hint = next();
-            fit(g, hint, x + 10 + Math.min(body, font.width(hint)) / 2, y + h * 4 / 5, body, GREY);
-            int cy = y + h / 2;
-            g.fill(x + w - action, cy - 13, x + w - 8, cy + 13, isHighlighted() ? WHITE : MINT);
-            var actionText = book.waiting() > 0 ? t("records_waiting", book.waiting()) : t("records");
-            fit(g, actionText, x + w - action / 2 - 4, cy, action - 14, INK);
-        }
+    private void summary(GuiGraphicsExtractor g, int top, Component fact, Component detail, int color) {
+        int mid = top + (section - 5) / 2, x = left + 20, room = w - actions - 43;
+        g.fill(left + 10, top, right - 10, top + section - 5, WELL);
+        g.fill(left + 10, top, left + 13, top + section - 5, color);
+        fit(g, fact, x + Math.min(font.width(fact), room) / 2, mid - 8, room, WHITE);
+        fit(g, detail, x + Math.min(font.width(detail), room) / 2, mid + 8, room, color);
     }
 
-    private Component next() {
-        if (recent.remaining() > 0) return Results.balance(recent);
-        if (recent.kind() == Kind.REVIEW) return Results.reason(recent);
-        if (recent.kind() == Kind.PRACTICE) return t(book.mode() == Handbook.Mode.SURVIVAL ? "rematch" : "practice_next");
-        if (recent.kind() == Kind.INCOMPLETE) return t("again", Results.reason(recent));
-        if (recent.delivered(Item.CAR)) return t("build_next");
-        if (Materials.available(minecraft.player.getInventory(), "guide") == 0) return t("get_book");
-        return t("first_run");
+    private void run(GuiGraphicsExtractor g) {
+        var fact = Results.status(recent);
+        var detail = Results.reason(recent);
+        if (recent.kind() == Kind.PRACTICE) {
+            fact = t("practice_fact", Results.title(recent));
+            detail = t(book.mode() == Handbook.Mode.SURVIVAL ? "now_survival" : "practice_next");
+        } else if (recent.kind() == Kind.INCOMPLETE) {
+            fact = t("last_result", Results.title(recent), Results.status(recent));
+        } else if (recent.kind() == Kind.PAID) {
+            if (recent.remaining() > 0) {
+                fact = t("part_received", recent.course().code(), recent.due(Item.PART) - recent.left(Item.PART),
+                        recent.due(Item.PART));
+                detail = Results.balance(recent);
+            } else {
+                fact = t("sent", recent.course().code(), Results.model(recent), recent.due(Item.PART));
+                detail = Results.location(recent);
+            }
+        } else if (recent.kind() == Kind.EMPTY) {
+            detail = t(Materials.available(minecraft.player.getInventory(), "guide") == 0 ? "get_book" : "first_run");
+        }
+        summary(g, top + 34, fact, detail, recent.remaining() > 0 || recent.kind() == Kind.PRACTICE ? GOLD : MINT);
+    }
+
+    private void project(GuiGraphicsExtractor g) {
+        var track = ((LocalWork.Road) work.design()).track();
+        var addition = book.project().addition();
+        Component detail;
+        if (addition != null) {
+            int count = addition.partial() == null ? track.tiles().size() : addition.partial().pieces().size();
+            detail = t("progress", count, track.size(), addition.anchor().toShortString());
+        } else {
+            detail = t("supplies");
+            if (track.bill().containsKey(Track.Part.STRAIGHT)) {
+                int have = Building.stock(Track.Part.STRAIGHT);
+                detail = have > 0 ? t("one", have) : t("no_straight");
+            }
+        }
+        summary(g, projectTop(), t("drawing", work.title()), detail, MINT);
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
@@ -122,13 +186,19 @@ final class GuideScreen extends PanelScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
         frame(g);
         line(g, title, left + 11, top + 10, 64, MINT);
-        int modeWidth = Math.min(w / 2, 157);
+        int end = right - 46 - (book.mode().freePlay() ? 0 : actions);
         var mode = Results.mode(book.mode());
-        fit(g, mode, right - 40 - Math.min(modeWidth, font.width(mode)) / 2, top + 14, modeWidth, GOLD);
-        if (w >= 340) line(g, Component.literal(book.version()), left + 78, top + 10, w - modeWidth - 132, GREY);
+        int span = Math.min(w / 3, end - left - 78);
+        fit(g, mode, end - Math.min(span, font.width(mode)) / 2, top + 14, span, GOLD);
+        int versionWidth = end - left - 86 - Math.min(span, font.width(mode));
+        if (versionWidth >= font.width(book.version())) line(g, Component.literal(book.version()), left + 78, top + 10,
+                versionWidth, GREY);
         if (book.mode().freePlay()) {
             fit(g, t("collect"), left + w / 2, top + h / 4, w - 24, MINT);
             fit(g, t("collect_hint"), left + w / 2, top + h / 4 + 19, w - 24, WHITE);
+        } else {
+            if (showRun) run(g);
+            if (work != null) project(g);
         }
         super.extractRenderState(g);
     }

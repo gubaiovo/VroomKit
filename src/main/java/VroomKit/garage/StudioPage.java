@@ -135,8 +135,20 @@ public final class StudioPage {
     }
 
     private void send(Studio view, List<?> items, LocalWork work, Build track) {
-        OPEN.put(server, new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work, track));
+        var session = new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work, track);
+        OPEN.put(server, session);
         PacketDistributor.sendToPlayer(player, view);
+    }
+
+    /** Give the home screen the same ticket as opening this work from the shelf. Never guess between sites. */
+    static Studio featured(ServerPlayer player) {
+        var page = new StudioPage(player);
+        var suggestion = page.db.state().suggest(page.dimension);
+        if (suggestion == null) return null;
+        var session = page.details(Tab.SHELF, suggestion.index() / Studio.PAGE, Mode.DETAIL,
+                suggestion.work(), "", List.of(), null, suggestion.ongoing());
+        OPEN.put(page.server, session);
+        return session.view;
     }
 
     private void list(Tab tab, int number, String notice) {
@@ -186,18 +198,27 @@ public final class StudioPage {
     }
 
     private void show(Tab tab, int page, Mode mode, LocalWork work, String notice, List<Row> alternatives, Resume resume) {
+        var session = details(tab, page, mode, work, notice, alternatives, resume, null);
+        OPEN.put(server, session);
+        PacketDistributor.sendToPlayer(player, session.view);
+    }
+
+    private Session details(Tab tab, int page, Mode mode, LocalWork work, String notice, List<Row> alternatives,
+                            Resume resume, Build ongoing) {
         var shelf = db.shelf();
         var source = mode == Mode.DETAIL ? shelf : WorkShelf.empty(player.getUUID()).accept(work);
         var costs = db.quote(source, Build.make(work, dimension, BlockPos.ZERO, 0), false);
         // Offer a single unfinished site. Default to scenery only if another complete road is unaffordable.
-        var track = resume == null && mode == Mode.DETAIL ? db.state().trackFor(work, dimension) : null;
-        if (track != null && track.fitted() == null && work.design() instanceof Road road
+        var track = ongoing != null ? ongoing
+                : resume == null && mode == Mode.DETAIL ? db.state().trackFor(work, dimension) : null;
+        if (ongoing == null && track != null && track.fitted() == null && work.design() instanceof Road road
                 && road.roadOnly().bill().keySet().stream().noneMatch(costs.missing()::containsKey)) track = null;
         var addition = track == null ? null : new Addition(track.anchor().pos(), track.turns(), track.fitted(),
                 work.key().equals(track.key()));
-        send(new Studio(UUID.randomUUID(), tab, page, 1, alternatives, mode, work.json(),
+        var view = new Studio(UUID.randomUUID(), tab, page, 1, alternatives, mode, work.json(),
                 mode == Mode.DETAIL && shelf.canRevise(work), shelf.source(work) == WorkShelf.Source.UNVERIFIED,
-                costs.missing(), costs.full(), notice, addition, resume, null), List.of(), work, track);
+                costs.missing(), costs.full(), notice, addition, resume, null);
+        return new Session(player, player.level(), server.getTickCount() + 18000, view, List.of(), work, track);
     }
 
     private void incoming(Tab tab, int page, WorkCodec.Preview preview) {

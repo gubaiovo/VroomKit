@@ -3,10 +3,13 @@ package VroomKit.garage;
 import VroomKit.Handbook;
 import VroomKit.Handbook.Mode;
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.Official;
+import VroomKit.challenge.SiteParts;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.*;
 import VroomKit.challenge.Starbridge;
+import VroomKit.challenge.Studio;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.garage.InventoryCommit.Slot;
 import io.netty.buffer.Unpooled;
@@ -46,6 +49,26 @@ class RewardHistoryTest {
             buf.release();
         }
         return view;
+    }
+
+    @Test void homePreservesTheSelectedRoadTicketAndRemainingPiecesAlongsideTheLastAttempt() {
+        var stage = Official.find("vroomkit:c03", 1);
+        var plan = LocalWork.example(stage);
+        var track = ((LocalWork.Road) plan.design()).track();
+        var fitted = SiteParts.EMPTY.set(track, 37, track.part(37));
+        var road = new Studio(UUID.randomUUID(), Studio.Tab.SHELF, 1, 2, List.of(), Studio.Mode.DETAIL,
+                plan.json(), false, false, java.util.Map.of("straight", 45), false, "",
+                new Studio.Addition(new BlockPos(-12, 60, 23), 3, fitted, true), null, null);
+        var view = new RewardHistory(empty, finish(stage, false), Mode.SURVIVAL, album).pending(0);
+        var menu = new Handbook("0.1.0", view, road);
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
+        try {
+            Handbook.CODEC.encode(buf, menu);
+            assertEquals(menu, Handbook.CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+        } finally {
+            buf.release();
+        }
     }
 
     @Test void noHistoryPracticeAndUnfinishedAreDifferentEvenAfterAModeChange() {

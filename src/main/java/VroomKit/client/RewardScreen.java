@@ -1,6 +1,5 @@
 package VroomKit.client;
 
-import VroomKit.Handbook.Mode;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.*;
 import VroomKit.workshop.Materials;
@@ -56,11 +55,15 @@ final class RewardScreen extends PanelScreen {
         } else if (report.kind() == Kind.DRAW) {
             button("album", text("collection"), split, foot, rightWidth, 22, false, () -> navigate("album"));
         } else {
-            button("retry", text(report.course() == null ? "start" : "retry"), split, foot, rightWidth, 22, true,
+            if (report.course() != null) {
+                button("other", text("other"), x, foot, span, 22, false,
+                        () -> minecraft.gui.setScreen(new CoursePicker(this, report)));
+            }
+            button("retry", Results.retryLabel(report), split, foot, rightWidth, 22, true,
                     () -> navigate(Results.retry(report)));
         }
         if (report.course() != null && (take || report.waiting() > 0 || report.kind() == Kind.PAID)) {
-            button("retry", text("retry"), x, foot, span, 22, false, () -> navigate(Results.retry(report)));
+            button("retry", Results.retryLabel(report), x, foot, span, 22, false, () -> navigate(Results.retry(report)));
         }
     }
 
@@ -83,7 +86,7 @@ final class RewardScreen extends PanelScreen {
         if (report.total() > 1) fit(g, Component.literal((report.index() + 1) + " / " + report.total()),
                 right - 89, top + 14, 60, GREY);
         int status = report.kind() == Kind.REVIEW ? BAD : report.remaining() == 0 && !report.lines().isEmpty() ? MINT : GOLD;
-        line(g, Results.status(report), x + 1, top + 37, span, status);
+        if (!report.lines().isEmpty()) line(g, Results.status(report), x + 1, top + 37, span, status);
         if (report.lines().isEmpty()) {
             explain(g);
         } else {
@@ -95,17 +98,12 @@ final class RewardScreen extends PanelScreen {
     }
 
     private void explain(GuiGraphicsExtractor g) {
-        g.fill(x, y, right - 10, foot - 8, WELL);
-        var stage = report.course();
-        int unit = (foot - y - 8) / 5;
-        int mid = left + w / 2;
-        fit(g, Results.reason(report), mid, y + unit, w - 38, WHITE);
-        if (report.kind() == Kind.REVIEW) return;
-        boolean practice = stage != null && !report.survival();
-        fit(g, text(practice ? "no_backpay" : "qualify"), mid, y + unit * 2, w - 38, GOLD);
-        fit(g, text("now", Results.mode(report.mode())), mid, y + unit * 3, w - 38, GREY);
-        String next = report.mode() != Mode.SURVIVAL ? "switch" : stage == null ? "start_hint" : "new_run";
-        fit(g, text(next), mid, y + unit * 4, w - 38, MINT);
+        int start = top + 36;
+        int mid = left + w / 2, center = (start + foot - 8) / 2;
+        g.fill(x, start, right - 10, foot - 8, WELL);
+        var fact = report.kind() == Kind.EMPTY ? Results.status(report) : Results.reason(report);
+        fit(g, fact, mid, center - 12, w - 38, report.kind() == Kind.REVIEW ? BAD : WHITE);
+        if (report.kind() != Kind.REVIEW) fit(g, Results.next(report), mid, center + 12, w - 38, MINT);
     }
 
     private void breakdown(GuiGraphicsExtractor g) {

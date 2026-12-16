@@ -63,7 +63,7 @@ final class StudioScreen extends PanelScreen {
         this.returnToCar = returnToCar;
         var previous = Minecraft.getInstance().gui.screen();
         returnToSource = previous instanceof RewardScreen receipt ? receipt.backCommand()
-                : previous instanceof ChallengeScreen course ? course.backCommand() : null;
+                : previous instanceof ChallengeScreen course ? course.backCommand() : previous instanceof GuideScreen ? "" : null;
         work = view.document().isEmpty() ? null : LocalWork.read(view.document());
         page = work == null ? Page.LIST : view.mode() == Mode.SHELL ? Page.EDIT : Page.DETAIL;
         if (work != null) {
@@ -105,7 +105,8 @@ final class StudioScreen extends PanelScreen {
         var costs = design.bill();
         Map<String, Integer> installed = adding ? ((Road) design).roadOnly().bill() : Map.of();
         costs.keySet().stream().filter(k -> !installed.containsKey(k))
-                .sorted(Comparator.comparing((String k) -> !view.missing().containsKey(k)).thenComparing(k -> k))
+                .sorted(Comparator.comparing((String k) -> !k.equals(Part.STRAIGHT.item))
+                        .thenComparing(k -> !view.missing().containsKey(k)).thenComparing(k -> k))
                 .forEach(k -> {
                     int count = costs.get(k);
                     int have = Materials.available(Minecraft.getInstance().player.getInventory(), k);
@@ -227,8 +228,10 @@ final class StudioScreen extends PanelScreen {
             tabs();
             return;
         }
-        button("back", t("back"), left + 6, top + 5, 47, 19, false, this::back);
-        button("home", Results.text("home"), page == Page.EDIT ? left + 57 : right - 63, top + 5, 55, 19, false, this::home);
+        boolean fromHome = page == Page.DETAIL && "".equals(returnToSource);
+        button("back", fromHome ? Results.text("home") : t("back"), left + 6, top + 5, 47, 19, false, this::back);
+        if (!fromHome) button("home", Results.text("home"), page == Page.EDIT ? left + 57 : right - 63,
+                top + 5, 55, 19, false, this::home);
         if (page == Page.EXPORT) {
             json = font.split(Component.literal(view.document()), w - 37);
             footer(0, 2, raw ? "summary" : "source", () -> {
@@ -698,6 +701,11 @@ final class StudioScreen extends PanelScreen {
             fit(g, t("substitutes"), divider, bottom - 42, w - 22, GOLD);
         } else if (roadOnly) {
             fit(g, t(view.mode() == Mode.DETAIL ? "partial_build" : "partial_copy"), divider, bottom - 42, w - 22, MINT);
+        } else if (view.mode() == Mode.DETAIL && work.design() instanceof Road road
+                && road.track().bill().containsKey(Part.STRAIGHT) && error.isEmpty()
+                && java.util.Set.of("", "saved", "same", "imported", "road_imported").contains(view.notice())) {
+            int have = Building.stock(Part.STRAIGHT);
+            fit(g, t(have == 0 ? "first_missing" : "first_ready", have), divider, bottom - 42, w - 22, MINT);
         } else status(g, t(view.mode() == Mode.IMPORT ? "no_charge" : car != null ? "cost_note" : "map_help"));
     }
 

@@ -4,6 +4,7 @@ import VroomKit.Handbook;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.Kind;
 import VroomKit.challenge.RewardReport.Notice;
+import VroomKit.challenge.Studio;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.UUID;
 import java.util.function.Function;
@@ -79,7 +80,15 @@ public final class RewardPage {
         if (!ready(player)) return 0;
         Placement.stop(player.level().getServer());
         var report = read(player, history -> history.page(0, Notice.NONE));
-        PacketDistributor.sendToPlayer(player, new Handbook(version, report));
+        Studio project = null;
+        if (!report.mode().freePlay()) {
+            try {
+                project = StudioPage.featured(player);
+            } catch (WorldFile.Fault fault) {
+                CourseJournal.report(player, fault);
+            }
+        }
+        PacketDistributor.sendToPlayer(player, new Handbook(version, report, project));
         return 1;
     }
 

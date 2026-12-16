@@ -142,6 +142,22 @@ class SceneBuildTest {
         assertThrows(IllegalArgumentException.class, () -> new SiteParts(Map.of(449, Part.MEADOW)));
     }
 
+    @Test void theLatestCompletedRouteDoesNotHideAnUnbuiltStreetOrRecommendItsOldVersion() {
+        var small = LocalWork.example(Official.C01);
+        var world = empty.save(empty.shelf().accept(original).accept(small));
+        var route = at(small);
+        assertEquals(small, world.suggest(route.dimension()).work());
+        var built = apply(world, order(world, route, false));
+        assertEquals(new Projects.Suggestion(1, original, null), built.suggest(route.dimension()));
+        var street = at(original);
+        var roads = street.switchLayer(built.shelf());
+        var started = apply(built, order(built, roads, false));
+        assertEquals(new Projects.Suggestion(1, original, roads), started.suggest(route.dimension()));
+        var complete = apply(started, order(started, street, false));
+        assertNull(complete.suggest(route.dimension()));
+        assertEquals(small, complete.suggest("minecraft:the_end").work());
+    }
+
     @Test void resumeOnlyOneUnfinishedBuildOfThisRevisionInTheSameDimension() {
         var world = empty.save(empty.shelf().accept(original));
         var first = at(original);
@@ -154,6 +170,8 @@ class SceneBuildTest {
         var another = Build.make(original, first.dimension(), origin.west(44), 0);
         var pair = apply(one, order(one, another.withPieces(one.shelf(), started), false));
         assertNull(pair.trackFor(original, first.dimension()));
+        assertNull(pair.suggest(first.dimension()));
+        assertEquals(single, one.suggest(first.dimension()).ongoing());
         var withRoad = apply(one, order(one, another.switchLayer(one.shelf()), false));
         assertNull(withRoad.trackFor(original, first.dimension()));
         var complete = first.installed(world.shelf()).set(scene.track(), 120, Part.LAMP);

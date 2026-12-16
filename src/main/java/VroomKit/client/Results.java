@@ -2,6 +2,7 @@ package VroomKit.client;
 
 import VroomKit.Handbook.Mode;
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.Official;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.*;
 import VroomKit.workshop.Materials;
@@ -26,14 +27,22 @@ final class Results {
     static Component title(RewardReport report) {
         var stage = report.course();
         if (stage == null) return text(report.kind() == Kind.DRAW ? "draw" : "history");
+        return courseTitle(stage);
+    }
+
+    static Component courseTitle(Official stage) {
         return Component.literal(stage.code() + "  ").append(
                 Component.translatableWithFallback("vroomkit.course.name." + stage.key(), stage.title()));
+    }
+
+    static Component model(RewardReport report) {
+        return Component.translatable("vroomkit.course.model." + report.course().manifest().vehicle().item);
     }
 
     static Component status(RewardReport report) {
         return text(switch (report.kind()) {
             case PRACTICE -> report.end() == End.PRACTICED ? "practice_win" : "practice_legacy";
-            case INCOMPLETE -> report.survival() ? "aborted" : "aborted_practice";
+            case INCOMPLETE -> report.end() == End.UNKNOWN ? "unpaid" : report.survival() ? "aborted" : "aborted_practice";
             case EMPTY -> "empty";
             case REVIEW -> "check";
             case PAID, DRAW -> report.remaining() == 0 ? "received" : "pending";
@@ -42,7 +51,7 @@ final class Results {
 
     static Component reason(RewardReport report) {
         return switch (report.kind()) {
-            case PRACTICE -> text("no_prize");
+            case PRACTICE -> text(report.end() == End.PRACTICED ? "practice_done" : "practice_only");
             case INCOMPLETE -> text("end." + report.end().name().toLowerCase(Locale.ROOT));
             case EMPTY -> text("first");
             case REVIEW -> Component.translatable("vroomkit.course.review");
@@ -62,6 +71,17 @@ final class Results {
 
     static Component name(Line line) {
         return line.type() == Item.CAR ? text(line.item()) : Materials.stack(line.item()).getHoverName();
+    }
+
+    static Component retryLabel(RewardReport report) {
+        if (report.course() == null) return text("start");
+        return text(report.mode() == Mode.SURVIVAL ? "survival_retry" : "practice_retry", report.course().code());
+    }
+
+    static Component next(RewardReport report) {
+        if (report.mode() != Mode.SURVIVAL) return text("switch");
+        if (report.course() == null) return text("start_hint");
+        return text("new_run", report.course().code());
     }
 
     static String retry(RewardReport report) {

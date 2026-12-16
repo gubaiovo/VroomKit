@@ -182,6 +182,29 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         }
     }
 
+    record Suggestion(int index, LocalWork work, Build ongoing) {}
+
+    /** A finished road must not hide an older unbuilt drawing or point back to a superseded revision. */
+    Suggestion suggest(String dimension) {
+        var entries = shelf.entries().reversed();
+        var seen = new HashSet<String>();
+        for (int i = 0; i < entries.size(); i++) {
+            var entry = entries.get(i);
+            if (!seen.add(entry.key().workId())) continue;
+            var work = entry.work();
+            if (!(work.design() instanceof Road)) continue;
+            var ongoing = trackFor(work, dimension);
+            if (ongoing != null) {
+                if (entry.key().equals(ongoing.key)) return new Suggestion(i, work, ongoing);
+                continue;
+            }
+            if (builds.stream().noneMatch(b -> entry.key().equals(b.key) && dimension.equals(b.dimension))) {
+                return new Suggestion(i, work, null);
+            }
+        }
+        return null;
+    }
+
     /** Only a single matching installation can be offered without an explicit site selection. */
     Build trackFor(LocalWork work, String dimension) {
         if (!(work.design() instanceof Road road) || shelf.match(work) != WorkShelf.Match.SAME) {

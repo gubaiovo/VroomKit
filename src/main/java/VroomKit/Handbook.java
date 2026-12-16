@@ -1,6 +1,7 @@
 package VroomKit;
 
 import VroomKit.challenge.RewardReport;
+import VroomKit.challenge.Studio;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -8,7 +9,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /** One local guide. A summary is informational only. Claims always re-read the world ledger. */
-public record Handbook(String version, RewardReport report) implements CustomPacketPayload {
+public record Handbook(String version, RewardReport report, Studio project) implements CustomPacketPayload {
+    public Handbook {
+        if (project != null && project.mode() != Studio.Mode.DETAIL) throw new IllegalArgumentException("Not a saved work");
+    }
+
+    public Handbook(String version, RewardReport report) { this(version, report, null); }
+
     public Mode mode() { return report.mode(); }
     public int waiting() { return report.waiting(); }
 
@@ -37,12 +44,14 @@ public record Handbook(String version, RewardReport report) implements CustomPac
             StreamCodec.ofMember(Handbook::write, Handbook::new);
 
     private Handbook(RegistryFriendlyByteBuf in) {
-        this(in.readUtf(64), RewardReport.CODEC.decode(in));
+        this(in.readUtf(64), RewardReport.CODEC.decode(in), in.readBoolean() ? Studio.CODEC.decode(in) : null);
     }
 
     private void write(RegistryFriendlyByteBuf out) {
         out.writeUtf(version, 64);
         RewardReport.CODEC.encode(out, report);
+        out.writeBoolean(project != null);
+        if (project != null) Studio.CODEC.encode(out, project);
     }
 
     @Override public Type<Handbook> type() { return TYPE; }
