@@ -96,14 +96,19 @@ public final class DriveClient {
             });
             event.register(Studio.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
-                if (game.player != null && driver == null) game.gui.setScreen(new StudioScreen(packet, GarageScreen.returnToCar(game)));
+                if (game.player != null && driver == null) {
+                    SiteInput.ready();
+                    game.gui.setScreen(new StudioScreen(packet, GarageScreen.returnToCar(game)));
+                }
             });
             event.register(SiteEdit.TYPE, (packet, context) -> Building.receive(packet));
             event.register(BuildOffer.Aiming.TYPE, (packet, context) -> aiming = packet.active());
+            event.register(BuildOffer.Closed.TYPE, (packet, context) -> SitePreview.closed(packet.token()));
             event.register(BuildOffer.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player == null || driver != null) return;
-                if (packet.previous() == null) game.gui.setScreen(new PlacementScreen(packet));
+                if (packet.live()) SitePreview.receive(packet);
+                else if (packet.previous() == null) game.gui.setScreen(new PlacementScreen(packet));
                 else if (game.gui.screen() instanceof PlacementScreen screen) screen.refresh(packet);
             });
             event.register(ToyLayout.Update.TYPE, (packet, context) -> ToyRenderer.update(packet));
@@ -124,14 +129,15 @@ public final class DriveClient {
         });
         bus.addListener((RegisterHudLayersEvent event) ->
                 event.registerAboveAll(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driver"), graphics -> {
-                    if (Building.active()) Building.render(graphics);
+                    if (SitePreview.active()) SitePreview.current().render(graphics);
+                    else if (Building.active()) Building.render(graphics);
                     else if (status != null && (status.mode() != Mode.PARK || age < 100)) {
                         DriveHud.render(graphics, status, view);
                     }
                 }));
         var events = NeoForge.EVENT_BUS;
         events.addListener((PlayerInteractEvent.RightClickBlock event) -> {
-            if (event.getLevel().isClientSide() && (aiming || Building.active()) && event.getHand() == InteractionHand.MAIN_HAND) {
+            if (event.getLevel().isClientSide() && (aiming || SiteInput.active()) && event.getHand() == InteractionHand.MAIN_HAND) {
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
             }
@@ -140,7 +146,9 @@ public final class DriveClient {
         events.addListener(ToyRenderer::submit);
         events.addListener(CourseRenderer::extract);
         events.addListener(CourseRenderer::submit);
+        events.addListener(SiteInput::key);
         events.addListener((ClientTickEvent.Pre event) -> tick(Minecraft.getInstance()));
+        events.addListener((ClientTickEvent.Post event) -> SiteInput.apply(Minecraft.getInstance()));
         events.addListener((ScreenEvent.Opening event) -> suspend());
         events.addListener((ClientPauseChangeEvent.Post event) -> {
             if (event.isPaused()) suspend();
@@ -150,24 +158,23 @@ public final class DriveClient {
         events.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel().isClientSide()) {
                 reset();
-                Building.clear();
+                SiteInput.clear();
                 CourseRenderer.clear();
                 ToyRenderer.clear();
                 CarItemModel.clear();
             }
         });
         events.addListener((RenderHandEvent event) -> {
-            if (driver != null || Building.active()) event.setCanceled(true);
+            if (driver != null || SiteInput.active()) event.setCanceled(true);
         });
         events.addListener((ExtractBlockOutlineRenderStateEvent event) -> {
-            if (driver != null || Building.active()) event.setCanceled(true);
+            if (driver != null || SiteInput.active()) event.setCanceled(true);
         });
         events.addListener((RenderHudLayerEvent.Pre event) -> {
             if (driver != null && VanillaHudLayers.CROSSHAIR.equals(event.getName())) event.setCanceled(true);
         });
         events.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
-            if (Building.active()) Building.interact(event);
-            else if (driver != null) {
+            if (driver != null || SiteInput.active()) {
                 event.setSwingHand(false);
                 event.setCanceled(true);
             }
@@ -208,6 +215,15 @@ public final class DriveClient {
         boolean tip = clicked(ROLL);
         boolean home = clicked(HANDBOOK);
         boolean undo = clicked(UNDO);
+        boolean edge = clicked(EDGE);
+        SiteInput.capture(game);
+        if (SitePreview.active()) {
+            if (game.player == null || game.level == null) SiteInput.clear();
+            else if (game.gui.screen() == null && game.gui.overlay() == null && !game.isPaused()) {
+                SitePreview.current().keys(home, exit, recover, edge, confirm);
+            }
+            return;
+        }
         if (Building.active()) {
             Building.tick(game, home, exit, recover, undo, confirm);
             return;
@@ -282,7 +298,7 @@ public final class DriveClient {
 
     private static void disconnect() {
         StudioScreen.clearSelection();
-        Building.clear();
+        SiteInput.clear();
         CourseRenderer.clear();
         ToyRenderer.clear();
         reset();

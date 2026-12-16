@@ -645,6 +645,7 @@
   "vroomkit.guide.tip.tracks": "Raise a deck in Local Works. For a span, select both ends. Sneak-use empty-handed to recover.",
   "vroomkit.guide.tip.box": "Sneak-use the box on top of a block for its ramp, tray or case. Use the case empty-handed to collect.",
 
+  "key.vroomkit.edge": "Cycle the alignment of a drawing",
   "key.vroomkit.undo": "Undo last placement",
   "key.vroomkit.handbook": "Open car handbook",
 
@@ -937,16 +938,14 @@
   "vroomkit.place.edge.start": "launch plate",
 
   "vroomkit.place.edge": "G  Edge",
-  "vroomkit.place.near": "%s · %s°   Walk to adjust, drag to look, Esc cancels",
   "vroomkit.place.at": "At %s · %s°  Hold Space to look, Esc cancels",
   "vroomkit.place.back": "‹ Back",
 
   "vroomkit.studio.pieces": "By piece",
   "vroomkit.studio.continue": "Continue",
 
-  "vroomkit.place.drawing": "Plan only. Use to place, attack to remove. Pay per piece.",
+  "vroomkit.place.drawing": "Right-click or Enter to start building here · No cost yet",
   "vroomkit.place.edit": "Edit pieces",
-  "vroomkit.place.begin": "Start building",
   "vroomkit.place.locate": "Locate",
   "vroomkit.place.located": "Stop locating",
   "vroomkit.place.position": "Origin %s · %s blocks away · %s°",
@@ -1024,5 +1023,25 @@
   "vroomkit.place.above": "The origin is about %s blocks above. Esc stops guidance.",
   "vroomkit.place.below": "The origin is about %s blocks below. Esc stops guidance.",
 
-  "vroomkit.rewards.find_case": "Check where you stored the case before opening it."
+  "vroomkit.rewards.find_case": "Check where you stored the case before opening it.",
+
+  "vroomkit.place.controls": "%s %s°   %s Rotate   %s Edge   %s Materials   %s Cancel",
+  "vroomkit.place.side.north": "North",
+  "vroomkit.place.side.west": "West",
+  "vroomkit.place.side.south": "South",
+  "vroomkit.place.side.east": "East",
+  "vroomkit.place.siting": "Siting",
+  "vroomkit.place.checking": "Checking location…",
+  "vroomkit.place.checking_open": "Checking · Keep aiming here to open the drawing",
+  "vroomkit.place.opening": "Opening drawing…",
+  "vroomkit.place.building": "Checking supplies and building…",
+  "vroomkit.place.before_edit": "Choose a location first. Right-click to enter building mode.",
+  "vroomkit.place.before_build": "This is a preview. Check the cost before right-clicking.",
+  "vroomkit.place.check_again": "Checking this spot. Confirm again when ready.",
+  "vroomkit.place.aim_ground": "Move closer and aim at the top of a block ahead.",
+  "vroomkit.place.partial": "Right-click to open the drawing. Blocked slots cannot be filled.",
+  "vroomkit.place.moved_cursor": "Spot moved or blocked. Aim at a clear spot and confirm again.",
+  "vroomkit.place.lay_road": "Right-click to lay the road · Costs %s parts",
+  "vroomkit.place.lay_all": "Right-click to build the full set · Costs %s parts",
+  "vroomkit.edit.waiting": "Still processing the last edit. Try again in a moment."
 }

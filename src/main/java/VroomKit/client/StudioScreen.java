@@ -157,6 +157,7 @@ final class StudioScreen extends PanelScreen {
     private void submit(Action action, int index, String doc) {
         if (sent || minecraft.getConnection() == null) return;
         sent = true;
+        if (action == Action.PLAN || action == Action.BUILD && work.design() instanceof Road) SiteInput.await();
         ClientPacketDistributor.sendToServer(new Request(view.token(), action, index, doc));
         if (action != Action.CLOSE) super.onClose();
     }

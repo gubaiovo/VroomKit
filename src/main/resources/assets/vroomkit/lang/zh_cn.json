@@ -645,6 +645,7 @@
   "vroomkit.guide.tip.tracks": "画路线后可切到架桥。双点桥件需右击两个支点，空手潜行右击可收回。",
   "vroomkit.guide.tip.box": "车盒自带坡道、托盘和展盒。拿车盒潜行右击地面展开，空手右击展盒可取车。",
 
+  "key.vroomkit.edge": "切换图纸贴边位置",
   "key.vroomkit.undo": "撤销上一步搭拆",
   "key.vroomkit.handbook": "打开玩具车手册",
 
@@ -937,16 +938,14 @@
   "vroomkit.place.edge.start": "发车板",
 
   "vroomkit.place.edge": "G  换边",
-  "vroomkit.place.near": "%s · %s°   移动键走动，拖动转头，Esc 取消",
   "vroomkit.place.at": "位置 %s · %s°   按住空格查看，Esc 取消",
   "vroomkit.place.back": "‹ 返回",
 
   "vroomkit.studio.pieces": "逐件搭",
   "vroomkit.studio.continue": "续搭",
 
-  "vroomkit.place.drawing": "只展开图纸。右键放一件，左键拆一件，按实际用量扣还。",
+  "vroomkit.place.drawing": "右键或回车确认位置，进入搭建 · 暂不扣料",
   "vroomkit.place.edit": "逐件编辑",
-  "vroomkit.place.begin": "展开图纸",
   "vroomkit.place.locate": "定位",
   "vroomkit.place.located": "停止指引",
   "vroomkit.place.position": "发车点 %s  ·  相距 %s 格 · %s°",
@@ -1024,5 +1023,25 @@
   "vroomkit.place.above": "起点在上方约 %s 格。Esc 停止指引。",
   "vroomkit.place.below": "起点在下方约 %s 格。Esc 停止指引。",
 
-  "vroomkit.rewards.find_case": "检查存放过箱子的容器。找回后再开箱。"
+  "vroomkit.rewards.find_case": "检查存放过箱子的容器。找回后再开箱。",
+
+  "vroomkit.place.controls": "%s %s°   %s 旋转   %s 换边   %s 材料   %s 取消",
+  "vroomkit.place.side.north": "北侧",
+  "vroomkit.place.side.west": "西侧",
+  "vroomkit.place.side.south": "南侧",
+  "vroomkit.place.side.east": "东侧",
+  "vroomkit.place.siting": "选址中",
+  "vroomkit.place.checking": "正在检查位置…",
+  "vroomkit.place.checking_open": "正在检查位置 · 保持准星不动，确认后进入搭建",
+  "vroomkit.place.opening": "正在展开图纸…",
+  "vroomkit.place.building": "正在核对用料并搭建…",
+  "vroomkit.place.before_edit": "现在只选位置。右键确认后才能搭拆。",
+  "vroomkit.place.before_build": "当前只预览。请确认用料后再右键。",
+  "vroomkit.place.check_again": "正在检查位置，检查完成后请再确认。",
+  "vroomkit.place.aim_ground": "请走近空地，准星对准脚前方块的顶面。",
+  "vroomkit.place.partial": "右键只展开图纸。被挡的格子暂时不能放。",
+  "vroomkit.place.moved_cursor": "落点已变或受阻。对准可用位置再确认。",
+  "vroomkit.place.lay_road": "右键确认只铺路线 · 将扣 %s 件",
+  "vroomkit.place.lay_all": "右键确认整套搭建 · 将扣 %s 件",
+  "vroomkit.edit.waiting": "上一步正在结算，请稍后再试。"
 }

@@ -31,7 +31,6 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
     @Override public ToyLayout layout() { return offer.layout(); }
     @Override public java.util.UUID replacing() { return offer.replacing(); }
     @Override public Check problem() { return offer.check(); }
-    @Override public boolean drawing() { return offer.mode().planning(); }
 
     @Override protected void init() {
         var actions = new java.util.ArrayList<Action>();
@@ -42,11 +41,9 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             if (offer.layout().end() != null) actions.add(Action.RETARGET);
         } else if (!offer.mode().changing()) {
             if (offer.layout().end() == null) actions.add(Action.ROTATE);
-            if (offer.edge() != null) actions.add(Action.EDGE);
             actions.add(Action.RETARGET);
         }
-        actions.add(offer.mode().planning() && offer.canEdit() ? Action.EDIT
-                : offer.ready() ? Action.CONFIRM : Action.RECHECK);
+        actions.add(offer.ready() ? Action.CONFIRM : Action.RECHECK);
         buttons = actions.toArray(Action[]::new);
         span = Math.min(112, (width - 20) / buttons.length);
         left = (width - span * buttons.length) / 2;
@@ -79,7 +76,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             locating = !locating;
             return;
         }
-        if (action == Action.UPDATE || action == Action.EDGE || action == Action.ROTATE) {
+        if (action.adjusts()) {
             if (adjusting) return;
             adjusting = true;
             ClientPacketDistributor.sendToServer(new BuildOffer.Reply(offer.token(), action));
@@ -87,6 +84,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
         }
         if (adjusting && action != Action.CANCEL) return;
         sent = true;
+        if (action == Action.EDIT) SiteInput.await();
         ClientPacketDistributor.sendToServer(new BuildOffer.Reply(offer.token(), action));
         if (action != Action.CANCEL) onClose();
     }
@@ -110,9 +108,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
         if (DriveKeys.HANDBOOK.matches(event)) home();
         else if (event.isEscape() && locating) submit(Action.LOCATE);
         else if (!locating && event.key() == InputConstants.KEY_SPACE) peek = true;
-        else if (event.key() == InputConstants.KEY_G && offer.edge() != null) {
-            if (!event.repeat()) submit(Action.EDGE);
-        } else if (event.key() == InputConstants.KEY_R && offer.mode().placing() && offer.layout().end() == null) {
+        else if (event.key() == InputConstants.KEY_R && offer.mode().placing() && offer.layout().end() == null) {
             if (!event.repeat()) submit(Action.ROTATE);
         } else if (event.key() == InputConstants.KEY_RETURN) {
             if (!event.repeat() && offer.mode() != Mode.RECOVER) submit(buttons[buttons.length - 1]);
@@ -141,8 +137,8 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
     }
 
     private Component status() {
+        if (adjusting) return t("checking");
         if (!offer.check().clear()) return reason(offer.check());
-        if (offer.mode().planning()) return t("drawing");
         if (offer.full()) return t("full");
         if (offer.missing() > 0) return t("missing", offer.missing());
         if (offer.mode() == Mode.MOVE) return t("unchanged");
@@ -168,7 +164,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             };
             case EDGE -> "edge";
             case BACK -> "back";
-            case EDIT -> offer.mode().planning() ? "begin" : "edit";
+            case EDIT -> "edit";
             case LOCATE -> locating ? "located" : "locate";
             case CANCEL, FOLLOW, UPDATE -> "cancelled";
         });
@@ -197,8 +193,6 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             var at = plan.origin();
             int distance = (int) Math.round(minecraft.player.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(at)));
             center(g, t("position", at.toShortString(), distance, offer.turns() * 90), center, 28, width - 16, MINT);
-        } else if (offer.edge() != null) {
-            center(g, t("near", edge(offer.edge()), offer.turns() * 90), center, 28, width - 16, MINT);
         } else {
             center(g, t("at", plan.origin().toShortString(), offer.turns() * 90), center, 28, width - 16, MINT);
         }
@@ -212,7 +206,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             boolean last = offer.mode() == Mode.RECOVER && offer.canEdit() ? buttons[i] == Action.EDIT
                     : i == buttons.length - 1;
             g.fill(x + 2, bar, x + span - 2, bar + 22, last ? (over ? LIGHT : MINT) : over ? 0xFF3D657A : 0xFF214155);
-            center(g, caption(buttons[i]), x + span / 2, bar + 7, span - 10, last ? 0xFF102736 : LIGHT);
+            center(g, adjusting && last ? t("checking") : caption(buttons[i]), x + span / 2, bar + 7, span - 10, last ? 0xFF102736 : LIGHT);
         }
     }
 

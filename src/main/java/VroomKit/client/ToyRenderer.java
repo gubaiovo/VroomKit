@@ -123,9 +123,11 @@ final class ToyRenderer {
     static void extract(ExtractLevelRenderStateEvent event) {
         var game = Minecraft.getInstance();
         var display = new ArrayList<Frame>();
+        Preview preview = SitePreview.active() ? SitePreview.current()
+                : game.gui.screen() instanceof Preview screen ? screen : null;
         if (game.player != null) {
             for (var entry : installed.entrySet()) {
-                if (game.gui.screen() instanceof Preview preview && entry.getKey().equals(preview.replacing())) continue;
+                if (preview != null && entry.getKey().equals(preview.replacing())) continue;
                 if (Building.active() && entry.getKey().equals(Building.current().view.site())) continue;
                 var frame = entry.getValue();
                 if (game.player.blockPosition().distSqr(frame.layout.origin()) <= 192 * 192) display.add(frame);
@@ -135,7 +137,7 @@ final class ToyRenderer {
             var editor = Building.current();
             display.add(new Frame(editor.view.plan(), editor.mesh, Check.CLEAR, List.of()));
             if (editor.selection != null) display.add(new Frame(editor.view.plan(), editor.selection, null, List.of()));
-        } else if (game.gui.screen() instanceof Preview preview && preview.layout() != null) {
+        } else if (preview != null && preview.layout() != null) {
             var layout = preview.layout();
             if (ghost == null || drawing != preview.drawing() || !ghost.layout.equals(layout)
                     || !ghost.issue.equals(preview.problem())) {

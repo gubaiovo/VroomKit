@@ -14,8 +14,6 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import static VroomKit.client.DriveKeys.*;
@@ -30,7 +28,8 @@ final class Building {
     ToyMesh mesh, selection;
     int selected = -1;
     private int age;
-    private boolean busy, attacking, using, leaving, home;
+    private boolean firstHit = true;
+    private boolean busy, leaving, home;
     private List<SiteAim> filters;
 
     static boolean active() { return editor != null; }
@@ -52,19 +51,24 @@ final class Building {
             boolean home = editor.home;
             boolean empty = editor.view.installed().empty();
             clear();
+            SiteInput.ready();
             if (game.gui.screen() instanceof BuildingScreen) game.gui.setScreen(null);
             if (home) game.player.connection.sendCommand("vroomkit");
             else game.player.sendOverlayMessage(t(next.note() == Note.EXPIRED ? "expired" : empty ? "empty" : "finished"));
             return;
         }
         if (next.note() == Note.OPEN || next.note() == Note.OPEN_ROAD || next.note() == Note.RESUMED) {
+            SitePreview.clear();
+            SiteInput.ready();
             editor = new Building();
+            BuildTrace.event("editor", next.installed().pieces().size());
             if (next.note() == Note.OPEN_ROAD) editor.filter = SiteAim.ROAD;
         } else if (!active() || !next.site().equals(editor.view.site())) return;
         editor.update(next);
     }
 
     private void update(SiteEdit next) {
+        if (busy) BuildTrace.event("receipt-" + next.note().name(), next.amount());
         view = next;
         age = 0;
         busy = false;
@@ -87,6 +91,10 @@ final class Building {
 
     private void pick() {
         int at = filter.pick(Minecraft.getInstance().player, view.plan().origin(), track);
+        if (firstHit && at >= 0) {
+            firstHit = false;
+            BuildTrace.event("first-hit", at);
+        }
         if (at != selected) {
             selected = at;
             selection = at < 0 ? null : PlanMesh.selection(track, at, view.installed().has(at));
@@ -116,8 +124,6 @@ final class Building {
 
     static void tick(Minecraft game, boolean home, boolean exit, boolean layer, boolean undo, boolean tools) {
         if (game.player == null || game.level == null) { clear(); return; }
-        if (!game.options.keyAttack.isDown()) editor.attacking = false;
-        if (!game.options.keyUse.isDown()) editor.using = false;
         if (game.isPaused() || game.gui.screen() != null || game.gui.overlay() != null) return;
         editor.age++;
         if (home || exit) editor.finish(home);
@@ -131,17 +137,12 @@ final class Building {
         }
     }
 
-    static void interact(InputEvent.InteractionKeyMappingTriggered event) {
-        event.setSwingHand(false);
-        event.setCanceled(true);
-        var game = Minecraft.getInstance();
-        if (event.getHand() != InteractionHand.MAIN_HAND || game.gui.screen() != null || editor.busy) return;
-        boolean remove = event.isAttack();
-        if (!remove && !event.isUseItem()) return;
-        if (remove ? editor.attacking : editor.using) return;
-        if (remove) editor.attacking = true;
-        else editor.using = true;
-        editor.pick();
+    void click(Minecraft game, boolean remove) {
+        if (busy || leaving) {
+            game.player.sendOverlayMessage(t("waiting"));
+            return;
+        }
+        pick();
         if (editor.selected < 0) game.player.sendOverlayMessage(t("aim"));
         else if (editor.view.installed().has(editor.selected)) {
             if (remove) editor.send(Action.REMOVE, null, "");
