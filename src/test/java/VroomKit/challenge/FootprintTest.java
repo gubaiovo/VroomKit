@@ -26,6 +26,29 @@ class FootprintTest {
         }
     }
 
+    @Test void drawingTheStreetFromEverySidePutsAReachableStraightUnderTheCursor() {
+        var click = new BlockPos(-19, 67, 11);
+        for (int rotation = 0; rotation < 4; rotation++) {
+            var track = Official.find("vroomkit:c03", 1).layout(rotation).track().relativeToStart();
+            var area = Footprint.of(track);
+            for (var edge : Edge.values()) {
+                var origin = area.drawingOrigin(click, edge, track);
+                if (edge.x * edge.x + edge.z * edge.z != 1) {
+                    assertEquals(area.origin(click, edge), origin);
+                    continue;
+                }
+                var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(click.subtract(origin));
+                var eye = at.add(2 * edge.x, 1.62, 2 * edge.z);
+                int hit = SiteAim.ALL.pick(track, eye, at);
+                assertTrue(hit >= 0, edge.name());
+                assertEquals(Track.Part.STRAIGHT, track.part(hit), edge.name());
+                var tile = track.tiles().get(hit);
+                assertEquals(click, origin.offset(tile.x(), 0, tile.z()));
+                assertEquals(0, tile.low());
+            }
+        }
+    }
+
     @Test void diagonalCornerAndManualAnchorsAlsoWorkWithNegativeOffsets() {
         var area = new Footprint(-9, -5, 2, 2);
         assertEquals(Edge.SOUTH_WEST, area.near(-2, 3));

@@ -102,7 +102,7 @@ class CourseBookTest {
         for (var mode : BuildOffer.Mode.values()) {
             var offer = new BuildOffer(token, UUID.randomUUID(), site, "Testing", mode, Check.CLEAR,
                     76, 3, false, mode == BuildOffer.Mode.RECOVER, mode.placing() ? Footprint.Edge.WEST : null,
-                    3, mode.placing() ? UUID.randomUUID() : null);
+                    mode.placing() ? site.origin().offset(3, 0, 1) : null, 3, mode.placing() ? UUID.randomUUID() : null);
             BuildOffer.CODEC.encode(buffer, offer);
             assertEquals(offer, BuildOffer.CODEC.decode(buffer));
             assertFalse(offer.ready());

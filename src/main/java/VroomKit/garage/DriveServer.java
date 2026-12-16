@@ -39,7 +39,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("25")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("27")
                 .playToClient(Handbook.TYPE, Handbook.CODEC)
                 .playToClient(RewardReport.TYPE, RewardReport.CODEC)
                 .playToClient(CarCard.TYPE, CarCard.CODEC)
@@ -55,6 +55,7 @@ public final class DriveServer {
                     if (context.player() instanceof ServerPlayer player) SiteEditor.handle(player, packet);
                 })
                 .playToClient(BuildOffer.Aiming.TYPE, BuildOffer.Aiming.CODEC)
+                .playToClient(BuildOffer.Closed.TYPE, BuildOffer.Closed.CODEC)
                 .playToClient(BuildOffer.TYPE, BuildOffer.CODEC)
                 .playToServer(BuildOffer.Reply.TYPE, BuildOffer.Reply.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) Placement.handle(player, packet);

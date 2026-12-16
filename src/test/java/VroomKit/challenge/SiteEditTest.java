@@ -107,12 +107,33 @@ class SiteEditTest {
         }
     }
 
+    @Test void aLiveSurveyNeedsAnActualBlockAndCanExplicitlyReturnControl() {
+        var site = ToyLayout.at(BlockPos.ZERO, LocalWork.example(street).design());
+        for (var mode : BuildOffer.Mode.values()) {
+            if (!mode.placing()) continue;
+            var preview = new BuildOffer(UUID.randomUUID(), ToyLayout.Update.CLEAR, site, "Preview", mode,
+                    Check.CLEAR, 0, 0, false, false, Footprint.Edge.WEST, null, 1, null);
+            BuildOffer.CODEC.encode(buffer, preview);
+            assertEquals(preview, BuildOffer.CODEC.decode(buffer));
+            assertTrue(preview.live());
+            assertFalse(preview.ready());
+            assertFalse(preview.canEdit());
+            var closed = new BuildOffer.Closed(preview.token());
+            BuildOffer.Closed.CODEC.encode(buffer, closed);
+            assertEquals(closed, BuildOffer.Closed.CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+        }
+        assertFalse(BuildOffer.Action.EDIT.adjusts());
+        assertFalse(BuildOffer.Action.CONFIRM.adjusts());
+        assertTrue(BuildOffer.Action.FOLLOW.adjusts());
+    }
+
     @Test void aPlanCannotBeConfirmedAsAnAutomaticPurchase() {
         var site = ToyLayout.at(BlockPos.ZERO, LocalWork.example(street).design());
         for (var mode : new BuildOffer.Mode[]{BuildOffer.Mode.PLAN, BuildOffer.Mode.PLAN_ROAD}) {
             for (var problem : Problem.values()) {
                 var preview = new BuildOffer(UUID.randomUUID(), ToyLayout.Update.CLEAR, site, "Preview", mode,
-                        new Check(problem, BlockPos.ZERO), 0, 0, false, false, Footprint.Edge.NORTH, 0, null);
+                        new Check(problem, BlockPos.ZERO), 0, 0, false, false, Footprint.Edge.NORTH, BlockPos.ZERO, 0, null);
                 assertFalse(preview.ready());
                 if (problem == Problem.CLEAR || problem == Problem.OCCUPIED) assertTrue(preview.canEdit());
                 if (problem == Problem.PROTECTED || problem == Problem.REACH) assertFalse(preview.canEdit());

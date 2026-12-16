@@ -170,7 +170,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             case BACK -> "back";
             case EDIT -> offer.mode().planning() ? "begin" : "edit";
             case LOCATE -> locating ? "located" : "locate";
-            case CANCEL, UPDATE -> "cancelled";
+            case CANCEL, FOLLOW, UPDATE -> "cancelled";
         });
     }
 

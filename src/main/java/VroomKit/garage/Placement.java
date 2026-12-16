@@ -4,6 +4,7 @@ import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.BuildOffer.Action;
 import VroomKit.challenge.BuildOffer.Mode;
 import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Footprint;
 import VroomKit.challenge.Footprint.Edge;
 import VroomKit.challenge.LocalWork;
@@ -26,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Every point comes from a server interaction. Changing the preview invalidates its old button. */
+/** Only the host ray or a server interaction can choose a support. A new survey expires the previous ticket. */
 final class Placement {
     private static final Map<MinecraftServer, Selection> SELECTIONS = new IdentityHashMap<>();
     private static final Map<MinecraftServer, Offer> OFFERS = new IdentityHashMap<>();
@@ -39,7 +40,7 @@ final class Placement {
     }
 
     private record Selection(Session session, ItemStack kit, Consumer<BlockPos> place) {}
-    private record Snap(BlockPos point, Edge edge) {}
+    private record Snap(BlockPos point, Edge edge, boolean aimed, ProjectStore preview) {}
     private record Offer(Session session, BuildOffer view, Build previous, Build order, BlockPos fixed, ItemStack kit,
                          LocalWork.Key key, Snap snap) {}
 
@@ -154,14 +155,18 @@ final class Placement {
     private static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns,
                                Mode mode, Edge edge, UUID previous) {
         if (work.design() instanceof LocalWork.Body || db.shelf().match(work) != WorkShelf.Match.SAME) return;
+        boolean aimed = at != null;
+        // A start while looking into the sky has no confirmable target. Send the design for the next ray.
+        if (!aimed) at = player.blockPosition();
         var build = Build.make(work, dimension(player), at, turns);
         Snap snap = null;
         // Anchor the full footprint even for a route-only build. Scenery will fit the same plan later.
         if (build.rotated(db.shelf()) instanceof LocalWork.Road road) {
             var area = Footprint.of(road.track());
             if (edge == null) edge = area.near(player.getX() - at.getX() - .5, player.getZ() - at.getZ() - .5);
-            snap = new Snap(at, edge);
-            build = Build.make(work, dimension(player), area.origin(at, edge), turns);
+            snap = new Snap(at, edge, aimed, db);
+            var origin = mode.planning() ? area.drawingOrigin(at, edge, road.track()) : area.origin(at, edge);
+            build = Build.make(work, dimension(player), origin, turns);
         }
         if (mode.roadOnly()) {
             if (!(work.design() instanceof LocalWork.Road road) || !road.hasScenery()) return;
@@ -189,6 +194,7 @@ final class Placement {
 
     private static Check check(ServerPlayer player, ToyLayout layout, Mode mode, Build old, Snap snap) {
         if (mode == Mode.RECOVER || mode == Mode.STRIP) return Check.CLEAR;
+        if (snap != null && !snap.aimed) return new Check(Problem.REACH, snap.point);
         return ToySites.inspect(player, layout, old == null ? null : old.id(), snap == null ? null : snap.point);
     }
 
@@ -228,7 +234,7 @@ final class Placement {
         boolean layers = mode == Mode.RECOVER && old.switchLayer(db.shelf()) != null;
         var replacing = old == null ? ToyLayout.Update.CLEAR : old.id();
         var view = new BuildOffer(UUID.randomUUID(), replacing, layout, title, mode, issue, count, missing, full,
-                layers, snap == null ? null : snap.edge, turns, previous);
+                layers, snap == null ? null : snap.edge, snap == null || !snap.aimed ? null : snap.point, turns, previous);
         OFFERS.put(server, new Offer(new Session(player), view, old, order, fixed, kit, key, snap));
         PacketDistributor.sendToPlayer(player, view);
     }
@@ -246,7 +252,21 @@ final class Placement {
     static void handle(ServerPlayer player, BuildOffer.Reply reply) {
         var server = player.level().getServer();
         var offer = OFFERS.get(server);
-        if (offer == null || !offer.view.token().equals(reply.token())) return;
+        if (offer == null || !offer.view.token().equals(reply.token())) {
+            PacketDistributor.sendToPlayer(player, new BuildOffer.Closed(reply.token()));
+            return;
+        }
+        try {
+            respond(player, offer, reply);
+        } finally {
+            if (offer.view.live() && !OFFERS.containsKey(server)) {
+                PacketDistributor.sendToPlayer(player, new BuildOffer.Closed(reply.token()));
+            }
+        }
+    }
+
+    private static void respond(ServerPlayer player, Offer offer, BuildOffer.Reply reply) {
+        var server = player.level().getServer();
         stop(server);
         if (reply.action() == Action.CANCEL) return;
         if (!offer.session.matches(player) || !Pages.ready(player)
@@ -255,7 +275,10 @@ final class Placement {
             return;
         }
         try {
-            var db = new ProjectStore(player);
+            // Reuse the read-only snapshot while looking around. Confirmations always reopen the ledger.
+            var action = reply.action();
+            var snap = offer.snap;
+            var db = snap != null && action.adjusts() ? snap.preview : new ProjectStore(player);
             if (offer.previous != null && !db.state().builds().contains(offer.previous)) {
                 player.sendOverlayMessage(text("expired"));
                 return;
@@ -263,23 +286,37 @@ final class Placement {
             var layout = offer.view.layout();
             var mode = offer.view.mode();
             int turns = offer.view.turns();
-            var snap = offer.snap;
-            if (reply.action() == Action.EDIT && offer.view.canEdit()) {
+            if (snap != null && action != Action.BACK) {
+                var cursor = BuildOffer.support(player);
+                boolean moved = !snap.aimed || !snap.point.equals(cursor);
+                if (action.adjusts() || moved) {
+                    // A click in flight never commits a different location, even if it is valid too.
+                    var edge = action == Action.FOLLOW ? null : action == Action.EDGE ? snap.edge.next(true) : snap.edge;
+                    var entry = db.shelf().find(offer.key);
+                    if (entry == null) {
+                        player.sendOverlayMessage(text("expired"));
+                        return;
+                    }
+                    design(player, db, entry.work(), cursor,
+                            action == Action.ROTATE ? (turns + 1) & 3 : turns, mode, edge, offer.view.token());
+                    return;
+                }
+            }
+            if (action == Action.EDIT && offer.view.canEdit()) {
                 if (mode == Mode.RECOVER) SiteEditor.start(player, db, offer.previous, true);
                 else if (snap != null && player.isWithinBlockInteractionRange(snap.point.below(), 0)) {
-                    SiteEditor.start(player, db, offer.order, false);
+                    var latest = check(player, layout, mode, null, snap);
+                    if (BuildOffer.permitsDrawing(latest)) SiteEditor.start(player, db, offer.order, false);
+                    else view(player, db, layout, mode, null, null, null, offer.key, turns, snap, offer.view.token());
                 } else player.sendOverlayMessage(text("expired"));
             } else if (reply.action() == Action.BACK) {
                 if (mode.changing()) recover(player, offer.previous.id(), null);
                 else StudioPage.resume(player, mode.placing() ? offer.key : null, offer.previous, turns, mode.roadOnly());
             } else if (reply.action() == Action.LAYER && mode == Mode.RECOVER && offer.view.canLayer()) {
                 layer(player, db, offer.previous);
-            } else if (mode.placing() && offer.key != null && (reply.action() == Action.ROTATE
-                    || reply.action() == Action.EDGE && snap != null)) {
-                if (reply.action() == Action.ROTATE) turns = (turns + 1) & 3;
-                var edge = snap == null ? null : reply.action() == Action.EDGE ? snap.edge.next(true) : snap.edge;
-                design(player, db, db.shelf().find(offer.key).work(), snap == null ? layout.origin() : snap.point,
-                        turns, mode, edge, offer.view.token());
+            } else if (mode.placing() && offer.key != null && action == Action.ROTATE) {
+                design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (turns + 1) & 3,
+                        mode, null, offer.view.token());
             } else if (reply.action() == Action.RETARGET && (mode.placing() || offer.fixed != null)) {
                 if (offer.key != null) aim(player, offer.key, turns, mode);
                 else target(bridge(player, offer.fixed, offer.previous, offer.kit));
@@ -309,7 +346,7 @@ final class Placement {
                     default -> "placed";
                 }, offer.view.materials(), offer.view.title()));
             } else view(player, db, layout, mode, offer.previous, offer.fixed, offer.kit, offer.key, turns, snap,
-                    reply.action() == Action.UPDATE ? offer.view.token() : null);
+                    snap != null || action == Action.UPDATE ? offer.view.token() : null);
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);
         }

@@ -20,13 +20,10 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static net.minecraft.commands.Commands.argument;
@@ -280,9 +277,9 @@ public final class StudioPage {
         }
         var mode = plan ? roadOnly ? BuildOffer.Mode.PLAN_ROAD : BuildOffer.Mode.PLAN
                 : roadOnly ? BuildOffer.Mode.ROAD : BuildOffer.Mode.PLACE;
-        if (player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
-                && hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP) {
-            Placement.design(player, db, work, hit.getBlockPos().above(), turns, mode);
+        var at = BuildOffer.support(player);
+        if (at != null || work.design() instanceof Road) {
+            Placement.design(player, db, work, at, turns, mode);
         } else Placement.aim(player, work.key(), turns, mode);
     }
 

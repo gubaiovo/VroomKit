@@ -48,6 +48,36 @@ public record Footprint(int west, int north, int east, int south) {
         return new BlockPos(at(edge.x, west, east), 0, at(edge.z, north, south));
     }
 
+    /** Put a flat straight under the crosshair, keeping the drawing on the far side of the player.
+     * A sparse edge may overhang by up to two cells, but never across the approach to the tile. */
+    public BlockPos drawingOrigin(BlockPos target, Edge edge, Track track) {
+        var center = offset(edge);
+        if (Math.abs(edge.x) + Math.abs(edge.z) != 1) return target.subtract(center);
+        var best = center;
+        int score = Integer.MAX_VALUE;
+        for (var tile : track.tiles()) {
+            if (tile.part() != Track.Part.STRAIGHT || tile.low() != 0) continue;
+            int dx = tile.x() - center.getX(), dz = tile.z() - center.getZ();
+            int depth = -(dx * edge.x + dz * edge.z);
+            if (depth > 2 || depth > 0 && obstructed(track, tile, edge, depth)) continue;
+            int distance = dx * dx + dz * dz + 8 * depth;
+            if (distance < score) {
+                best = new BlockPos(tile.x(), 0, tile.z());
+                score = distance;
+            }
+        }
+        return target.subtract(best);
+    }
+
+    private static boolean obstructed(Track track, Track.Tile tile, Edge edge, int depth) {
+        for (int i = 1; i <= depth; i++) {
+            int x = tile.x() + i * edge.x, z = tile.z() + i * edge.z;
+            if (track.tiles().stream().anyMatch(t -> t.x() == x && t.z() == z)
+                    || track.props().stream().anyMatch(p -> p.x() == x && p.z() == z)) return true;
+        }
+        return false;
+    }
+
     private static int at(int side, int low, int high) {
         return side < 0 ? low : side > 0 ? high : low + (high - low + 1) / 2;
     }
