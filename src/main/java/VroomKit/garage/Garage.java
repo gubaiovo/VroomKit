@@ -105,17 +105,21 @@ final class Garage {
     }
 
     Vehicle create(UUID owner, String name) {
-        return add(owner, name, Vehicle.Spec.FACTORY, Optional.empty());
+        return create(owner, name, Vehicle.Origin.STARTER);
+    }
+
+    Vehicle create(UUID owner, String name, Vehicle.Origin origin) {
+        return add(owner, name, origin.starter(), Optional.empty(), origin);
     }
 
     Vehicle rebuild(UUID owner, Blueprint.Key key) {
         var design = blueprint(key);
-        return add(owner, design.title(), design.spec(), Optional.of(key));
+        return add(owner, design.title(), design.spec(), Optional.of(key), Vehicle.Origin.DESIGN);
     }
 
-    private Vehicle add(UUID owner, String name, Vehicle.Spec spec, Optional<Blueprint.Key> source) {
+    private Vehicle add(UUID owner, String name, Vehicle.Spec spec, Optional<Blueprint.Key> source, Vehicle.Origin origin) {
         var car = new Vehicle(Vehicle.Id.fresh(), owner, 1, Vehicle.State.BOXED, name, spec, source,
-                Vehicle.Plate.EMPTY, source.isPresent() ? Vehicle.Origin.DESIGN : Vehicle.Origin.STARTER);
+                Vehicle.Plate.EMPTY, origin);
         if (cars.putIfAbsent(car.id(), car) != null) throw new IllegalStateException("Vehicle ID collision");
         changed.run();
         select(owner, car.id());

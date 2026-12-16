@@ -18,6 +18,7 @@ public record Handbook(String version, int waiting, Mode mode) implements Custom
     public enum Section {
         START("starter_box", "guide"),
         PARTS("brick", "tile", "slope", "curve_shell", "window", "light", "sticker"),
+        SETUP("long_box", "board_short", "board_long", "drive_climb", "drive_even", "drive_dash", "spring_low", "spring_high"),
         TRACKS("launch", "straight", "corner", "track_slope", "bridge", "span"),
         BOX("tire_road", "tire_tread", "pocket_ramp", "light_tray"),
         PRIZES("series_key");

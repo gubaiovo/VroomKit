@@ -182,7 +182,7 @@
   "vroomkit.guide.recipe.sticker": "贴花片 × 4\n纸 + 线",
   "vroomkit.guide.recipe.pocket_ramp": "小斜坡 × 2\n木板×2 + 木棍 + 铁粒",
   "vroomkit.guide.recipe.light_tray": "停靠托盘 × 1\n木板 + 红石粉 + 铁粒",
-  "vroomkit.drive.unboxed": "S-01  ·  %s 已配对。主手拿车盒，右键空地后按 K。",
+  "vroomkit.drive.unboxed": "%s  ·  %s 已配对。主手拿车盒，右击空地后按 K。",
   "vroomkit.guide.recipes": "合成与材料",
   "vroomkit.guide.craft": "背包 2 × 2 格即可合成，摆放顺序不限。木板可混用。车盒自带原厂车和遥控器，放进背包即可配对。",
 
@@ -708,5 +708,28 @@
   "vroomkit.workshop.saved_swap": "%s 已换板。在拼装台的「配装」中可找回原方案。",
   "vroomkit.workshop.preview_item": "%s × %s    创造模式不扣料",
   "vroomkit.workshop.use_item": "需要 %s × %s    背包有 %s 件",
-  "vroomkit.workshop.return_item": "退回 %s × %s"
+  "vroomkit.workshop.return_item": "退回 %s × %s",
+
+  "vroomkit.garage.series.long_starter": "L-01  ·  长轴车",
+  "vroomkit.garage.series.long_frame": "L-00  ·  长轴裸板",
+  "vroomkit.garage.series.short_frame": "S-00  ·  短轴裸板",
+  "vroomkit.guide.tab.setup": "配装",
+  "vroomkit.guide.tip.setup": "裸板可在拼装台换装。主手右击裸板可单独配车。轮胎配方在「车盒」。",
+
+  "item.vroomkit.long_box": "长轴常规车盒",
+  "vroomkit.guide.recipe.long_box": "长轴常规车盒 × 1\n木板 × 2 + 铁锭 + 红石粉",
+  "item.vroomkit.board_short": "短轴裸板",
+  "vroomkit.guide.recipe.board_short": "短轴裸板 × 1\n木板 + 铁锭 + 木棍",
+  "item.vroomkit.board_long": "长轴裸板",
+  "vroomkit.guide.recipe.board_long": "长轴裸板 × 1\n木板 × 2 + 铁锭 + 木棍",
+  "item.vroomkit.drive_climb": "攀爬传动",
+  "vroomkit.guide.recipe.drive_climb": "攀爬传动 × 1\n铁粒 + 圆石 + 红石粉",
+  "item.vroomkit.drive_even": "均衡传动",
+  "vroomkit.guide.recipe.drive_even": "均衡传动 × 1\n铁粒 + 木棍 + 铜锭",
+  "item.vroomkit.drive_dash": "冲刺传动",
+  "vroomkit.guide.recipe.drive_dash": "冲刺传动 × 1\n铁粒 + 铜锭 + 红石粉",
+  "item.vroomkit.spring_low": "低稳悬挂",
+  "vroomkit.guide.recipe.spring_low": "低稳悬挂 × 1\n铁粒 × 2 + 圆石",
+  "item.vroomkit.spring_high": "高行程悬挂",
+  "vroomkit.guide.recipe.spring_high": "高行程悬挂 × 1\n铁粒 × 2 + 线"
 }

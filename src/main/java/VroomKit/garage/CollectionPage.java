@@ -72,7 +72,7 @@ final class CollectionPage {
                 : present ? State.BOXED : State.MISSING;
         String reference = "";
         var factory = switch (car.origin()) {
-            case STARTER -> GarageDialogs.appearance(Vehicle.Spec.FACTORY);
+            case STARTER, LONG_STARTER, SHORT_FRAME, LONG_FRAME -> GarageDialogs.appearance(car.origin().starter());
             case SPROUT -> Sprout.CAR;
             case COMET -> SeriesCars.COMET;
             case PAPER_MOON -> SeriesCars.PAPER_MOON;

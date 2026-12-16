@@ -36,6 +36,14 @@ class RecipeTest {
             new Recipe("light", 2, "minecraft:glass", "minecraft:redstone", "minecraft:iron_nugget"),
             new Recipe("sticker", 4, "minecraft:paper", "minecraft:string"),
             new Recipe("pocket_ramp", 2, "#minecraft:planks", "#minecraft:planks", "minecraft:stick", "minecraft:iron_nugget"),
+            new Recipe("long_box", 1, "#minecraft:planks", "#minecraft:planks", "minecraft:iron_ingot", "minecraft:redstone"),
+            new Recipe("board_short", 1, "#minecraft:planks", "minecraft:iron_ingot", "minecraft:stick"),
+            new Recipe("board_long", 1, "#minecraft:planks", "#minecraft:planks", "minecraft:iron_ingot", "minecraft:stick"),
+            new Recipe("drive_climb", 1, "minecraft:iron_nugget", "minecraft:cobblestone", "minecraft:redstone"),
+            new Recipe("drive_even", 1, "minecraft:iron_nugget", "minecraft:stick", "minecraft:copper_ingot"),
+            new Recipe("drive_dash", 1, "minecraft:iron_nugget", "minecraft:copper_ingot", "minecraft:redstone"),
+            new Recipe("spring_low", 1, "minecraft:iron_nugget", "minecraft:iron_nugget", "minecraft:cobblestone"),
+            new Recipe("spring_high", 1, "minecraft:iron_nugget", "minecraft:iron_nugget", "minecraft:string"),
             new Recipe("light_tray", 1, "#minecraft:planks", "minecraft:redstone", "minecraft:iron_nugget"));
 
     @Test

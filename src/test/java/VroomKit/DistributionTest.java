@@ -57,7 +57,8 @@ class DistributionTest {
         try (var jar = new JarFile(artifact.toFile())) {
             for (String locale : List.of("en_us", "zh_cn")) {
                 var lang = language(jar, locale);
-                for (String control : List.of("tire_road", "tire_tread", "undo", "redo", "reset", "align",
+                for (String control : List.of("board_short", "board_long", "spring_low", "spring_high",
+                        "drive_climb", "drive_even", "drive_dash", "previous", "tire_road", "tire_tread", "undo", "redo", "reset", "align",
                         "auto", "rotate", "build", "remove", "setup", "close", "save")) {
                     String key = "vroomkit.workshop." + control;
                     assertTrue(lang.has(key), key);

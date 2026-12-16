@@ -182,7 +182,7 @@
   "vroomkit.guide.recipe.sticker": "Decal × 4\nPaper + string",
   "vroomkit.guide.recipe.pocket_ramp": "Pocket Ramp × 2\n2 planks + stick + iron nugget",
   "vroomkit.guide.recipe.light_tray": "Parking Tray × 1\nPlanks + redstone dust + iron nugget",
-  "vroomkit.drive.unboxed": "S-01  ·  %s paired. Hold the box, use it on a clear surface and press K.",
+  "vroomkit.drive.unboxed": "%s  ·  %s paired. Use the box on open ground and press K.",
   "vroomkit.guide.recipes": "Crafting guide",
   "vroomkit.guide.craft": "Use any order in the 2 × 2 inventory grid. Mix plank types freely. The box holds a stock car and pairs as soon as it enters your inventory.",
 
@@ -708,5 +708,28 @@
   "vroomkit.workshop.saved_swap": "%s updated. Find the previous build in Setup.",
   "vroomkit.workshop.preview_item": "%s × %s   Free in creative",
   "vroomkit.workshop.use_item": "Need %s × %s    In inventory %s",
-  "vroomkit.workshop.return_item": "Return %s × %s"
+  "vroomkit.workshop.return_item": "Return %s × %s",
+
+  "vroomkit.garage.series.long_starter": "L-01  ·  Estate",
+  "vroomkit.garage.series.long_frame": "L-00  ·  Long frame",
+  "vroomkit.garage.series.short_frame": "S-00  ·  Short frame",
+  "vroomkit.guide.tab.setup": "Setup",
+  "vroomkit.guide.tip.setup": "Fit a board in Setup or use it in hand to pair a new car. Tires are under Boxes.",
+
+  "item.vroomkit.long_box": "Long car box",
+  "vroomkit.guide.recipe.long_box": "Long car box × 1\nPlanks × 2 + Iron ingot + Redstone",
+  "item.vroomkit.board_short": "Short chassis",
+  "vroomkit.guide.recipe.board_short": "Short chassis × 1\nPlanks + Iron ingot + Stick",
+  "item.vroomkit.board_long": "Long chassis",
+  "vroomkit.guide.recipe.board_long": "Long chassis × 1\nPlanks × 2 + Iron ingot + Stick",
+  "item.vroomkit.drive_climb": "Climbing gears",
+  "vroomkit.guide.recipe.drive_climb": "Climbing gears × 1\nIron nugget + Cobblestone + Redstone",
+  "item.vroomkit.drive_even": "Balanced gears",
+  "vroomkit.guide.recipe.drive_even": "Balanced gears × 1\nIron nugget + Stick + Copper ingot",
+  "item.vroomkit.drive_dash": "Sprint gears",
+  "vroomkit.guide.recipe.drive_dash": "Sprint gears × 1\nIron nugget + Copper ingot + Redstone",
+  "item.vroomkit.spring_low": "Low springs",
+  "vroomkit.guide.recipe.spring_low": "Low springs × 1\nIron nugget × 2 + Cobblestone",
+  "item.vroomkit.spring_high": "High springs",
+  "vroomkit.guide.recipe.spring_high": "High springs × 1\nIron nugget × 2 + String"
 }

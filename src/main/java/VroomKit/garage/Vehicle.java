@@ -14,7 +14,20 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
                Optional<Blueprint.Key> source, Plate plate, Origin origin) {
     enum State { BOXED, DEPLOYED }
     enum Paint { AMBER, CYAN, RED, MINT, COBALT, IVORY }
-    enum Origin { STARTER, DESIGN, SPROUT, COMET, PAPER_MOON, REBUILT }
+    enum Origin {
+        STARTER, DESIGN, SPROUT, COMET, PAPER_MOON, REBUILT, LONG_STARTER, SHORT_FRAME, LONG_FRAME;
+
+        Spec starter() {
+            return switch (this) {
+                case STARTER -> Spec.FACTORY;
+                case LONG_STARTER -> new Spec(Tuning.STOCK.withBoard(Tuning.Board.LONG), Paint.CYAN, Shell.stock(Tuning.Board.LONG));
+                case SHORT_FRAME -> new Spec(Tuning.STOCK, Paint.AMBER, Shell.EMPTY);
+                case LONG_FRAME -> new Spec(Tuning.STOCK.withBoard(Tuning.Board.LONG), Paint.CYAN,
+                        new Shell(java.util.List.of(), Tuning.Board.LONG));
+                default -> throw new IllegalArgumentException("Not a starter");
+            };
+        }
+    }
 
     record Plate(String author, String note) {
         static final Plate EMPTY = new Plate("", "");

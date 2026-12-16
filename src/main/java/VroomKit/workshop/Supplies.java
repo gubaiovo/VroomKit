@@ -4,6 +4,7 @@ import VroomKit.VroomKitMod;
 import VroomKit.garage.RoadBlock;
 import VroomKit.garage.SceneBlock;
 import VroomKit.garage.SpanItem;
+import VroomKit.motion.Tuning;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -17,6 +18,8 @@ public final class Supplies {
         items.registerSimpleItem("series_key");
         items.registerSimpleItem("tire_tread");
         items.registerSimpleItem("tire_road");
+        for (var part : Tuning.Drive.values()) items.registerSimpleItem(part.item);
+        for (var part : Tuning.Spring.values()) items.registerSimpleItem(part.item);
         items.registerSimpleItem("brick");
         items.registerSimpleItem("tile");
         items.registerSimpleItem("slope");

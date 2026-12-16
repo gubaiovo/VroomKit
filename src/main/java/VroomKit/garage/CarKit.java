@@ -31,6 +31,10 @@ final class CarKit extends Item {
     static final DeferredItem<GuideBook> GUIDE = ITEMS.registerItem("guide", GuideBook::new, p -> p.stacksTo(1));
     private static final DeferredItem<CarKit> STARTER = ITEMS.registerItem("starter_box", CarKit::new, p -> p.stacksTo(1));
 
+    private static final DeferredItem<CarKit> LONG = ITEMS.registerItem("long_box", CarKit::new, p -> p.stacksTo(1));
+    private static final DeferredItem<CarKit> SHORT_FRAME = ITEMS.registerItem("board_short", CarKit::new, p -> p.stacksTo(1));
+    private static final DeferredItem<CarKit> LONG_FRAME = ITEMS.registerItem("board_long", CarKit::new, p -> p.stacksTo(1));
+
     private CarKit(Properties properties) {
         super(properties);
     }
@@ -95,24 +99,39 @@ final class CarKit extends Item {
     // Craft previews, failed quick moves and recipe book icons must never create a car.
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
-        if (owner instanceof ServerPlayer player && fresh(stack) && player.tickCount % 5 == 0) {
+        if (owner instanceof ServerPlayer player && player.tickCount % 5 == 0 && fresh(stack)
+                && (stack.is(STARTER.get()) || stack.is(LONG.get()))) {
             openBox(player, stack);
         }
     }
 
     private static boolean fresh(ItemStack stack) {
-        return stack.getItem() == STARTER.get() && stack.getCount() == 1 && !stack.has(DataComponents.CUSTOM_DATA);
+        return stack.getItem() instanceof CarKit && !stack.is(KIT.get()) && stack.getCount() == 1
+                && !stack.has(DataComponents.CUSTOM_DATA);
     }
 
     private static void openBox(ServerPlayer player, ItemStack stack) {
         if (!DriveServer.allowed(player)) return;
         try {
             var garage = GarageData.open(player.level().getServer());
-            var car = garage.create(player.getUUID(), "S-01");
-            bind(stack, garage.pair(player.getUUID(), car.id()));
+            var origin = stack.is(SHORT_FRAME.get()) ? Vehicle.Origin.SHORT_FRAME
+                    : stack.is(LONG_FRAME.get()) ? Vehicle.Origin.LONG_FRAME
+                    : stack.is(LONG.get()) ? Vehicle.Origin.LONG_STARTER : Vehicle.Origin.STARTER;
+            String name = switch (origin) {
+                case LONG_STARTER -> "L-01";
+                case SHORT_FRAME -> "S-00";
+                case LONG_FRAME -> "L-00";
+                default -> "S-01";
+            };
+            var car = garage.create(player.getUUID(), name, origin);
+            var paired = garage.pair(player.getUUID(), car.id());
+            // A bare board stays available as a part until it is used in the main hand.
+            if (origin == Vehicle.Origin.SHORT_FRAME || origin == Vehicle.Origin.LONG_FRAME) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, boxed(paired));
+            } else bind(stack, paired);
             player.getInventory().setChanged();
             player.containerMenu.broadcastChanges();
-            player.sendSystemMessage(message("unboxed", car.id().shortCode()));
+            player.sendSystemMessage(message("unboxed", name, car.id().shortCode()));
         } catch (GarageData.Unavailable problem) {
             if (player.tickCount % 100 == 0) {
                 player.sendOverlayMessage(Component.translatable("vroomkit.garage.error."
@@ -156,7 +175,7 @@ final class CarKit extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer owner && hand == InteractionHand.MAIN_HAND) {
             if (fresh(owner.getMainHandItem())) openBox(owner, owner.getMainHandItem());
-            DriveServer.use(owner, null, false);
+            else DriveServer.use(owner, null, false);
         }
         return InteractionResult.SUCCESS;
     }

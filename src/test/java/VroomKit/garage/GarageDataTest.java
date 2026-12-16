@@ -30,6 +30,23 @@ class GarageDataTest {
     }
 
     @Test
+    void bothFramesAreDrivableAndRetainTheirFactoryOrigins() throws Exception {
+        var garage = new Garage(() -> {});
+        for (var origin : java.util.List.of(Vehicle.Origin.STARTER, Vehicle.Origin.LONG_STARTER,
+                Vehicle.Origin.SHORT_FRAME, Vehicle.Origin.LONG_FRAME)) {
+            var car = garage.create(owner, "Test", origin);
+            var set = car.spec().tuning();
+            assertEquals(origin.name().startsWith("LONG") ? 18 : 14, set.board().studs);
+            assertEquals(origin.name().endsWith("FRAME"), car.spec().body().pieces().isEmpty());
+            assertEquals(VroomKit.motion.Tuning.standard(set.board(), VroomKit.motion.Tires.ROAD), set);
+            assertEquals(origin, garage.pair(owner, car.id()).origin());
+        }
+        var loaded = GarageData.decode(GarageFormat.encode(garage.snapshot())).requireGarage();
+        assertEquals(garage.snapshot(), loaded.snapshot());
+        assertThrows(IllegalArgumentException.class, () -> garage.create(owner, "Invalid", Vehicle.Origin.SPROUT));
+    }
+
+    @Test
     void upgradesOriginalCarsAndBlueprintsWithoutReassigningIdentity() throws Exception {
         var original = cars().snapshot();
         for (int schema : new int[]{1, 2, 3, 4, 5}) {

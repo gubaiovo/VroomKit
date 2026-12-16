@@ -131,13 +131,16 @@ final class GarageFormat {
         var owner = UUID.fromString(rawOwner);
         if (!owner.toString().equals(rawOwner)) throw new IllegalArgumentException("Invalid owner");
         var source = required(tag, "source", CompoundTag.class);
+        var origin = version >= 5 ? value(Vehicle.Origin.class, text(tag, "origin"))
+                : source.isEmpty() ? Vehicle.Origin.STARTER : Vehicle.Origin.DESIGN;
+        if (version == 5 && origin.ordinal() > Vehicle.Origin.REBUILT.ordinal()) {
+            throw new IllegalArgumentException("Invalid legacy origin");
+        }
         return new Vehicle(new Vehicle.Id(text(tag, "id")), owner,
                 required(tag, "holder_version", LongTag.class).value(),
                 value(Vehicle.State.class, text(tag, "state")), text(tag, "name"),
                 readSpec(required(tag, "spec", CompoundTag.class), version),
-                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)), plate,
-                version >= 5 ? value(Vehicle.Origin.class, text(tag, "origin"))
-                        : source.isEmpty() ? Vehicle.Origin.STARTER : Vehicle.Origin.DESIGN);
+                source.isEmpty() ? Optional.empty() : Optional.of(readKey(source)), plate, origin);
     }
 
     private static Blueprint blueprint(CompoundTag tag, int version) {
