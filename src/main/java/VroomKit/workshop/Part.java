@@ -3,7 +3,7 @@ package VroomKit.workshop;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** Dimensions in short-chassis studs and plate layers. Codes are stable on disk. */
+/** Dimensions in studs and plate layers. Codes are stable on disk. */
 public enum Part {
     BRICK(1, 2, 2, 2),
     TILE(2, 2, 2, 1),

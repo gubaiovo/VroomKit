@@ -2,6 +2,7 @@ package VroomKit.workshop;
 
 import VroomKit.VroomKitMod;
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Workbench.Result;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,13 +18,27 @@ public final class Materials {
     private Materials() {}
 
     public static Map<String, Integer> delta(Shell before, Shell after, Tires oldSet, Tires newSet) {
+        return delta(before, after, Tuning.standard(before.board(), oldSet), Tuning.standard(after.board(), newSet));
+    }
+
+    public static Map<String, Integer> delta(Shell before, Shell after, Tuning oldSet, Tuning newSet) {
+        if (before.board() != oldSet.board() || after.board() != newSet.board()) {
+            throw new IllegalArgumentException("Wrong board");
+        }
         var bill = new LinkedHashMap<String, Integer>();
         after.costFrom(before).forEach((key, count) -> bill.put(key.key(), count));
-        if (oldSet != newSet) {
-            bill.put(newSet.item, 1);
-            bill.put(oldSet.item, -1);
-        }
+        change(bill, oldSet.board().item(), newSet.board().item());
+        change(bill, oldSet.drive().item, newSet.drive().item);
+        change(bill, oldSet.tires().item, newSet.tires().item);
+        change(bill, oldSet.spring().item, newSet.spring().item);
         return bill;
+    }
+
+    private static void change(Map<String, Integer> bill, String before, String after) {
+        if (!before.equals(after)) {
+            bill.put(after, 1);
+            bill.put(before, -1);
+        }
     }
 
     public static ItemStack stack(String part) {

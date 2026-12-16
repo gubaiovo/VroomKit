@@ -1,6 +1,8 @@
 package VroomKit.workshop;
 
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
+import VroomKit.motion.Tuning.Board;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,60 @@ import static VroomKit.workshop.Shell.Conflict.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShellTest {
+    @Test
+    void longBoardsUseAdditionalRowsWithoutReinterpretingOldPieceIds() {
+        assertEquals(2 << 13 | 3 << 11 | 4 << 8 | 12 << 4 | 6, new Piece(TILE, 6, 12, 4, 3).packed());
+        for (int z : new int[]{14, 15, 16, 17}) {
+            var lamp = new Piece(LIGHT, 3, z, 0, 2);
+            assertEquals(lamp, Piece.unpack(lamp.packed()));
+            assertThrows(IllegalArgumentException.class, () -> Piece.unpack(lamp.packed() | 1 << 17));
+            var shell = new Shell(List.of(lamp), Board.LONG).checked();
+            assertEquals(shell, Shell.unpack(shell.packed(), Board.LONG).checked());
+            assertThrows(IllegalArgumentException.class, () -> Shell.unpack(shell.packed()).checked());
+        }
+        assertEquals(18, Draft.cat(Board.LONG).checked().length());
+        assertEquals(14, Shell.STOCK.length());
+        assertFalse(Shell.EMPTY.sameLayout(new Shell(List.of(), Board.LONG)));
+        assertEquals(WHEEL, Shell.reserved(Board.LONG, 1, 16, 0));
+        assertNull(Shell.reserved(Board.LONG, 1, 12, 0));
+        assertEquals(EDGE, Shell.reserved(Board.LONG, 1, 18, 0));
+    }
+
+    @Test
+    void boardPreviewIsReadOnlyAndDropsOnlyInvalidOrDisconnectedPieces() {
+        var safe = new Piece(LIGHT, 3, 1, 0, 1);
+        var longShell = new Shell(List.of(safe, new Piece(LIGHT, 6, 17, 0, 0),
+                new Piece(BRICK, 0, 10, 0, 0), new Piece(WINDOW, 0, 10, 2, 0)), Board.LONG).checked();
+        var draft = new Draft(longShell);
+        var preview = longShell.preview(Board.SHORT);
+        assertEquals(Map.of(1, EDGE, 2, WHEEL, 3, FLOATING), preview.removed());
+        assertEquals(longShell, draft.current());
+        assertFalse(draft.canUndo());
+        draft.transfer(preview);
+        assertEquals(List.of(safe), draft.current().pieces());
+        assertEquals(Tuning.STOCK, draft.tuning());
+        assertThrows(IllegalArgumentException.class, () -> draft.transfer(preview));
+        draft.undo();
+        assertEquals(longShell, draft.current());
+        assertEquals(Board.LONG, draft.tuning().board());
+        draft.redo();
+        assertEquals(preview.kept(), draft.current());
+    }
+
+    @Test
+    void aFullConversionIsReversibleWithoutExchangingUnchangedParts() {
+        var draft = new Draft(Shell.STOCK);
+        var next = new Tuning(Board.LONG, Tuning.Drive.CLIMB, Tires.TREAD, Tuning.Spring.HIGH);
+        draft.transfer(draft.current().preview(Board.LONG));
+        draft.tune(next);
+        var cost = Materials.delta(Shell.STOCK, draft.current(), Tuning.STOCK, draft.tuning());
+        assertEquals(Map.of("board_long", 1, "board_short", -1, "drive_climb", 1, "drive_even", -1,
+                "tire_tread", 1, "tire_road", -1, "spring_high", 1, "spring_low", -1), cost);
+        var back = Materials.delta(draft.current(), Shell.STOCK, draft.tuning(), Tuning.STOCK);
+        cost.forEach((part, count) -> assertEquals(-count, back.get(part)));
+        assertThrows(IllegalArgumentException.class, () -> new Assembly(Shell.STOCK, next));
+    }
+
     @Test
     void restoringInADifferentOrderKeepsTheFactoryShape() {
         var reverse = new Shell(Shell.STOCK.pieces().reversed()).checked();

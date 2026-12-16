@@ -1,6 +1,8 @@
 package VroomKit.workshop;
 
+import VroomKit.motion.Tuning.Board;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -10,7 +12,7 @@ import java.util.Map;
 import static VroomKit.workshop.Part.*;
 
 /** Cosmetic geometry only. Driving never reads the number, shape or mass of these parts. */
-public record Shell(List<Piece> pieces) {
+public record Shell(List<Piece> pieces, Board board) {
     public static final int WIDTH = 8, LENGTH = 14, LAYERS = 6;
     public static final int LIMIT = 128;
     public static final Shell EMPTY = new Shell(List.of());
@@ -27,9 +29,35 @@ public record Shell(List<Piece> pieces) {
             new Piece(TILE, 2, 7, 3, 0), new Piece(TILE, 4, 7, 3, 0),
             new Piece(LIGHT, 1, 0, 0, 0), new Piece(LIGHT, 6, 0, 0, 0))).checked();
 
+    private static final Shell LONG_STOCK = estate();
+
+    private static Shell estate() {
+        var sections = new ArrayList<Piece>();
+        for (var p : STOCK.pieces) {
+            sections.add(p.z() < 8 ? p : new Piece(p.part(), p.x(), p.z() + 4, p.y(), p.turn()));
+        }
+        for (int z = 8; z <= 10; z += 2) {
+            for (int x = 0; x < WIDTH; x += 2) sections.add(new Piece(BRICK, x, z, 0, 0));
+        }
+        sections.add(new Piece(WINDOW, 2, 8, 2, 0));
+        sections.add(new Piece(WINDOW, 2, 10, 2, 0));
+        for (int z = 9; z <= 11; z += 2) {
+            sections.add(new Piece(TILE, 2, z, 3, 0));
+            sections.add(new Piece(TILE, 4, z, 3, 0));
+        }
+        return new Shell(sections, Board.LONG).checked();
+    }
+
+    public static Shell stock(Board board) { return board == Board.SHORT ? STOCK : LONG_STOCK; }
+
+    public int length() { return board.studs; }
+
     public enum Conflict { EDGE, WHEEL, CAMERA, OVERLAP, FLOATING }
 
+    public Shell(List<Piece> pieces) { this(pieces, Board.SHORT); }
+
     public Shell {
+        java.util.Objects.requireNonNull(board);
         if (pieces.size() > LIMIT) throw new IllegalArgumentException("Too many shell pieces");
         pieces = List.copyOf(pieces);
     }
@@ -39,9 +67,11 @@ public record Shell(List<Piece> pieces) {
         return this;
     }
 
-    public static Shell unpack(int[] codes) {
+    public static Shell unpack(int[] codes) { return unpack(codes, Board.SHORT); }
+
+    public static Shell unpack(int[] codes, Board board) {
         if (codes.length > LIMIT) throw new IllegalArgumentException("Oversized shell");
-        return new Shell(Arrays.stream(codes).mapToObj(Piece::unpack).toList());
+        return new Shell(Arrays.stream(codes).mapToObj(Piece::unpack).toList(), board);
     }
 
     public int[] packed() {
@@ -50,7 +80,7 @@ public record Shell(List<Piece> pieces) {
 
     /** Reattaching a light changes edit order, not the assembled model. */
     public boolean sameLayout(Shell other) {
-        if (pieces.size() != other.pieces.size()) return false;
+        if (board != other.board || pieces.size() != other.pieces.size()) return false;
         var a = packed();
         var b = other.packed();
         Arrays.sort(a);
@@ -58,29 +88,32 @@ public record Shell(List<Piece> pieces) {
         return Arrays.equals(a, b);
     }
 
-    public static Conflict reserved(int x, int z, int y) {
-        if (x < 0 || z < 0 || y < 0 || x >= WIDTH || z >= LENGTH || y >= LAYERS) return Conflict.EDGE;
-        if (y < 2 && (x < 2 || x >= 6) && (z >= 1 && z <= 4 || z >= 9 && z <= 12)) return Conflict.WHEEL;
+    public static Conflict reserved(int x, int z, int y) { return reserved(Board.SHORT, x, z, y); }
+
+    public static Conflict reserved(Board board, int x, int z, int y) {
+        if (x < 0 || z < 0 || y < 0 || x >= WIDTH || z >= board.studs || y >= LAYERS) return Conflict.EDGE;
+        if (y < 2 && (x < 2 || x >= 6)
+                && (z >= 1 && z <= 4 || z >= board.studs - 5 && z <= board.studs - 2)) return Conflict.WHEEL;
         if (x >= 3 && x <= 4 && z <= 4 && y >= 3) return Conflict.CAMERA;
         return null;
     }
 
     public Map<Integer, Conflict> conflicts() {
         var bad = new LinkedHashMap<Integer, Conflict>();
-        var cells = new int[WIDTH * LENGTH * LAYERS];
+        var cells = new int[WIDTH * length() * LAYERS];
         Arrays.fill(cells, -1);
         for (int i = 0; i < pieces.size(); i++) {
             var p = pieces.get(i);
-            if (p.x() + p.width() > WIDTH || p.z() + p.length() > LENGTH || p.top() > LAYERS) {
+            if (p.x() + p.width() > WIDTH || p.z() + p.length() > length() || p.top() > LAYERS) {
                 bad.put(i, Conflict.EDGE);
                 continue;
             }
             for (int z = p.z(); z < p.z() + p.length(); z++) {
                 for (int x = p.x(); x < p.x() + p.width(); x++) {
                     for (int y = p.y(); y < p.top(); y++) {
-                        var reason = reserved(x, z, y);
+                        var reason = reserved(board, x, z, y);
                         if (reason != null) bad.putIfAbsent(i, reason);
-                        int key = (y * LENGTH + z) * WIDTH + x;
+                        int key = (y * length() + z) * WIDTH + x;
                         if (cells[key] != -1) {
                             bad.putIfAbsent(cells[key], Conflict.OVERLAP);
                             bad.putIfAbsent(i, Conflict.OVERLAP);
@@ -110,6 +143,17 @@ public record Shell(List<Piece> pieces) {
             if (!anchored[i]) bad.putIfAbsent(i, Conflict.FLOATING);
         }
         return Map.copyOf(bad);
+    }
+
+    /** Keep front-relative coordinates. Removing obstructed supports can also detach their upper pieces. */
+    public record Transfer(Shell source, Shell kept, Map<Integer, Conflict> removed) {}
+
+    public Transfer preview(Board board) {
+        var projected = new Shell(pieces, board);
+        var removed = projected.conflicts();
+        var kept = new ArrayList<Piece>();
+        for (int i = 0; i < pieces.size(); i++) if (!removed.containsKey(i)) kept.add(pieces.get(i));
+        return new Transfer(this, new Shell(kept, board).checked(), removed);
     }
 
     /** Positive quantities are required, negative quantities must be returned. */
