@@ -55,6 +55,30 @@ final class RideMesh extends ToyMesh {
         box(x - width * .52f, y - r * .18f, z - r * .18f, x + width * .52f, y + r * .18f, z + r * .18f, AMBER);
     }
 
+    static RideMesh boat() {
+        var m = new RideMesh();
+        int marine = 0xff1278b6;
+        m.prism(-.218f, -.105f, -.362f, .218f, .105f, .266f, .165f, marine, .02f);
+        m.box(-.2f, .101f, -.32f, .2f, .14f, .23f, CREAM);
+        m.prism(-.177f, -.047f, .254f, .177f, .157f, .372f, .194f, marine, .02f);
+        m.prism(-.096f, .06f, .362f, .096f, .18f, .469f, .223f, AQUA, .015f);
+        m.box(-.121f, .143f, -.165f, .121f, .231f, .024f, AMBER);
+        m.box(-.128f, .183f, -.212f, .128f, .317f, -.147f, RED);
+        m.box(-.105f, .118f, -.443f, .105f, .248f, -.33f, INK);
+        m.box(-.111f, .242f, -.452f, .111f, .273f, -.32f, RED);
+        m.box(-.148f, .177f, .123f, .148f, .281f, .166f, TEAL);
+        m.box(-.174f, .274f, .122f, .174f, .294f, .17f, AQUA);
+        m.prism(-.06f, .156f, .182f, .06f, .205f, .392f, .217f, CREAM);
+        for (int side : new int[]{-1, 1}) {
+            float x = .215f * side;
+            m.prism(x - .041f, .018f, -.39f, x + .041f, .172f, .26f, .222f, CREAM, .022f);
+            m.prism(x - .045f, .045f, -.394f, x + .045f, .096f, .23f, .127f, RED, .009f);
+            m.box(x - .022f, .153f, -.296f, x + .022f, .197f, -.191f, AMBER);
+            m.box(x - .031f, .155f, .198f, x + .031f, .238f, .244f, GLOW);
+        }
+        return m;
+    }
+
     static RideMesh rails() {
         var m = new RideMesh();
         m.section(-.42, LoopTrack.ENTRY, 24, TEAL);

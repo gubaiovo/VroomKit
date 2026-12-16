@@ -3,7 +3,8 @@ package VroomKit.ride;
 import net.minecraft.world.phys.Vec3;
 
 public enum RideKind {
-    LOOP("loop_racer", .25, .19);
+    LOOP("loop_racer", .25, .19),
+    BOAT("puddle_boat", .25, .238);
 
     public final String id;
     public final double scale;

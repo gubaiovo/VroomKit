@@ -1099,5 +1099,13 @@
   "vroomkit.ride.state.jump": "已飞出 · 保持车头对正浅蓝轨",
   "vroomkit.ride.state.caught": "已接轨 · 滑向终点",
   "vroomkit.ride.state.missed": "没对上接轨点 · 按 %3$s 复位后加速直飞",
-  "vroomkit.ride.state.finish": "接轨成功 · 按 %3$s 再来一次"
+  "vroomkit.ride.state.finish": "接轨成功 · 按 %3$s 再来一次",
+
+  "item.vroomkit.puddle_boat": "雨滴艇",
+  "vroomkit.ride.puddle_boat.use": "站稳在岸上，主手右击开阔水面下水。",
+  "vroomkit.ride.puddle_boat.room": "请对准静水，艇身和水面上方都要留空。",
+  "vroomkit.ride.state.float": "%1$s 前进  %4$s 倒船  %5$s / %6$s 掌舵  %2$s 刹停",
+  "vroomkit.ride.state.bank": "靠岸减速 · %4$s 倒船或 %5$s / %6$s 调头",
+  "vroomkit.ride.state.beached": "已搁浅 · %4$s 倒船或 %3$s 回下水点",
+  "vroomkit.ride.state.limit": "快到活动边界了 · 请调头或按 %3$s 复位"
 }

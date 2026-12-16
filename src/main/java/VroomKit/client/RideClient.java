@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.VroomKitMod;
+import VroomKit.ride.RideKind;
 import VroomKit.ride.RidePose;
 import VroomKit.ride.RideStatus;
 import com.mojang.math.Axis;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 final class RideClient {
     private record Frame(RideStatus ride, RidePose pose) {}
     private static final ContextKey<Frame> KEY = new ContextKey<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "ride"));
-    private static final RideMesh RAILS = RideMesh.rails(), CAR = RideMesh.racer();
+    private static final RideMesh RAILS = RideMesh.rails(), CAR = RideMesh.racer(), BOAT = RideMesh.boat();
     private static RidePose previous;
     private static boolean onboard;
     private static RideStatus current;
@@ -73,6 +74,10 @@ final class RideClient {
             var eye = p.offset(0, .462, .085);
             return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, eye), (float) p.yaw(), 8 - (float) p.pitch());
         }
+        if (current.kind() != RideKind.LOOP) {
+            var target = RidePose.local(pivot, p.yaw(), .32, 1.02, -2.25);
+            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw() + 7, 15);
+        }
         double rise = 1.18 - .43 * (pivot.y - current.anchor().y() - .29);
         var target = RidePose.local(pivot, current.heading(), 1.78, rise, -2.65);
         float pitch = (float) Math.toDegrees(Math.atan2(rise, 3.19)) - 10;
@@ -85,10 +90,15 @@ final class RideClient {
         var phase = Component.translatable("item.vroomkit." + current.kind().id);
         var hint = text("state." + pose.state().name().toLowerCase(Locale.ROOT),
                 options.keyUp.getTranslatedKeyMessage(), options.keyJump.getTranslatedKeyMessage(),
-                DriveKeys.RESET.getTranslatedKeyMessage());
+                DriveKeys.RESET.getTranslatedKeyMessage(), options.keyDown.getTranslatedKeyMessage(),
+                options.keyLeft.getTranslatedKeyMessage(), options.keyRight.getTranslatedKeyMessage());
         var keys = text(onboard ? "onboard" : "steady", DriveKeys.VIEW.getTranslatedKeyMessage(),
                 DriveKeys.RESET.getTranslatedKeyMessage(), DriveKeys.STORE.getTranslatedKeyMessage());
-        SiteHud.strip(g, phase, hint, keys, pose.state() == RidePose.State.MISSED ? PanelScreen.GOLD : PanelScreen.MINT);
+        boolean attention = switch (pose.state()) {
+            case MISSED, LIMIT, BANK, BEACHED -> true;
+            default -> false;
+        };
+        SiteHud.strip(g, phase, hint, keys, attention ? PanelScreen.GOLD : PanelScreen.MINT);
     }
 
     private static Component text(String key, Object... args) {
@@ -145,8 +155,12 @@ final class RideClient {
         stack.pushPose();
         stack.translate(relative.x, relative.y, relative.z);
         orient(stack, pose);
-        draw(event, CAR);
+        draw(event, switch (frame.ride.kind()) {
+            case LOOP -> CAR;
+            case BOAT -> BOAT;
+        });
         stack.popPose();
+        if (frame.ride.kind() != RideKind.LOOP) return;
         var origin = frame.ride.anchor().subtract(eye);
         stack.pushPose();
         stack.translate(origin.x, origin.y, origin.z);

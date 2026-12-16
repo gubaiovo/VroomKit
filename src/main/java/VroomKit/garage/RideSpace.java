@@ -49,6 +49,19 @@ final class RideSpace {
                 && state.getFluidState().isEmpty() && state.isFaceSturdy(level, pos, Direction.UP);
     }
 
+    static boolean water(ServerPlayer player, Vec3 point) {
+        var level = player.level();
+        var hull = AABB.ofSize(point.add(0, .37, 0), .94, .74, .94);
+        if (!clear(player, hull)) return false;
+        var low = BlockPos.containing(point.x - .28, point.y - .01, point.z - .28);
+        var high = BlockPos.containing(point.x + .28, point.y - .01, point.z + .28);
+        for (var pos : BlockPos.betweenClosed(low, high)) {
+            if (!level.getBlockState(pos).is(Blocks.WATER) || !level.getFluidState(pos).isSource()
+                    || !player.mayInteract(level, pos)) return false;
+        }
+        return true;
+    }
+
     static boolean rails(ServerPlayer player, Vec3 anchor, double heading) {
         var other = RidePose.local(anchor, heading, -1, 4.85, LoopTrack.LENGTH - 1);
         var room = new AABB(anchor, other).inflate(.49, 0, .49);

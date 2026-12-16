@@ -6,7 +6,7 @@ import static VroomKit.control.DriveInput.*;
 import static VroomKit.ride.RidePose.State.*;
 
 /** One portable rail set. The two lanes meet through a pitched loop, with no crossing at the foot. */
-public final class LoopTrack {
+public final class LoopTrack implements RideMotion {
     public static final int LENGTH = 14;
     public static final double BED = .102, RADIUS = 1.78, ENTRY = 4, ARC = 2 * Math.PI * RADIUS;
     public static final double RAMP = 6.8, LIP = 8.2, RECEIVE = 9.82, STOP = 13;

@@ -4,7 +4,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** Contact point in the world, Minecraft yaw, nose-up pitch and right bank in degrees. */
 public record RidePose(Vec3 at, double yaw, double pitch, double bank, double speed, State state) {
-    public enum State { READY, GUIDED, LOOP, JUMP, CAUGHT, MISSED, FINISH }
+    public enum State {
+        READY, GUIDED, LOOP, JUMP, CAUGHT, MISSED, FINISH,
+        FLOAT, BANK, BEACHED, LIMIT
+    }
 
     public Vec3 offset(double left, double up, double ahead) {
         var p = new Vec3(left, up, ahead).zRot((float) -Math.toRadians(bank)).xRot((float) Math.toRadians(pitch));

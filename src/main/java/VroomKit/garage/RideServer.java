@@ -2,6 +2,8 @@ package VroomKit.garage;
 
 import VroomKit.control.DriveInput;
 import VroomKit.ride.LoopTrack;
+import VroomKit.ride.PuddleBoat;
+import VroomKit.ride.RideMotion;
 import VroomKit.ride.RideKind;
 import VroomKit.ride.RidePose;
 import VroomKit.ride.RideStatus;
@@ -14,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -31,7 +34,7 @@ final class RideServer {
     private final Seat seat;
     private final Vec3 anchor;
     private final float heading;
-    private LoopTrack track;
+    private RideMotion motion;
     private int sequence, keys, silence;
     private boolean suspended;
 
@@ -53,9 +56,23 @@ final class RideServer {
         this.anchor = anchor;
         this.heading = heading;
         this.exit = exit;
-        track = new LoopTrack(anchor, heading);
+        motion = deploy();
         seat = new Seat(level);
-        seat.snapTo(kind.seat(track.pose()), heading, 0);
+        seat.snapTo(kind.seat(motion.pose()), heading, 0);
+    }
+
+    private RideMotion deploy() {
+        return switch (kind) {
+            case LOOP -> new LoopTrack(anchor, heading);
+            case BOAT -> new PuddleBoat(anchor, heading, p -> RideSpace.water(owner, p));
+        };
+    }
+
+    private static boolean fits(ServerPlayer player, RideKind kind, Vec3 anchor, float heading) {
+        return switch (kind) {
+            case LOOP -> RideSpace.rails(player, anchor, heading);
+            case BOAT -> RideSpace.water(player, anchor);
+        };
     }
 
     static RideServer active(ServerPlayer player) {
@@ -80,7 +97,7 @@ final class RideServer {
         }
         var anchor = Vec3.atBottomCenterOf(pos);
         float heading = player.getDirection().toYRot();
-        if (!RideSpace.rails(player, anchor, heading)) {
+        if (!fits(player, kit.kind, anchor, heading)) {
             player.sendOverlayMessage(RideKit.text(kit.kind.id + ".room"));
             return;
         }
@@ -113,7 +130,11 @@ final class RideServer {
             suspended = false;
             silence = 0;
             if (in.keys() == RECOVER) {
-                track = new LoopTrack(anchor, heading);
+                if (!fits(owner, kind, anchor, heading)) {
+                    close(true, kind.id + ".room");
+                    return;
+                }
+                motion = deploy();
                 keys = 0;
             } else keys = in.keys();
         }
@@ -136,7 +157,7 @@ final class RideServer {
             close(true, "packed");
             return;
         }
-        if (!RideSpace.rails(owner, anchor, heading)) {
+        if (kind == RideKind.LOOP && !RideSpace.rails(owner, anchor, heading)) {
             close(true, "rail_removed");
             return;
         }
@@ -145,10 +166,10 @@ final class RideServer {
             close(true, "closed");
             return;
         }
-        track.tick(silence <= 5 ? keys : 0);
-        RidePose pose = track.pose();
+        motion.tick(silence <= 5 ? keys : 0);
+        RidePose pose = motion.pose();
         if ((pose.state() == RidePose.State.JUMP || pose.state() == RidePose.State.MISSED)
-                && !RideSpace.clear(owner, net.minecraft.world.phys.AABB.ofSize(pose.at().add(0, .3, 0), .85, .6, .85))) {
+                && !RideSpace.clear(owner, AABB.ofSize(pose.at().add(0, .3, 0), .85, .6, .85))) {
             close(true, "rail_removed");
             return;
         }
@@ -159,7 +180,7 @@ final class RideServer {
     }
 
     private void sync(boolean end) {
-        PacketDistributor.sendToPlayer(owner, new RideStatus(token, kind, anchor, heading, track.pose(), end));
+        PacketDistributor.sendToPlayer(owner, new RideStatus(token, kind, anchor, heading, motion.pose(), end));
     }
 
     void close(boolean notify, String reason) {
@@ -167,7 +188,7 @@ final class RideServer {
         if (owner.getVehicle() == seat) owner.stopRiding();
         seat.discard();
         if (owner.level() == level && owner.isAlive() && !owner.isRemoved() && !owner.isPassenger()) {
-            if (!exit.restore(owner, track.pose().at())) reason = "sealed";
+            if (!exit.restore(owner, motion.pose().at())) reason = "sealed";
         } else SeatReturn.clear(owner);
         if (notify && !owner.isRemoved()) {
             sync(true);

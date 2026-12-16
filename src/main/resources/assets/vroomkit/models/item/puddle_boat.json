@@ -1,0 +1,83 @@
+{
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [
+        28,
+        218,
+        0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        155,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.53,
+        0.53,
+        0.53
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        72,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        2.4,
+        1
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  },
+  "textures": {
+    "particle": "#blue",
+    "blue": "minecraft:block/light_blue_concrete",
+    "white": "minecraft:block/quartz_block_side",
+    "ink": "minecraft:block/black_concrete",
+    "red": "minecraft:block/red_concrete",
+    "gold": "minecraft:block/yellow_concrete",
+    "aqua": "minecraft:block/cyan_concrete"
+  },
+  "elements": [
+    {"name":"Hull","from":[3,4,4],"to":[13,7,14],"faces":{"north":{"texture":"#blue"},"south":{"texture":"#blue"},"east":{"texture":"#blue"},"west":{"texture":"#blue"},"up":{"texture":"#blue"},"down":{"texture":"#blue"}}},
+    {"name":"Bow","from":[4,5,2],"to":[12,8,5],"faces":{"north":{"texture":"#blue"},"south":{"texture":"#blue"},"east":{"texture":"#blue"},"west":{"texture":"#blue"},"up":{"texture":"#blue"},"down":{"texture":"#blue"}}},
+    {"name":"Nose","from":[6,6,0],"to":[10,8,3],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"Deck","from":[4,7,4],"to":[12,7.5,14],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"Seat","from":[6,7,9],"to":[10,9,12],"faces":{"north":{"texture":"#gold"},"south":{"texture":"#gold"},"east":{"texture":"#gold"},"west":{"texture":"#gold"},"up":{"texture":"#gold"},"down":{"texture":"#gold"}}},
+    {"name":"Back","from":[6,7,11],"to":[10,10,12],"faces":{"north":{"texture":"#red"},"south":{"texture":"#red"},"east":{"texture":"#red"},"west":{"texture":"#red"},"up":{"texture":"#red"},"down":{"texture":"#red"}}},
+    {"name":"Motor","from":[6,5,13],"to":[10,10,16],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Hood","from":[6,10,13],"to":[10,11,16],"faces":{"north":{"texture":"#red"},"south":{"texture":"#red"},"east":{"texture":"#red"},"west":{"texture":"#red"},"up":{"texture":"#red"},"down":{"texture":"#red"}}},
+    {"name":"Shield","from":[4,7,5.5],"to":[12,10,7],"faces":{"north":{"texture":"#aqua"},"south":{"texture":"#aqua"},"east":{"texture":"#aqua"},"west":{"texture":"#aqua"},"up":{"texture":"#aqua"},"down":{"texture":"#aqua"}}},
+    {"name":"Bow light","from":[7,8,1],"to":[9,9,3],"faces":{"north":{"texture":"#gold"},"south":{"texture":"#gold"},"east":{"texture":"#gold"},"west":{"texture":"#gold"},"up":{"texture":"#gold"},"down":{"texture":"#gold"}}},
+    {"name":"Rim","from":[2,6,3],"to":[4,8.5,14],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"Band","from":[1.9,5.75,3],"to":[4.1,7,14],"faces":{"north":{"texture":"#red"},"south":{"texture":"#red"},"east":{"texture":"#red"},"west":{"texture":"#red"},"up":{"texture":"#red"},"down":{"texture":"#red"}}},
+    {"name":"Rim","from":[12,6,3],"to":[14,8.5,14],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"Band","from":[11.9,5.75,3],"to":[14.1,7,14],"faces":{"north":{"texture":"#red"},"south":{"texture":"#red"},"east":{"texture":"#red"},"west":{"texture":"#red"},"up":{"texture":"#red"},"down":{"texture":"#red"}}}
+  ]
+}

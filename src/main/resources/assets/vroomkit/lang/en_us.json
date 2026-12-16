@@ -1099,5 +1099,13 @@
   "vroomkit.ride.state.jump": "Airborne · Line up with the blue rails",
   "vroomkit.ride.state.caught": "Back on track · Roll to the finish",
   "vroomkit.ride.state.missed": "Missed · %3$s to reset. Jump straight at speed.",
-  "vroomkit.ride.state.finish": "Clean landing · %3$s to ride again"
+  "vroomkit.ride.state.finish": "Clean landing · %3$s to ride again",
+
+  "item.vroomkit.puddle_boat": "Puddle Boat",
+  "vroomkit.ride.puddle_boat.use": "Stand on dry land and use on open water.",
+  "vroomkit.ride.puddle_boat.room": "Aim at still water with room for the hull and rider.",
+  "vroomkit.ride.state.float": "%1$s Power   %4$s Reverse   %5$s / %6$s Steer   %2$s Stop",
+  "vroomkit.ride.state.bank": "Near shore · %4$s Reverse or %5$s / %6$s Turn",
+  "vroomkit.ride.state.beached": "Grounded · %4$s Reverse or %3$s Return to launch",
+  "vroomkit.ride.state.limit": "Near the edge · Turn back or press %3$s to reset"
 }
