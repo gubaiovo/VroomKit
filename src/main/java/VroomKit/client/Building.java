@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import static VroomKit.client.DriveKeys.*;
@@ -27,7 +29,12 @@ final class Building {
     Track track;
     ToyMesh mesh, selection;
     int selected = -1;
-    private int age;
+    private int age, hintTicks;
+    private Component hint, receipt;
+    private Part requestedPart;
+    private int before;
+    private boolean unavailable, undoRequested;
+    private SiteAim.Miss miss = SiteAim.Miss.BLANK;
     private boolean firstHit = true;
     private boolean busy, leaving, home;
     private List<SiteAim> filters;
@@ -69,8 +76,18 @@ final class Building {
 
     private void update(SiteEdit next) {
         if (busy) BuildTrace.event("receipt-" + next.note().name(), next.amount());
+        boolean undo = undoRequested && next.undo() && (next.note() == Note.PLACED
+                || next.note() == Note.REMOVED || next.note() == Note.CHANGED);
+        undoRequested = false;
+        receipt = null;
+        if (next.amount() == 1 && requestedPart != null && (next.note() == Note.PLACED || next.note() == Note.REMOVED)) {
+            int now = stock(requestedPart);
+            if (now == before + (next.note() == Note.PLACED ? -1 : 1)) {
+                receipt = t(next.note() == Note.PLACED ? "paid" : "refund", part(requestedPart), before, now);
+            }
+        }
         view = next;
-        age = 0;
+        hintTicks = age = 0;
         busy = false;
         if (leaving) {
             send(Action.EXIT, null, "");
@@ -80,6 +97,7 @@ final class Building {
         filters = SiteAim.filters(track);
         if (!filters.contains(filter)) filter = SiteAim.ALL;
         rebuild();
+        if (undo) send(Action.UNDO, null, "");
     }
 
     private void rebuild() {
@@ -90,15 +108,31 @@ final class Building {
     }
 
     private void pick() {
-        int at = filter.pick(Minecraft.getInstance().player, view.plan().origin(), track);
+        var hit = filter.trace(Minecraft.getInstance().player, view.plan().origin(), track);
+        int at = hit.index();
+        miss = hit.miss();
         if (firstHit && at >= 0) {
             firstHit = false;
             BuildTrace.event("first-hit", at);
         }
-        if (at != selected) {
+        boolean paid = at >= 0 && view.installed().has(at);
+        boolean blocked = at >= 0 && !paid && (stock(track.part(at)) == 0 || obstructed(at));
+        if (at != selected || blocked != unavailable) {
             selected = at;
-            selection = at < 0 ? null : PlanMesh.selection(track, at, view.installed().has(at));
+            unavailable = blocked;
+            selection = at < 0 ? null : PlanMesh.selection(track, at, paid, blocked);
         }
+    }
+
+    private boolean obstructed(int at) {
+        var game = Minecraft.getInstance();
+        var box = SiteAim.bounds(track, at).move(view.plan().origin());
+        var center = box.getCenter();
+        var pos = BlockPos.containing(center.x, box.minY, center.z);
+        if (!game.level.isEmptyBlock(pos)) return true;
+        var cell = new AABB(pos);
+        return cell.intersects(game.player.getBoundingBox())
+                || !game.level.getEntities(game.player, cell, e -> !e.isSpectator()).isEmpty();
     }
 
     void cycle() {
@@ -113,6 +147,8 @@ final class Building {
     void send(Action action, Part replacement, String name) {
         if (busy || editor != this) return;
         busy = true;
+        requestedPart = selected >= 0 && (action == Action.PLACE || action == Action.REMOVE) ? track.part(selected) : null;
+        before = requestedPart == null ? 0 : stock(requestedPart);
         ClientPacketDistributor.sendToServer(new Request(view.token(), action, selected, filter, replacement, name));
     }
 
@@ -126,40 +162,55 @@ final class Building {
         if (game.player == null || game.level == null) { clear(); return; }
         if (game.isPaused() || game.gui.screen() != null || game.gui.overlay() != null) return;
         editor.age++;
+        if (editor.hintTicks > 0) editor.hintTicks--;
         if (home || exit) editor.finish(home);
-        else if (!editor.busy) {
+        else if (editor.busy) {
+            if (undo) editor.undoRequested = true;
+            if (undo || layer || tools) editor.hint(t("waiting"));
+        } else {
             editor.pick();
             if (tools) game.gui.setScreen(new BuildingScreen(editor, false));
             else if (undo) {
                 if (editor.view.undo()) editor.send(Action.UNDO, null, "");
-                else game.player.sendOverlayMessage(t("no_undo"));
+                else editor.hint(t("no_undo"));
             } else if (layer) editor.cycle();
         }
     }
 
+    private void hint(Component text) {
+        hint = text;
+        hintTicks = 46;
+    }
+
     void click(Minecraft game, boolean remove) {
         if (busy || leaving) {
-            game.player.sendOverlayMessage(t("waiting"));
+            hint(t("waiting"));
             return;
         }
         pick();
-        if (editor.selected < 0) game.player.sendOverlayMessage(t("aim"));
-        else if (editor.view.installed().has(editor.selected)) {
-            if (remove) editor.send(Action.REMOVE, null, "");
-            else game.gui.setScreen(new BuildingScreen(editor, true));
-        } else if (!remove) editor.send(Action.PLACE, null, "");
-        else game.player.sendOverlayMessage(t("unpaid"));
+        if (selected < 0) hint(t(remove ? "no_remove" : "no_place"));
+        else if (view.installed().has(selected)) {
+            if (remove) send(Action.REMOVE, null, "");
+            else game.gui.setScreen(new BuildingScreen(this, true));
+        } else if (!remove) send(Action.PLACE, null, "");
+        else hint(t(unavailable ? "not_installed" : "unpaid"));
     }
 
     Component target() {
-        if (selected < 0) return t("aim");
+        if (selected < 0) return t(switch (miss) {
+            case FAR -> "far";
+            case OBSTRUCTED -> "obstructed";
+            default -> "aim";
+        });
         var item = track.part(selected);
         int have = stock(item);
-        boolean paid = view.installed().has(selected);
-        return t(paid ? "placed_part" : "outline", part(item), track.layer(selected) + 1, have, have == 0 ? 1 : 0);
+        String key = view.installed().has(selected) ? "placed_part" : have == 0 ? "need_one"
+                : unavailable ? "occupied" : "outline";
+        return t(key, part(item), track.layer(selected) + 1, have, CONNECT.getTranslatedKeyMessage());
     }
 
     private Component feedback() {
+        if (receipt != null) return receipt;
         if (view.note() == Note.BLOCKED) {
             var issue = view.issue();
             if (issue.problem() == Problem.SELF) return t("step");
@@ -174,35 +225,17 @@ final class Building {
     }
 
     private void hud(GuiGraphicsExtractor g) {
-        int width = g.guiWidth(), mid = width / 2;
-        g.fill(0, 0, width, 37, 0xE0091925);
-        var status = t("progress", view.title(), view.installed().pieces().size(), track.size(),
-                RESET.getTranslatedKeyMessage(), layer());
-        line(g, status, mid, 10, width - 18, MINT);
-        var actions = t("controls", CONNECT.getTranslatedKeyMessage(), UNDO.getTranslatedKeyMessage(),
-                RELEASE.getTranslatedKeyMessage(), HANDBOOK.getTranslatedKeyMessage());
-        line(g, actions, mid, 25, width - 18, WHITE);
-        int y = g.guiHeight() / 2 + 24;
-        var goal = target();
-        int span = Math.min(width / 2 - 6, Minecraft.getInstance().font.width(goal) / 2 + 10);
-        g.fill(mid - span, y - 9, mid + span, y + 10, 0xDB081A28);
-        line(g, goal, mid, y, span * 2 - 12, view.installed().has(selected) ? GOLD : WHITE);
-        if (age < 90) {
-            var notice = feedback();
-            int half = Math.min(width / 2 - 6, Minecraft.getInstance().font.width(notice) / 2 + 10);
-            g.fill(mid - half, 41, mid + half, 59, 0xDB081A28);
-            line(g, notice, mid, 50, half * 2 - 12, view.note().warning() ? BAD : MINT);
+        var keys = t("controls", view.installed().pieces().size(), track.size(), RESET.getTranslatedKeyMessage(),
+                layer(), CONNECT.getTranslatedKeyMessage(), UNDO.getTranslatedKeyMessage(), RELEASE.getTranslatedKeyMessage());
+        boolean paid = selected >= 0 && view.installed().has(selected);
+        var aim = target();
+        SiteHud.strip(g, t("editing"), aim, keys, unavailable ? BAD : paid ? GOLD : MINT);
+        if (busy) SiteHud.message(g, t("pending"), GOLD);
+        else if (hintTicks > 0) SiteHud.message(g, hint, GOLD);
+        else if (age < 70) {
+            var message = feedback();
+            if (!message.equals(aim)) SiteHud.message(g, message, view.note().warning() ? BAD : MINT);
         }
-    }
-
-    private static void line(GuiGraphicsExtractor g, Component label, int cx, int cy, int limit, int color) {
-        var font = Minecraft.getInstance().font;
-        int width = Math.max(1, font.width(label));
-        float scale = Math.min(1, (float) limit / width);
-        g.pose().pushMatrix();
-        g.pose().translate(cx - width * scale / 2, cy - 4 * scale).scale(scale);
-        g.text(font, label, 0, 0, color, false);
-        g.pose().popMatrix();
     }
 
     static void render(GuiGraphicsExtractor g) {

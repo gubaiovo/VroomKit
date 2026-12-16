@@ -43,6 +43,20 @@ class SiteEditTest {
         }
     }
 
+    @Test void reportingWhyARayMissesNeverExtendsItsReachOrCutsThroughAWall() {
+        var track = street.layout(0).track();
+        var spot = SiteAim.bounds(track, 1).getCenter();
+        var eye = spot.add(0, 4, 0);
+        var down = new Vec3(0, -1, 0);
+        var aim = SiteAim.ALL;
+        assertEquals(new SiteAim.Hit(1, SiteAim.Miss.NONE), aim.trace(track, eye, spot, down, true));
+        assertEquals(new SiteAim.Hit(-1, SiteAim.Miss.FAR), aim.trace(track, eye, eye.add(down), down, false));
+        assertEquals(new SiteAim.Hit(-1, SiteAim.Miss.OBSTRUCTED), aim.trace(track, eye, eye.add(down), down, true));
+        var up = down.reverse();
+        assertEquals(new SiteAim.Hit(-1, SiteAim.Miss.BLANK), aim.trace(track, eye, eye.add(up), up, false));
+        assertEquals(new SiteAim.Hit(-1, SiteAim.Miss.BLANK), SiteAim.SCENERY.trace(track, eye, spot, down, true));
+    }
+
     @Test void aRayOverTheLowEndOfASlopeDoesNotSelectThinAir() {
         for (int turns = 0; turns < 4; turns++) {
             var track = street.layout(turns).track();

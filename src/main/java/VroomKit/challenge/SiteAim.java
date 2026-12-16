@@ -8,6 +8,7 @@ import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Shared by the visual picker and the authoritative server. Only real blocks cut off the ray. */
@@ -41,6 +42,27 @@ public record SiteAim(Group group, int level) {
         if (index >= track.tiles().size()) return TrackShape.prop(track.props().get(index - track.tiles().size()));
         var t = track.tiles().get(index);
         return new AABB(t.x(), t.low(), t.z(), t.x() + 1, t.high() + TrackShape.THICKNESS, t.z() + 1);
+    }
+
+    public enum Miss { NONE, BLANK, FAR, OBSTRUCTED }
+
+    /** Only the clipped ray is actionable. A longer ray supplies a reason, never an edit target. */
+    public record Hit(int index, Miss miss) {}
+
+    public Hit trace(Player player, BlockPos origin, Track track) {
+        var from = player.getEyePosition().subtract(Vec3.atLowerCornerOf(origin));
+        var look = player.getViewVector(1);
+        var stop = player.pick(player.blockInteractionRange(), 1, false);
+        var end = stop.getLocation().subtract(Vec3.atLowerCornerOf(origin));
+        return trace(track, from, end, look, stop.getType() == HitResult.Type.BLOCK);
+    }
+
+    Hit trace(Track track, Vec3 from, Vec3 end, Vec3 look, boolean clipped) {
+        int hit = pick(track, from, end);
+        if (hit >= 0) return new Hit(hit, Miss.NONE);
+        int beyond = pick(track, from, from.add(look.scale(128)));
+        if (beyond < 0) return new Hit(-1, Miss.BLANK);
+        return new Hit(-1, clipped ? Miss.OBSTRUCTED : Miss.FAR);
     }
 
     public int pick(Player player, BlockPos anchor, Track track) {
