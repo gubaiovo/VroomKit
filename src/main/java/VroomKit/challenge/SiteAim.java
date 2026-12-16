@@ -1,6 +1,7 @@
 package VroomKit.challenge;
 
 import VroomKit.challenge.SiteParts.Group;
+import VroomKit.challenge.Track.Part;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
@@ -39,7 +40,7 @@ public record SiteAim(Group group, int level) {
     public static AABB bounds(Track track, int index) {
         if (index >= track.tiles().size()) return TrackShape.prop(track.props().get(index - track.tiles().size()));
         var t = track.tiles().get(index);
-        return new AABB(t.x(), t.low(), t.z(), t.x() + 1, t.high() + .10, t.z() + 1);
+        return new AABB(t.x(), t.low(), t.z(), t.x() + 1, t.high() + TrackShape.THICKNESS, t.z() + 1);
     }
 
     public int pick(Player player, BlockPos anchor, Track track) {
@@ -55,14 +56,26 @@ public record SiteAim(Group group, int level) {
         for (int i = 0; i < track.size(); i++) {
             if (!includes(track, i)) continue;
             var box = bounds(track, i);
-            var point = box.clip(from, end);
-            if (point.isEmpty()) continue;
-            double distance = point.get().distanceToSqr(from);
+            double distance = distance(box, from, end);
+            if (distance >= nearest) continue;
+            if (track.part(i) == Part.SLOPE) {
+                // The upper corner of a ramp's enclosing cuboid is empty.
+                distance = Double.POSITIVE_INFINITY;
+                for (int step = 0; step < TrackShape.STEPS; step++) {
+                    distance = Math.min(distance, distance(TrackShape.step(track, i, step), from, end));
+                }
+            }
             if (distance < nearest) {
                 nearest = distance;
                 hit = i;
             }
         }
         return hit;
+    }
+
+    private static double distance(AABB box, Vec3 from, Vec3 end) {
+        if (box.contains(from)) return 0;
+        var point = box.clip(from, end);
+        return point.isEmpty() ? Double.POSITIVE_INFINITY : point.get().distanceToSqr(from);
     }
 }

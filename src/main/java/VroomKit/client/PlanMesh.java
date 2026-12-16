@@ -4,6 +4,7 @@ import VroomKit.challenge.SiteAim;
 import VroomKit.challenge.SiteParts;
 import VroomKit.challenge.Track;
 import VroomKit.challenge.Track.Part;
+import VroomKit.challenge.TrackShape;
 import java.util.List;
 import net.minecraft.world.phys.AABB;
 
@@ -19,25 +20,33 @@ final class PlanMesh {
             var part = track.part(i);
             int tint = part == Part.LAUNCH ? 0x9EFFB546 : part == Part.TRAY ? 0x9E9AE358
                     : part.scenery() ? 0x3663C9EC : 0x6037DED5;
-            float x = (float) box.minX, z = (float) box.minZ, y = (float) box.minY;
-            float u = (float) box.maxX, v = (float) box.maxZ, h = (float) box.maxY;
             if (part == Part.SLOPE) {
-                var t = track.tiles().get(i);
-                var from = track.tiles().get(i - 1);
-                int start = mesh.mark();
-                mesh.prism(-.48f, y, -.48f, .48f, .1f + .5f * t.fromHalf(), .48f,
-                        .1f + .5f * t.toHalf(), tint);
-                mesh.move(start, (float) -Math.atan2(t.dz(from), t.dx(from)), x + .5f, 0, z + .5f, 0);
-            } else mesh.box(x + .025f, y + .01f, z + .025f, u - .025f, h - .01f, v - .025f, tint);
+                for (int j = 0; j < TrackShape.STEPS; j++) {
+                    var step = TrackShape.step(track, i, j);
+                    ghost(mesh, step, tint);
+                    border(mesh, step.deflate(.01), .012f, 0xC06CEFD4, false);
+                }
+                continue;
+            }
+            ghost(mesh, box, tint);
             border(mesh, box.deflate(.022), .014f, part.scenery() ? 0x785EBBEB : 0xC06CEFD4, false);
         }
         return mesh;
     }
 
+    private static void ghost(ToyMesh mesh, AABB box, int tint) {
+        mesh.box((float) box.minX + .018f, (float) box.minY + .005f, (float) box.minZ + .018f,
+                (float) box.maxX - .018f, (float) box.maxY - .005f, (float) box.maxZ - .018f, tint);
+    }
+
     static ToyMesh selection(Track track, int slot, boolean paid) {
         var mesh = new ToyMesh();
-        var box = SiteAim.bounds(track, slot).inflate(.012);
-        border(mesh, box, .032f, paid ? 0xFFFFC44D : 0xFF89FFF1, true);
+        int color = paid ? 0xFFFFC44D : 0xFF89FFF1;
+        if (track.part(slot) == Part.SLOPE) {
+            for (int i = 0; i < TrackShape.STEPS; i++) {
+                border(mesh, TrackShape.step(track, slot, i).inflate(.008), .021f, color, true);
+            }
+        } else border(mesh, SiteAim.bounds(track, slot).inflate(.012), .032f, color, true);
         return mesh;
     }
 

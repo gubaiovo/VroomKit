@@ -297,7 +297,7 @@ final class Placement {
                         return;
                     }
                 }
-                ToySites.reload(player, db.state());
+                ToySites.changed(player, db.state(), mode == Mode.MOVE ? offer.previous.id() : offer.order.id());
                 if (mode == Mode.RECOVER || mode == Mode.STRIP) {
                     StudioPage.returned(player, offer.previous, offer.view.title(), offer.view.materials());
                 }

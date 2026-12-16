@@ -43,6 +43,21 @@ class SiteEditTest {
         }
     }
 
+    @Test void aRayOverTheLowEndOfASlopeDoesNotSelectThinAir() {
+        for (int turns = 0; turns < 4; turns++) {
+            var track = street.layout(turns).track();
+            for (int i = 0; i < track.tiles().size(); i++) {
+                var tile = track.tiles().get(i);
+                if (tile.part() != Part.SLOPE) continue;
+                int low = tile.fromHalf() < tile.toHalf() ? 0 : TrackShape.STEPS - 1;
+                var center = TrackShape.step(track, i, low).getCenter();
+                var from = center.add(0, .72, 0);
+                assertEquals(-1, SiteAim.ROAD.pick(track, from, center.add(0, .12, 0)));
+                assertEquals(i, SiteAim.ROAD.pick(track, from, center));
+            }
+        }
+    }
+
     @Test void placingOnePieceDoesNotTreatTheEntirePlanAsNewlyOccupied() {
         var plan = street.layout(0).track().relativeToStart();
         var before = SiteParts.EMPTY.fill(plan, Group.ROAD, 0);

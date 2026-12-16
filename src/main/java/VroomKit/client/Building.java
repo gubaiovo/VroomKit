@@ -190,7 +190,7 @@ final class Building {
             var notice = feedback();
             int half = Math.min(width / 2 - 6, Minecraft.getInstance().font.width(notice) / 2 + 10);
             g.fill(mid - half, 41, mid + half, 59, 0xDB081A28);
-            line(g, notice, mid, 50, half * 2 - 12, view.note().ordinal() >= Note.BLOCKED.ordinal() ? BAD : MINT);
+            line(g, notice, mid, 50, half * 2 - 12, view.note().warning() ? BAD : MINT);
         }
     }
 

@@ -10,7 +10,7 @@ import VroomKit.challenge.ToyLayout.Update;
 import VroomKit.garage.Projects.Build;
 import VroomKit.motion.Chassis.State;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -134,18 +134,22 @@ final class ToySites {
 
     private final ServerLevel level;
     private final List<Site> sites = new ArrayList<>();
-    private final Set<BlockPos> reserved = new HashSet<>();
+    private final Map<BlockPos, UUID> reserved = new HashMap<>();
     private final ServerPlayer player;
 
     private ToySites(ServerPlayer player, Projects projects) {
         this.player = player;
         level = player.level();
         for (var build : projects.builds()) {
-            if (!level.dimension().identifier().toString().equals(build.dimension())) continue;
-            var site = new Site(build.id(), layout(build, projects.shelf()));
-            sites.add(site);
-            if (site.layout.pins() == null) reserved.addAll(site.cells);
+            if (level.dimension().identifier().toString().equals(build.dimension())) add(build, projects.shelf());
         }
+    }
+
+    private Site add(Build build, WorkShelf shelf) {
+        var site = new Site(build.id(), layout(build, shelf));
+        sites.add(site);
+        if (site.layout.pins() == null) for (var cell : site.cells) reserved.put(cell, site.id);
+        return site;
     }
 
     static ToyLayout layout(Build build, WorkShelf shelf) {
@@ -202,10 +206,10 @@ final class ToySites {
         if (!result.clear()) return result;
         if (layout.pins() == null) {
             var state = LOADED.get(player.level().getServer());
+            if (state == null || state.level != player.level()) return result;
             for (var cell : site.cells) {
-                if (!reserved(player.level(), cell)) continue;
-                if (moving != null && state.sites.stream().anyMatch(s -> s.id.equals(moving) && s.cells.contains(cell))) continue;
-                return new Check(Problem.OVERLAP, cell);
+                var owner = state.reserved.get(cell);
+                if (owner != null && !owner.equals(moving)) return new Check(Problem.OVERLAP, cell);
             }
         }
         return result;
@@ -220,7 +224,7 @@ final class ToySites {
 
     static boolean reserved(ServerLevel level, BlockPos pos) {
         var state = LOADED.get(level.getServer());
-        return state != null && state.level == level && state.reserved.contains(pos);
+        return state != null && state.level == level && state.reserved.containsKey(pos);
     }
 
     static void reload(ServerPlayer player, Projects projects) {
@@ -228,6 +232,30 @@ final class ToySites {
         LOADED.put(player.level().getServer(), current);
         PacketDistributor.sendToPlayer(player, new Update(Update.CLEAR, null, 0, false));
         for (var site : current.sites) site.refresh(player);
+    }
+
+    /** One edit must not clear unrelated sites, their lights, or their progress. */
+    static void changed(ServerPlayer player, Projects projects, UUID id) {
+        var state = LOADED.get(player.level().getServer());
+        if (state == null || state.player != player || state.level != player.level()) {
+            reload(player, projects);
+            return;
+        }
+        var previous = state.sites.stream().filter(site -> site.id.equals(id)).findFirst().orElse(null);
+        if (previous != null) {
+            state.sites.remove(previous);
+            for (var cell : previous.cells) state.reserved.remove(cell, id);
+        }
+        for (var build : projects.builds()) {
+            if (!build.id().equals(id) || !state.level.dimension().identifier().toString().equals(build.dimension())) continue;
+            var next = state.add(build, projects.shelf());
+            next.refresh(player);
+            if (next.visible) return;
+            break;
+        }
+        if (previous != null && previous.visible) {
+            PacketDistributor.sendToPlayer(player, new Update(id, null, 0, false));
+        }
     }
 
     static void load(ServerPlayer player) {

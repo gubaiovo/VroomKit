@@ -15,7 +15,15 @@ import net.minecraft.resources.Identifier;
 public record SiteEdit(UUID token, UUID site, String title, ToyLayout plan, SiteParts installed, boolean undo,
                        Note note, int amount, Check issue, Map<Part, Integer> missing) implements CustomPacketPayload {
     public enum Note { OPEN, OPEN_ROAD, RESUMED, PLACED, REMOVED, CHANGED, UNDONE, SAVED, BLOCKED, AIM, FULL,
-        MISSING, SUPPORT, UNCHANGED, NAME, EXPIRED, CLOSED }
+        MISSING, SUPPORT, UNCHANGED, NAME, EXPIRED, CLOSED;
+
+        public boolean warning() {
+            return switch (this) {
+                case BLOCKED, AIM, FULL, MISSING, SUPPORT, UNCHANGED, NAME, EXPIRED -> true;
+                default -> false;
+            };
+        }
+    }
     public enum Action { PLACE, REMOVE, REPLACE, ROAD, SCENERY, LEVEL, ALL, UNDO, SAVE, EXIT }
 
     public static final Type<SiteEdit> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "edit_site"));

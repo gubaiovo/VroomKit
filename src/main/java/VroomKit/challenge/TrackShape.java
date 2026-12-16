@@ -21,6 +21,18 @@ public final class TrackShape {
         return tile.low() + rise * THICKNESS;
     }
 
+    /** Relative to the drawing origin, shared by collision, crosshair targeting and outlines. */
+    public static AABB step(Track road, int index, int step) {
+        var tile = road.tiles().get(index);
+        var last = road.tiles().get(index - 1);
+        int dx = tile.dx(last), dz = tile.dz(last);
+        double halfX = dx == 0 ? .5 : .5 / STEPS, halfZ = dz == 0 ? .5 : .5 / STEPS;
+        double dist = (step + .5) / STEPS - .5;
+        double x = tile.x() + .5 + dx * dist, z = tile.z() + .5 + dz * dist;
+        double base = tread(tile, step);
+        return new AABB(x - halfX, base, z - halfZ, x + halfX, base + THICKNESS, z + halfZ);
+    }
+
     public static List<AABB> boxes(BlockPos origin, Track road) {
         return boxes(origin, road, null);
     }
@@ -30,19 +42,10 @@ public final class TrackShape {
         for (int index = 0; index < road.tiles().size(); index++) {
             if (fitted != null && !fitted.has(index)) continue;
             var t = road.tiles().get(index);
-            var cell = origin.offset(t.x(), 0, t.z());
             if (t.part() == Part.SLOPE) {
-                var last = road.tiles().get(index - 1);
-                int dx = t.dx(last), dz = t.dz(last);
-                double halfX = dx == 0 ? .5 : .5 / STEPS, halfZ = dz == 0 ? .5 : .5 / STEPS;
-                for (int i = 0; i < STEPS; i++) {
-                    double dist = (i + .5) / STEPS - .5;
-                    double x = .5 + dx * dist, z = .5 + dz * dist;
-                    double base = tread(t, i);
-                    result.add(new AABB(x - halfX, base, z - halfZ, x + halfX, base + THICKNESS, z + halfZ).move(cell));
-                }
+                for (int i = 0; i < STEPS; i++) result.add(step(road, index, i).move(origin));
             } else {
-                result.add(new AABB(0, t.low(), 0, 1, t.low() + THICKNESS, 1).move(cell));
+                result.add(new AABB(0, t.low(), 0, 1, t.low() + THICKNESS, 1).move(origin.offset(t.x(), 0, t.z())));
             }
         }
         for (int i = 0; i < road.props().size(); i++) {

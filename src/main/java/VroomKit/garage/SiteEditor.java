@@ -203,7 +203,7 @@ final class SiteEditor {
         }
         current = next;
         installed = after;
-        ToySites.reload(player, db.state());
+        ToySites.changed(player, db.state(), seed.id());
         respond(action == Action.UNDO ? Note.UNDONE : change < 0 ? Note.REMOVED : change == 0 ? Note.CHANGED : Note.PLACED,
                 Math.abs(change), Check.CLEAR, Map.of());
     }

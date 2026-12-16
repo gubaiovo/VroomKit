@@ -2,6 +2,8 @@ package VroomKit.client;
 
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.SiteAim;
+import VroomKit.challenge.SiteParts;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.Footprint;
 import VroomKit.challenge.ToyLayout.Update;
@@ -32,6 +34,7 @@ final class ToyRenderer {
             Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "toys"));
     private static final Map<UUID, Frame> installed = new LinkedHashMap<>();
     private static Frame ghost;
+    private static boolean drawing;
     private record Frame(ToyLayout layout, ToyMesh mesh, Check issue, List<AABB> obstacles) {}
     private static final int DARK = 0xFF1C3543, WHITE = 0xFFFFF0BC, MINT = 0xFF4AD9BC, GOLD = 0xFFFFAD32;
 
@@ -45,11 +48,12 @@ final class ToyRenderer {
     static void update(Update change) {
         if (change.id().equals(Update.CLEAR)) clear();
         else if (change.layout() == null) installed.remove(change.id());
-        else installed.put(change.id(), frame(change.layout(), change.passed(), change.lit(), null));
+        else installed.put(change.id(), frame(change.layout(), change.passed(), change.lit(), null, false));
     }
 
-    private static Frame frame(ToyLayout layout, int passed, boolean lit, Check preview) {
-        var mesh = layout.track() != null ? new CourseMesh(layout, lit) : new ToyMesh();
+    private static Frame frame(ToyLayout layout, int passed, boolean lit, Check preview, boolean plan) {
+        var mesh = plan ? PlanMesh.draw(layout.track(), SiteParts.EMPTY, SiteAim.ALL)
+                : layout.track() != null ? new CourseMesh(layout, lit) : new ToyMesh();
         if (layout.end() != null) bridge(mesh, layout);
         if (layout.pins() != null) {
             var points = layout.pins().points();
@@ -133,13 +137,10 @@ final class ToyRenderer {
             if (editor.selection != null) display.add(new Frame(editor.view.plan(), editor.selection, null, List.of()));
         } else if (game.gui.screen() instanceof Preview preview && preview.layout() != null) {
             var layout = preview.layout();
-            if (ghost == null || !ghost.layout.equals(layout) || !ghost.issue.equals(preview.problem())) {
-                if (preview.drawing()) {
-                    var mesh = PlanMesh.draw(layout.track(), VroomKit.challenge.SiteParts.EMPTY, VroomKit.challenge.SiteAim.ALL);
-                    int height = layout.clearance().stream().mapToInt(p -> p.getY() - layout.origin().getY() + 1).max().orElse(1);
-                    SiteMarks.draw(mesh, layout.track(), Footprint.of(layout.track()), height, layout.origin(), preview.problem());
-                    ghost = new Frame(layout, mesh, preview.problem(), List.of());
-                } else ghost = frame(layout, 0, false, preview.problem());
+            if (ghost == null || drawing != preview.drawing() || !ghost.layout.equals(layout)
+                    || !ghost.issue.equals(preview.problem())) {
+                drawing = preview.drawing();
+                ghost = frame(layout, 0, false, preview.problem(), drawing);
             }
             display.add(ghost);
         } else ghost = null;
