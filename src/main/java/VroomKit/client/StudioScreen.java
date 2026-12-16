@@ -45,7 +45,7 @@ final class StudioScreen extends PanelScreen {
     private WorkshopCamera camera = WorkshopCamera.HOME;
     private List<FormattedCharSequence> json;
     private int divider, info, span, turns, scroll, maxScroll;
-    private boolean sent, drag, moved, raw;
+    private boolean sent, drag, moved, raw, roadOnly;
     private double startX, startY;
     private String error = "";
 
@@ -59,15 +59,36 @@ final class StudioScreen extends PanelScreen {
             if (work.design() instanceof Body body) {
                 car = CarItemModel.workshop(body.shell(), body.paint(), body.tuning(), WorkshopPlan.AUTO);
             } else route = RouteDraft.of(work.design());
-            var costs = work.design().bill();
-            costs.keySet().stream()
-                    .sorted(Comparator.comparing((String k) -> !view.missing().containsKey(k)).thenComparing(k -> k))
-                    .forEach(k -> {
-                        int count = costs.get(k);
-                        bill.add(new Cost(k.equals("planks") ? t("wood") : Materials.stack(k).getHoverName(), (count > 0 ? "×" : "+") + Math.abs(count),
-                                view.missing().getOrDefault(k, 0)));
-                    });
+            estimate(work.design());
         }
+    }
+
+    private void estimate(Design design) {
+        bill.clear();
+        if (view.mode() == Mode.SUBSTITUTE && !roadOnly) {
+            for (var row : view.rows()) {
+                var fallback = Materials.stack(row.caption()).getHoverName().getString();
+                bill.add(new Cost(Component.literal(row.title()), "→ " + fallback, 0));
+            }
+        }
+        var costs = design.bill();
+        costs.keySet().stream()
+                .sorted(Comparator.comparing((String k) -> !view.missing().containsKey(k)).thenComparing(k -> k))
+                .forEach(k -> {
+                    int count = costs.get(k);
+                    bill.add(new Cost(k.equals("planks") ? t("wood") : Materials.stack(k).getHoverName(),
+                            (count > 0 ? "×" : "+") + Math.abs(count), view.missing().getOrDefault(k, 0)));
+                });
+    }
+
+    private void layer(boolean isolated) {
+        roadOnly = isolated;
+        var road = (Road) work.design();
+        if (isolated) road = road.roadOnly();
+        route = RouteDraft.of(road);
+        for (int i = 0; i < turns; i++) route = route.rotate();
+        estimate(road);
+        scroll = maxScroll = 0;
     }
 
     private static Component t(String key, Object... args) {
@@ -81,8 +102,8 @@ final class StudioScreen extends PanelScreen {
         if (player == null) return;
         try {
             if (files.size() != 1) throw new IOException();
-            var incoming = WorkFiles.dropped(files.getFirst());
-            ClientPacketDistributor.sendToServer(new Request(Studio.DROP, Action.DROP, 0, incoming.json()));
+            var incoming = WorkFiles.preview(files.getFirst());
+            ClientPacketDistributor.sendToServer(new Request(Studio.DROP, Action.DROP, 0, incoming.document()));
         } catch (WorkCodec.Invalid bad) {
             player.sendSystemMessage(t("reject." + id(bad.issue)));
         } catch (IllegalArgumentException | IOException bad) {
@@ -111,6 +132,7 @@ final class StudioScreen extends PanelScreen {
     @Override public void removed() { send(Action.CLOSE); }
 
     private void change(Page next) {
+        if (roadOnly && next != Page.DETAIL) layer(false);
         page = next;
         tools = new RouteTools();
         raw = false;
@@ -160,20 +182,36 @@ final class StudioScreen extends PanelScreen {
             footer(1, 2, "write", () -> send(Action.EXPORT));
             return;
         }
-        if (route != null) button("rotate", t("rotate"), left + 10, bottom - 72, divider - left - 12, 19, false, this::rotate);
+        if (route != null) {
+            int area = divider - left - 12;
+            boolean canFilter = page == Page.DETAIL && view.mode() != Mode.CONFLICT
+                    && work.design() instanceof Road road && road.hasScenery();
+            if (canFilter) {
+                button("layer", t(roadOnly ? "show_full" : "show_road"), left + 10 + area / 2, bottom - 72,
+                        area - area / 2, 19, roadOnly, () -> {
+                            layer(!roadOnly);
+                            rebuildWidgets();
+                        });
+            }
+            button("rotate", t(canFilter ? "short_turn" : "rotate"), left + 10, bottom - 72,
+                    canFilter ? area / 2 - 3 : area, 19, false, this::rotate);
+        }
         if (page == Page.EDIT) {
             fields();
             return;
         }
         switch (view.mode()) {
             case DETAIL -> {
-                boolean ready = view.missing().isEmpty() && !view.full();
+                boolean ready = bill.stream().noneMatch(c -> c.lack() > 0) && !view.full();
                 int count = ready ? 3 : 2;
                 footer(0, count, view.revisable() ? "edit" : "fork", () -> change(Page.EDIT));
                 footer(1, count, "export", () -> change(Page.EXPORT));
-                if (ready) footer(2, 3, car == null ? "build" : "make", () -> submit(Action.BUILD, turns, ""));
+                if (ready) footer(2, 3, roadOnly ? "build_road" : car == null ? "build" : "make",
+                        () -> submit(Action.BUILD, turns | (roadOnly ? Studio.ROAD_ONLY : 0), ""));
             }
-            case IMPORT -> footer(0, 1, "accept", () -> send(Action.ACCEPT));
+            case IMPORT, SUBSTITUTE -> footer(0, 1,
+                    roadOnly ? "take_road" : view.mode() == Mode.SUBSTITUTE ? "replace" : "accept",
+                    () -> submit(Action.ACCEPT, roadOnly ? Studio.ROAD_ONLY : 0, ""));
             case CONFLICT -> footer(0, 1, "fork", () -> change(Page.EDIT));
             default -> throw new IllegalStateException();
         }
@@ -445,7 +483,7 @@ final class StudioScreen extends PanelScreen {
         if (!error.isEmpty()) fit(g, t(error), divider, bottom - 42, w - 22, BAD);
         else if (!view.notice().isEmpty() && (page == Page.DETAIL || page == Page.LIST)) {
             boolean ok = switch (view.notice()) {
-                case "same", "saved", "imported", "written" -> true;
+                case "same", "saved", "imported", "road_imported", "written" -> true;
                 default -> false;
             };
             fit(g, t(view.notice()), divider, bottom - 42, w - 22, ok ? MINT : BAD);
@@ -498,7 +536,7 @@ final class StudioScreen extends PanelScreen {
     private void detail(GuiGraphicsExtractor g) {
         var parent = work.parent();
         int y = top + 39;
-        String spec = work.design().kind();
+        String spec = roadOnly ? "track_layer" : work.design().kind();
         if (car == null) {
             line(g, t("direction", t(spec), turns * 90), info, y, span, MINT);
         } else {
@@ -516,7 +554,7 @@ final class StudioScreen extends PanelScreen {
         }
         g.fill(info, y + 13, right - 11, y + 14, CARD);
         y += 20;
-        int total = view.missing().values().stream().mapToInt(Integer::intValue).sum();
+        int total = bill.stream().mapToInt(Cost::lack).sum();
         boolean missing = view.full() || total != 0;
         if (bill.isEmpty()) {
             line(g, t(((Pins) work.design()).stop() ? "stop" : "pass"), info, y, span, WHITE);
@@ -534,12 +572,17 @@ final class StudioScreen extends PanelScreen {
                 var count = Component.literal(cost.quantity());
                 if (cost.lack() > 0) count.append("  ").append(t("need", cost.lack()));
                 int wide = font.width(count);
-                int color = cost.lack() > 0 ? BAD : cost.quantity().startsWith("+") ? MINT : WHITE;
+                int color = cost.lack() > 0 ? BAD : cost.quantity().startsWith("→") ? GOLD
+                        : cost.quantity().startsWith("+") ? MINT : WHITE;
                 line(g, cost.label(), info, y, span - wide - 3, color);
                 line(g, count, right - 11 - wide, y, wide, color);
             }
         }
-        status(g, t(view.mode() == Mode.IMPORT ? "no_charge" : car != null ? "cost_note" : "map_help"));
+        if (view.mode() == Mode.SUBSTITUTE && !roadOnly) {
+            fit(g, t("substitutes"), divider, bottom - 42, w - 22, GOLD);
+        } else if (roadOnly) {
+            fit(g, t(view.mode() == Mode.DETAIL ? "partial_build" : "partial_copy"), divider, bottom - 42, w - 22, MINT);
+        } else status(g, t(view.mode() == Mode.IMPORT ? "no_charge" : car != null ? "cost_note" : "map_help"));
     }
 
     private void export(GuiGraphicsExtractor g) {

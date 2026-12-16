@@ -17,9 +17,10 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
                      String notice) implements CustomPacketPayload {
     public static final UUID DROP = new UUID(0, 0);
     public static final int PAGE = 5;
+    public static final int ROAD_ONLY = 4;
     static final int DOCUMENT = 24 * 1024;
     public enum Tab { SHELF, FILES, SITES }
-    public enum Mode { LIST, DETAIL, IMPORT, CONFLICT, SHELL }
+    public enum Mode { LIST, DETAIL, IMPORT, CONFLICT, SHELL, SUBSTITUTE }
     public enum Action { SHELF, FILES, SITES, PICK, DROP, ACCEPT, CREATE, REVISE, FORK, BUILD, EXPORT, CLOSE }
     public record Row(String kind, String title, String caption) {
         private Row(RegistryFriendlyByteBuf in) { this(in.readUtf(24), in.readUtf(300), in.readUtf(96)); }

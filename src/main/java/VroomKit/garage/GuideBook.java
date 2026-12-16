@@ -100,7 +100,10 @@ final class GuideBook extends Item {
             survey(player, ticket.origin, choice.turns(), ticket.stage.page(delta));
             return;
         }
-        if (ticket.origin == null) return;
+        if (ticket.origin == null) {
+            if (choice.action() == Action.COPY) StudioPage.example(player, ticket.stage);
+            return;
+        }
         var site = CourseSite.at(ticket.origin, choice.turns(), ticket.stage);
         if (choice.action() == Action.CHECK || !site.inspect(player, null, true).clear()) {
             survey(player, ticket.origin, choice.turns(), ticket.stage);

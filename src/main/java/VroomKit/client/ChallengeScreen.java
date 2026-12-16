@@ -82,7 +82,10 @@ final class ChallengeScreen extends Screen {
         point(event.x(), event.y());
         if (flip(300)) send(Action.PREVIOUS);
         else if (flip(386)) send(Action.NEXT);
-        else if (selected() && over(344, 68)) onClose();
+        else if (!selected() && over(12, 212)) {
+            send(Action.COPY);
+            onClose();
+        } else if (selected() && over(344, 68)) onClose();
         else if (over(230, selected() ? 108 : 182)) {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
             else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(large() ? "middle" : "aim"));
@@ -183,6 +186,7 @@ final class ChallengeScreen extends Screen {
             button(g, 109, 115, "peek", false);
             button(g, 230, 108, blocked ? "recheck" : "place", true);
         } else {
+            button(g, 12, 212, "copy", false);
             button(g, 230, 182, "choose", true);
         }
     }

@@ -810,5 +810,18 @@
   "vroomkit.place.add_cost": "Keep the track and add %s scenery pieces.",
   "vroomkit.place.strip_cost": "Keep the track and return %s scenery pieces.",
   "vroomkit.place.stripped": "Scenery packed. The track stays in place.",
-  "vroomkit.place.attached": "Scenery added to the existing track."
+  "vroomkit.place.attached": "Scenery added to the existing track.",
+
+  "vroomkit.course.copy": "Blueprint  ·  Supply your own parts",
+  "vroomkit.studio.short_turn": "Turn · R",
+  "vroomkit.studio.show_full": "Show decor",
+  "vroomkit.studio.show_road": "Track only",
+  "vroomkit.studio.track_layer": "Track layer",
+  "vroomkit.studio.build_road": "Build track",
+  "vroomkit.studio.take_road": "Copy track only",
+  "vroomkit.studio.replace": "Substitute and save",
+  "vroomkit.studio.substitutes": "Missing decor is in gold. Save a copy using the substitutes shown. The source stays intact.",
+  "vroomkit.studio.partial_copy": "Save the track as a copy for free. Import the full file later to add scenery.",
+  "vroomkit.studio.partial_build": "Build just the track now. Editing and export use the full design.",
+  "vroomkit.studio.road_imported": "Track copied. Import the whole file to add scenery from Built."
 }

@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.LocalWork.*;
+import VroomKit.challenge.Official;
 import VroomKit.challenge.Studio;
 import VroomKit.challenge.Studio.*;
 import VroomKit.challenge.WorkCodec;
@@ -79,6 +80,16 @@ public final class StudioPage {
         }
     }
 
+    static void example(ServerPlayer player, Official stage) {
+        if (!Pages.ready(player)) return;
+        Placement.stop(player.level().getServer());
+        try {
+            new StudioPage(player).incoming(Tab.SHELF, 0, LocalWork.example(stage));
+        } catch (WorldFile.Fault issue) {
+            CourseJournal.report(player, issue);
+        }
+    }
+
     private void send(Studio view, List<?> items, LocalWork work) {
         OPEN.put(server, new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work));
         PacketDistributor.sendToPlayer(player, view);
@@ -120,12 +131,39 @@ public final class StudioPage {
     }
 
     private void show(Tab tab, int page, Mode mode, LocalWork work, String notice) {
+        show(tab, page, mode, work, notice, List.of());
+    }
+
+    private void show(Tab tab, int page, Mode mode, LocalWork work, String notice, List<Row> alternatives) {
         var shelf = db.shelf();
         var source = mode == Mode.DETAIL ? shelf : WorkShelf.empty(player.getUUID()).accept(work);
         var costs = db.quote(source, Build.make(work, dimension, BlockPos.ZERO, 0), false);
-        send(new Studio(UUID.randomUUID(), tab, page, 1, List.of(), mode, work.json(),
+        send(new Studio(UUID.randomUUID(), tab, page, 1, alternatives, mode, work.json(),
                 mode == Mode.DETAIL && shelf.canRevise(work), shelf.source(work) == WorkShelf.Source.UNVERIFIED,
                 costs.missing(), costs.full(), notice), List.of(), work);
+    }
+
+    private void incoming(Tab tab, int page, WorkCodec.Preview preview) {
+        if (preview.replacements().isEmpty()) {
+            incoming(tab, page, preview.work());
+            return;
+        }
+        var rows = preview.replacements().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .map(e -> new Row("substitute", e.getKey(), e.getValue().item)).toList();
+        show(tab, page, Mode.SUBSTITUTE, preview.work(), "", rows);
+    }
+
+    private void accept(Session session, boolean roadOnly) {
+        var view = session.view;
+        if (view.mode() != Mode.IMPORT && view.mode() != Mode.SUBSTITUTE) return;
+        var work = session.work;
+        var shelf = db.shelf();
+        if (roadOnly || view.mode() == Mode.SUBSTITUTE) {
+            if (!(work.design() instanceof Road road) || !road.hasScenery()) return;
+            work = shelf.copyOf(work, roadOnly ? road.roadOnly() : road);
+            if (shelf.match(work) == WorkShelf.Match.NEW) db.save(shelf.create(work));
+        } else db.save(shelf.accept(work));
+        show(Tab.SHELF, 0, Mode.DETAIL, work, roadOnly ? "road_imported" : "imported");
     }
 
     private void incoming(Tab tab, int page, LocalWork work) {
@@ -186,21 +224,17 @@ public final class StudioPage {
                 if (request.index() < 0 || request.index() >= session.items.size()) return;
                 switch (session.items.get(request.index())) {
                     case WorkShelf.Entry entry -> show(view.tab(), view.page(), Mode.DETAIL, entry.work(), "");
-                    case String file -> incoming(view.tab(), view.page(), files.read(file));
+                    case String file -> incoming(view.tab(), view.page(), files.preview(file));
                     case Build build -> Placement.recover(player, build.id(), build.end() == null ? null : build.end().pos());
                     default -> throw new IllegalStateException();
                 }
             }
-            case DROP -> incoming(view.tab(), view.page(), LocalWork.read(request.document()));
+            case DROP -> incoming(view.tab(), view.page(), WorkCodec.preview(request.document()));
             case CREATE, REVISE, FORK -> save(session, request);
-            case ACCEPT -> {
-                if (view.mode() != Mode.IMPORT) return;
-                db.save(db.shelf().accept(work));
-                show(Tab.SHELF, 0, Mode.DETAIL, work, "imported");
-            }
+            case ACCEPT -> accept(session, request.index() == Studio.ROAD_ONLY);
             case BUILD, EXPORT -> {
                 if (view.mode() != Mode.DETAIL || db.shelf().match(work) != WorkShelf.Match.SAME) return;
-                if (request.action() == Action.BUILD) construct(session, request.index() & 3, (request.index() & 4) != 0);
+                if (request.action() == Action.BUILD) construct(session, request.index() & 3, (request.index() & Studio.ROAD_ONLY) != 0);
                 else {
                     files.export(work);
                     show(view.tab(), view.page(), Mode.DETAIL, work, "written");
@@ -226,7 +260,7 @@ public final class StudioPage {
             var tab = dropped ? Tab.FILES : session.view.tab();
             int number = dropped ? 0 : session.view.page();
             try {
-                if (dropped) page.incoming(tab, number, LocalWork.read(request.document()));
+                if (dropped) page.incoming(tab, number, WorkCodec.preview(request.document()));
                 else page.act(session, request);
             } catch (WorkCodec.Invalid bad) {
                 page.list(tab, number, "reject." + bad.issue.name().toLowerCase(Locale.ROOT));

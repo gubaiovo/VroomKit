@@ -810,5 +810,18 @@
   "vroomkit.place.add_cost": "保留已有路线，补搭场景将扣 %s 件材料。",
   "vroomkit.place.strip_cost": "保留已有路线，退回 %s 件场景。",
   "vroomkit.place.stripped": "已收回场景，保留路线。",
-  "vroomkit.place.attached": "场景已搭好，原路线不变。"
+  "vroomkit.place.attached": "场景已搭好，原路线不变。",
+
+  "vroomkit.course.copy": "查看蓝图  ·  自备材料",
+  "vroomkit.studio.short_turn": "旋转 · R",
+  "vroomkit.studio.show_full": "显示场景",
+  "vroomkit.studio.show_road": "只看路线",
+  "vroomkit.studio.track_layer": "路线层",
+  "vroomkit.studio.build_road": "只搭路线",
+  "vroomkit.studio.take_road": "只导入路线",
+  "vroomkit.studio.replace": "替换并另存",
+  "vroomkit.studio.substitutes": "缺少金色标出的外部装饰。确认后用右侧材料另存改作，原文件保留。",
+  "vroomkit.studio.partial_copy": "只保存路线副本，不扣料。以后可再导入原文件补搭场景。",
+  "vroomkit.studio.partial_build": "只搭路线，场景以后再补。编辑和导出仍使用完整设计。",
+  "vroomkit.studio.road_imported": "已另存路线。再导入完整蓝图后，可在「已搭建」补搭场景。"
 }
