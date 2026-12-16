@@ -28,6 +28,8 @@ final class SeriesLedger {
 
     private String receipt() { return InventoryCommit.receipt(player, RECEIPT); }
 
+    Inbox.Account account() { return inbox.account(); }
+
     Album album() { return saved == null ? Album.empty(player.getUUID()) : saved; }
 
     private void write(Album next) {

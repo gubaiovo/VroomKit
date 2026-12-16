@@ -17,6 +17,16 @@ abstract class PanelScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public void extractBackground(GuiGraphicsExtractor g) {}
 
+    void navigate(String command) {
+        if (minecraft.player == null || minecraft.gui.screen() != this) return;
+        super.onClose();
+        minecraft.player.connection.sendCommand(command.isEmpty() ? "vroomkit" : "vroomkit " + command);
+    }
+
+    void homeButton() {
+        button("home", Results.text("home"), left + 8, top + 5, 55, 19, false, () -> navigate(""));
+    }
+
     void size(int maxWidth, int maxHeight) {
         w = Math.min(width - 12, maxWidth);
         h = Math.min(height - 12, maxHeight);

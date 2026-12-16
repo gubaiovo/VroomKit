@@ -4,6 +4,7 @@ import VroomKit.Handbook;
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.SeriesResult;
 import VroomKit.challenge.Studio;
 import VroomKit.challenge.ToyLayout;
@@ -74,6 +75,13 @@ public final class DriveClient {
             event.register(Handbook.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new GuideScreen(packet));
+            });
+            event.register(RewardReport.TYPE, (packet, context) -> {
+                var game = Minecraft.getInstance();
+                if (game.player != null && driver == null
+                        && (packet.notice() != RewardReport.Notice.FINISH || game.gui.screen() == null)) {
+                    game.gui.setScreen(new RewardScreen(packet));
+                }
             });
             event.register(CourseBook.Survey.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();

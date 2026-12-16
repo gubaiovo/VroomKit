@@ -24,7 +24,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class GuideBook extends Item {
     private static final Map<MinecraftServer, Ticket> PENDING = new IdentityHashMap<>();
 
-    private static final Map<MinecraftServer, Official> SELECTED = new IdentityHashMap<>();
+    private record Selection(Official stage, int turns) {}
+    private static final Map<MinecraftServer, Selection> SELECTED = new IdentityHashMap<>();
 
     private record Ticket(ServerPlayer owner, ServerLevel level, int slot, ItemStack book, UUID token, BlockPos origin,
                           Official stage, int expires) {
@@ -64,15 +65,36 @@ final class GuideBook extends Item {
         } else if (player.isShiftKeyDown()) {
             RewardPage.open(player, 0);
         } else {
-            survey(player, origin, 0, SELECTED.getOrDefault(player.level().getServer(), Official.C01));
+            var choice = selected(player);
+            survey(player, origin, choice.turns, choice.stage);
         }
+    }
+
+    private static Selection selected(ServerPlayer player) {
+        var known = SELECTED.get(player.level().getServer());
+        if (known != null) return known;
+        try {
+            var last = CourseJournal.latest(player);
+            if (last != null) return new Selection(Official.find(last.manifest().id(), last.manifest().version()), last.turns());
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+        }
+        return new Selection(Official.C01, 0);
+    }
+
+    static int browse(ServerPlayer player, int index, int turns) {
+        if (!Pages.ready(player) || !LocalRules.challenges(player) || index >= Official.ALL.size()) return 0;
+        Placement.stop(player.level().getServer());
+        var choice = index < 0 ? selected(player) : new Selection(Official.ALL.get(index), turns);
+        survey(player, null, choice.turns, choice.stage);
+        return 1;
     }
 
     private static void survey(ServerPlayer player, BlockPos origin, int turns, Official stage) {
         var level = player.level();
         var token = UUID.randomUUID();
         var server = level.getServer();
-        SELECTED.put(server, stage);
+        SELECTED.put(server, new Selection(stage, turns));
         var even = Check.CLEAR;
         var odd = Check.CLEAR;
         if (origin != null) {
@@ -89,12 +111,15 @@ final class GuideBook extends Item {
         var ticket = PENDING.get(server);
         if (ticket == null || ticket.owner != player || !ticket.token.equals(choice.token())) return;
         PENDING.remove(server);
-        if (choice.action() == Action.CLOSE || !LocalRules.challenges(player)) return;
-        if (!ticket.held() || server.getTickCount() > ticket.expires || DriveServer.busy(player)
+        if (!LocalRules.challenges(player)) return;
+        if (ticket.level != player.level() || !DriveServer.allowed(player) || player.containerMenu != player.inventoryMenu
+                || ticket.origin != null && !ticket.held() || server.getTickCount() > ticket.expires || DriveServer.busy(player)
                 || choice.turns() < 0 || choice.turns() > 3) {
             player.sendOverlayMessage(Component.translatable("vroomkit.course.expired"));
             return;
         }
+        SELECTED.put(server, new Selection(ticket.stage, choice.turns()));
+        if (choice.action() == Action.CLOSE) return;
         if (choice.action() == Action.NEXT || choice.action() == Action.PREVIOUS) {
             int delta = choice.action() == Action.NEXT ? 1 : -1;
             survey(player, ticket.origin, choice.turns(), ticket.stage.page(delta));

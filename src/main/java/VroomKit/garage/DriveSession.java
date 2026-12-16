@@ -289,7 +289,11 @@ final class DriveSession {
         if (permit instanceof CourseLoan loan) loan.clearSite(owner, reason);
         if (notify && !owner.hasDisconnected()) {
             sync();
-            if (permit instanceof CourseLoan) CourseLoan.clear(owner);
+            if (permit instanceof CourseLoan loan) {
+                CourseLoan.clear(owner);
+                if (loan.progress.finished()) RewardPage.finish(owner);
+                else owner.sendSystemMessage(RewardPage.text("unfinished", loan.site.stage().code()));
+            }
             if (packed) owner.sendOverlayMessage(message("packed", permit.code()));
         }
     }

@@ -1,18 +1,19 @@
 package VroomKit.garage;
 
 import VroomKit.Handbook;
+import VroomKit.challenge.RewardReport;
+import VroomKit.challenge.RewardReport.Kind;
+import VroomKit.challenge.RewardReport.Notice;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import java.util.ArrayList;
 import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.server.dialog.ActionButton;
-import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import static VroomKit.garage.Pages.*;
+import static VroomKit.garage.Pages.ready;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
@@ -26,25 +27,34 @@ public final class RewardPage {
     public static LiteralArgumentBuilder<CommandSourceStack> commands() {
         return literal("rewards")
                 .executes(c -> open(c.getSource().getPlayerOrException(), 0))
+                .then(literal("history").then(argument("index", integer(0)).executes(c ->
+                        show(c.getSource().getPlayerOrException(), history -> history.page(getInteger(c, "index"), Notice.NONE)))))
+                .then(literal("record").then(argument("id", word()).executes(c ->
+                        show(c.getSource().getPlayerOrException(), history -> history.select(
+                                UUID.fromString(getString(c, "id")), Notice.NONE)))))
                 .then(argument("page", integer(0)).executes(c -> open(c.getSource().getPlayerOrException(),
                         getInteger(c, "page")))
                         .then(argument("revision", word()).then(argument("parcel", word())
                                 .then(argument("line", integer(-1, 255)).then(argument("count", integer(1, 256))
-                                        .executes(c -> take(c.getSource().getPlayerOrException(), getInteger(c, "page"),
+                                        .executes(c -> take(c.getSource().getPlayerOrException(),
                                                 getString(c, "revision"), getString(c, "parcel"),
                                                 getInteger(c, "line"), getInteger(c, "count"))))))));
     }
 
-    private static int take(ServerPlayer player, int page, String revision, String id, int line, int count) {
+    public static LiteralArgumentBuilder<CommandSourceStack> challenge() {
+        return literal("challenge")
+                .executes(c -> GuideBook.browse(c.getSource().getPlayerOrException(), -1, 0))
+                .then(argument("stage", integer(0)).then(argument("turns", integer(0, 3)).executes(c ->
+                        GuideBook.browse(c.getSource().getPlayerOrException(), getInteger(c, "stage"), getInteger(c, "turns")))));
+    }
+
+    private static int take(ServerPlayer player, String revision, String id, int line, int count) {
         if (!ready(player) || !LocalRules.challenges(player)) return 0;
         try {
-            var inbox = new Inbox(player);
-            var result = inbox.claim(UUID.fromString(revision), UUID.fromString(id), line, count);
-            if (result != null && result.remaining() == 0 && inbox.account().waiting().isEmpty()) {
-                player.sendSystemMessage(text("done"));
-                return 1;
-            }
-            return show(player, page, inbox.account(), result == null ? text("stale") : text("space"));
+            var parcel = UUID.fromString(id);
+            var result = new Inbox(player).claim(UUID.fromString(revision), parcel, line, count);
+            var notice = result == null ? Notice.STALE : result.remaining() == 0 ? Notice.RECEIVED : Notice.SPACE;
+            return show(player, history -> history.select(parcel, notice));
         } catch (IllegalArgumentException malformed) {
             return 0;
         } catch (WorldFile.Fault fault) {
@@ -53,62 +63,43 @@ public final class RewardPage {
         }
     }
 
+    private static RewardReport read(ServerPlayer player, Function<RewardHistory, RewardReport> select) {
+        var mode = LocalRules.mode(player);
+        if (mode.freePlay()) return RewardReport.empty(mode, Kind.EMPTY);
+        try {
+            var ledger = new SeriesLedger(player);
+            return select.apply(new RewardHistory(ledger.account(), CourseJournal.latest(player), mode, ledger.album()));
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+            return RewardReport.empty(mode, Kind.REVIEW);
+        }
+    }
+
     public static int handbook(ServerPlayer player, String version) {
         if (!ready(player)) return 0;
         Placement.stop(player.level().getServer());
-        var mode = LocalRules.mode(player);
-        int waiting = 0;
-        try {
-            if (!mode.freePlay()) waiting = new Inbox(player).account().waiting().size();
-        } catch (WorldFile.Fault fault) {
-            CourseJournal.report(player, fault);
-        }
-        PacketDistributor.sendToPlayer(player, new Handbook(version, waiting, mode));
+        var report = read(player, history -> history.page(0, Notice.NONE));
+        PacketDistributor.sendToPlayer(player, new Handbook(version, report));
         return 1;
     }
 
     static int open(ServerPlayer player, int page) {
-        if (!ready(player) || !LocalRules.challenges(player)) return 0;
-        try {
-            return show(player, page, new Inbox(player).account(), null);
-        } catch (WorldFile.Fault fault) {
-            CourseJournal.report(player, fault);
-            return 0;
-        }
+        return show(player, history -> history.pending(page));
     }
 
-    private static int show(ServerPlayer player, int page, Inbox.Account account, Component message) {
-        var pending = account.waiting();
-        var body = new ArrayList<DialogBody>();
-        var buttons = new ArrayList<ActionButton>();
-        if (pending.isEmpty()) {
-            body.add(line(text("empty")));
-            buttons.add(run(text("home"), ""));
-        } else {
-            int index = Math.min(page, pending.size() - 1);
-            var current = pending.get(index);
-            String args = "rewards " + index + " " + account.revision() + " " + current.id() + " ";
-            body.add(line(text("source", index + 1, pending.size(), current.id().toString().substring(0, 8)).withColor(GOLD)));
-            if (message != null) body.add(line(message));
-            var list = new ArrayList<Component>();
-            for (var item : current.lines()) {
-                if (item.remaining() == 0) continue;
-                var name = current.isCar(item.item()) ? text(item.item()) : current.stack(item.item()).getHoverName();
-                list.add(text("line", name, item.remaining()));
-            }
-            for (int i = 0; i < list.size(); i += 2) {
-                var row = Component.empty().append(list.get(i));
-                if (i + 1 < list.size()) row.append("    ·    ").append(list.get(i + 1));
-                body.add(line(row));
-            }
-            buttons.add(run(text("take").withColor(MINT), args + "-1 256"));
-            if (index > 0) buttons.add(run(Component.translatable("vroomkit.garage.previous"), "rewards " + (index - 1)));
-            if (index + 1 < pending.size()) {
-                buttons.add(run(Component.translatable("vroomkit.garage.next"), "rewards " + (index + 1)));
-            }
+    static void finish(ServerPlayer player) {
+        if (!DriveServer.allowed(player) || player.containerMenu != player.inventoryMenu) return;
+        PacketDistributor.sendToPlayer(player, read(player, history -> history.page(0, Notice.FINISH)));
+    }
+
+    private static int show(ServerPlayer player, Function<RewardHistory, RewardReport> select) {
+        if (!ready(player) || !LocalRules.challenges(player)) return 0;
+        try {
+            PacketDistributor.sendToPlayer(player, read(player, select));
+            return 1;
+        } catch (IllegalArgumentException malformed) {
+            return 0;
         }
-        Pages.open(player, text("title").withColor(MINT), body, buttons);
-        return 1;
     }
 
     static MutableComponent text(String key, Object... args) {

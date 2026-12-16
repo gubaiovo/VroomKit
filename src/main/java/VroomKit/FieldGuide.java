@@ -39,6 +39,7 @@ record FieldGuide(String name, String version) {
                         .then(literal("changes").executes(ctx -> notes(ctx.getSource(), "changes"))))
                 .then(GarageCommands.create())
                 .then(RewardPage.commands())
+                .then(RewardPage.challenge())
                 .then(SeriesPage.commands())
                 .then(StudioPage.commands())
                 .then(RoomCommands.create())

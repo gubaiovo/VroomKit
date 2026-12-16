@@ -3,6 +3,7 @@ package VroomKit.garage;
 import VroomKit.Handbook;
 import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.SeriesResult;
 import VroomKit.challenge.Studio;
 import VroomKit.challenge.ToyLayout;
@@ -37,8 +38,9 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("20")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("21")
                 .playToClient(Handbook.TYPE, Handbook.CODEC)
+                .playToClient(RewardReport.TYPE, RewardReport.CODEC)
                 .playToClient(CarCard.TYPE, CarCard.CODEC)
                 .playToServer(CarCard.Inscription.TYPE, CarCard.Inscription.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) CollectionPage.save(player, packet);

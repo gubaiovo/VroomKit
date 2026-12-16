@@ -28,7 +28,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
+import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
+import static net.minecraft.commands.arguments.IntegerArgument.integer;
 
 /** A button names a row on a specific page. Imports, edits and placements each require a fresh confirmation. */
 public final class StudioPage {
@@ -55,7 +58,12 @@ public final class StudioPage {
         return literal("works").executes(ctx -> {
             open(ctx.getSource().getPlayerOrException(), null);
             return 1;
-        });
+        }).then(literal("course").then(argument("index", integer(0, Official.ALL.size() - 1)).executes(ctx -> {
+            var player = ctx.getSource().getPlayerOrException();
+            if (!LocalRules.challenges(player)) return 0;
+            example(player, Official.ALL.get(getInteger(ctx, "index")));
+            return 1;
+        })));
     }
 
     static void stop(MinecraftServer server) { OPEN.remove(server); }

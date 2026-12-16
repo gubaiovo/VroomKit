@@ -1,0 +1,91 @@
+package VroomKit.client;
+
+import VroomKit.Handbook.Mode;
+import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.RewardReport;
+import VroomKit.challenge.RewardReport.*;
+import VroomKit.workshop.Materials;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+/** Display the actual position of the sealed case, never the last slot used to deliver it. */
+final class Results {
+    private Results() {}
+
+    static Component text(String key, Object... args) {
+        return Component.translatable("vroomkit.rewards." + key, args);
+    }
+
+    static Component title(RewardReport report) {
+        var stage = report.course();
+        if (stage == null) return text(report.kind() == Kind.DRAW ? "draw" : "history");
+        return Component.literal(stage.code() + "  ").append(
+                Component.translatableWithFallback("vroomkit.course.name." + stage.key(), stage.title()));
+    }
+
+    static Component status(RewardReport report) {
+        return text(switch (report.kind()) {
+            case PRACTICE -> report.end() == End.PRACTICED ? "practice_win" : "practice_legacy";
+            case INCOMPLETE -> report.survival() ? "aborted" : "aborted_practice";
+            case EMPTY -> "empty";
+            case REVIEW -> "check";
+            case PAID, DRAW -> report.remaining() == 0 ? "received" : "pending";
+        });
+    }
+
+    static Component reason(RewardReport report) {
+        return switch (report.kind()) {
+            case PRACTICE -> text("no_prize");
+            case INCOMPLETE -> text("end." + report.end().name().toLowerCase(Locale.ROOT));
+            case EMPTY -> text("first");
+            case REVIEW -> Component.translatable("vroomkit.course.review");
+            case PAID, DRAW -> report.remaining() > 0 ? balance(report) : text("all_sent");
+        };
+    }
+
+    static Component balance(RewardReport report) {
+        return text("balance", report.left(Item.PART), report.left(Item.CAR), report.left(Item.BOX));
+    }
+
+    static Component mode(Mode mode) {
+        return text(mode == Mode.PRACTICE && Minecraft.getInstance().player.isCreative()
+                ? "creative" : "mode." + mode.name().toLowerCase(Locale.ROOT));
+    }
+
+    static Component name(Line line) {
+        return line.type() == Item.CAR ? text(line.item()) : Materials.stack(line.item()).getHoverName();
+    }
+
+    static String retry(RewardReport report) {
+        return report.course() == null ? "challenge" : "challenge " + report.course().page() + " " + report.turns();
+    }
+
+    static boolean matches(ItemStack stack, RewardReport report) {
+        if (!report.delivered(Item.BOX) || report.opened() || stack.isEmpty()
+                || !stack.is(Materials.stack("starbridge_case").getItem())) return false;
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompoundOrEmpty("vroomkit");
+        return report.box().toString().equals(tag.getStringOr("case", ""));
+    }
+
+    static int caseSlot(RewardReport report) {
+        var inv = Minecraft.getInstance().player.getInventory();
+        for (int slot = 0; slot < inv.getNonEquipmentItems().size(); slot++) {
+            if (matches(inv.getItem(slot), report)) return slot;
+        }
+        return matches(inv.getItem(Inventory.SLOT_OFFHAND), report) ? Inventory.SLOT_OFFHAND : -1;
+    }
+
+    static Component location(RewardReport report) {
+        if (!report.delivered(Item.BOX)) return text("case_waiting");
+        if (report.opened()) return text("opened");
+        int slot = caseSlot(report);
+        if (slot < 0) return text("moved");
+        if (slot == Inventory.SLOT_OFFHAND) return text("offhand");
+        return slot < 9 ? text("hotbar", slot + 1) : text("bag", slot / 9, slot % 9 + 1);
+    }
+}
