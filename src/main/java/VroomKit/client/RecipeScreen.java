@@ -2,18 +2,22 @@ package VroomKit.client;
 
 import VroomKit.Handbook;
 import VroomKit.Handbook.Section;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.Sprout;
 import VroomKit.motion.Tires;
+import VroomKit.ride.RideCatalog;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Shell;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-/** Recipe browsing is a separate destination and never consumes ingredients. */
+/** Only an explicit remake spends anything. Discovered designs come from the host's save. */
 final class RecipeScreen extends PanelScreen {
     private record Recipe(ItemStack icon, String product, String materials) {
         static Recipe of(String key) {
@@ -25,6 +29,9 @@ final class RecipeScreen extends PanelScreen {
     private final Handbook.Mode mode;
     private Section section = Section.START;
     private List<Recipe> recipes;
+    private RideCatalog catalog;
+    private boolean waiting;
+    private final List<Recipe> known = new ArrayList<>();
     private CarItemModel.Frame model;
     private int content, foot, inner;
     private final boolean fromChallenge;
@@ -53,9 +60,60 @@ final class RecipeScreen extends PanelScreen {
             if (group != Section.PRIZES || !mode.freePlay()) addRenderableWidget(new Tab(group));
         }
         recipes = section.items.stream().map(Recipe::of).toList();
+        if (section == Section.RIDES) {
+            drawOffers();
+            return;
+        }
         model = section == Section.PRIZES
                 ? CarItemModel.workshop(Sprout.CAR.body(), Sprout.CAR.paint(), Sprout.CAR.tires(), WorkshopPlan.AUTO)
                 : CarItemModel.workshop(Shell.STOCK, "amber", Tires.ROAD, WorkshopPlan.AUTO);
+    }
+
+    private void request(RideCatalog.Request request) {
+        waiting = true;
+        rebuildWidgets();
+        ClientPacketDistributor.sendToServer(request);
+    }
+
+    void receive(RideCatalog reply) {
+        if (section != Section.RIDES || !waiting) return;
+        catalog = reply;
+        waiting = false;
+        rebuildWidgets();
+    }
+
+    private int offerY(int index) {
+        return content + 61 + index * 38;
+    }
+
+    private void drawOffers() {
+        known.clear();
+        if (catalog == null) return;
+        for (var find : Discovery.values()) {
+            if (!catalog.has(find)) continue;
+            String key = find.ride.id;
+            var stack = Materials.stack(key);
+            int y = offerY(known.size());
+            known.add(new Recipe(stack, stack.getHoverName().getString(), t("cost." + key).getString()));
+            button(key, t("remake.one"), right - 112, y + 6, 100, 22, true,
+                    () -> request(new RideCatalog.Request(catalog.token(), find.source()))).active = !waiting;
+        }
+    }
+
+    private void rides(GuiGraphicsExtractor g, int x) {
+        int span = (inner + 4) / recipes.size();
+        for (int i = 0; i < recipes.size(); i++) {
+            recipe(g, recipes.get(i), x + i * span, content, span - 4, 38);
+        }
+        fit(g, t("tip.rides"), left + w / 2, content + 49, inner, GREY);
+        for (int i = 0; i < known.size(); i++) recipe(g, known.get(i), x, offerY(i), inner - 108, 35);
+        String status;
+        if (waiting) status = "waiting";
+        else if (catalog == null) status = "survival";
+        else if (catalog.result() == RideCatalog.Result.OPEN && known.isEmpty()) status = "hidden";
+        else status = catalog.result().name().toLowerCase(Locale.ROOT);
+        fit(g, t("remake." + status), left + w / 2, known.isEmpty() ? content + 95 : foot - 11, inner,
+                status.equals("made") ? MINT : GOLD);
     }
 
     private int columns() { return Section.values().length - (mode.freePlay() ? 1 : 0); }
@@ -66,7 +124,10 @@ final class RecipeScreen extends PanelScreen {
                     left + 10 + inner * group.ordinal() / columns(), top + 31,
                     inner / columns(), 21, group == section, () -> {
                         section = group;
-                        rebuildWidgets();
+                        if (group == Section.RIDES && mode == Handbook.Mode.SURVIVAL) {
+                            catalog = null;
+                            request(new RideCatalog.Request(RideCatalog.OPEN, ""));
+                        } else rebuildWidgets();
                     });
             active = !primary;
         }
@@ -91,7 +152,9 @@ final class RecipeScreen extends PanelScreen {
         frame(g);
         line(g, t("recipes"), left + 73, top + 10, w - (fromChallenge ? 148 : 85), MINT);
         int x = left + 10;
-        if (section == Section.START || section == Section.PRIZES) {
+        if (section == Section.RIDES) {
+            rides(g, x);
+        } else if (section == Section.START || section == Section.PRIZES) {
             int unit = (inner + 4) / 2;
             int tall = foot - content - 39;
             g.fill(x, content, x + unit - 4, content + tall, WELL);

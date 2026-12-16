@@ -1,9 +1,13 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.Discovery;
 import VroomKit.ride.RideKind;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,6 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** The packed toy stays in its inventory slot. Deploying or leaving never creates an extra item. */
 final class RideKit extends Item {
     final RideKind kind;
+    private final Map<ServerPlayer, Integer> warned = new WeakHashMap<>();
 
     static void register(DeferredRegister.Items items) {
         for (var kind : RideKind.values()) {
@@ -40,6 +45,22 @@ final class RideKit extends Item {
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                           Consumer<Component> lines, TooltipFlag flags) {
         lines.accept(text(kind.id + ".use"));
+        if (Discovery.forSource("vroomkit:" + kind.id) != null) lines.accept(text("unique"));
+    }
+
+    @Override public boolean onDroppedByPlayer(ItemStack item, Player player) {
+        if (!(player instanceof ServerPlayer owner) || player.isCreative()
+                || Discovery.forSource("vroomkit:" + kind.id) == null) return true;
+        var bag = owner.getInventory();
+        if (bag.getNonEquipmentItems().stream().filter(s -> s.is(this)).count() > 1 || owner.getOffhandItem().is(this)) {
+            return true;
+        }
+        var last = warned.remove(owner);
+        if (last != null && owner.tickCount - last <= 60) return true;
+        warned.put(owner, owner.tickCount);
+        owner.connection.send(new ClientboundSetPlayerInventoryPacket(bag.getSelectedSlot(), item.copy()));
+        owner.sendOverlayMessage(text("last"));
+        return false;
     }
 
     private void launch(ServerPlayer player, InteractionHand hand) {

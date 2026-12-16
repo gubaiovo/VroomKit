@@ -1131,5 +1131,21 @@
   "vroomkit.rewards.ride_sent": "Your ride was delivered to your inventory.",
   "vroomkit.rewards.ride_moved": "Delivered. No matching ride in your inventory.",
   "vroomkit.rewards.ride_highlight": "Matching rides are outlined in gold.",
-  "vroomkit.rewards.remake_path": "Rebuild via Handbook → Recipes → Rides"
+  "vroomkit.rewards.remake_path": "Rebuild via Handbook → Recipes → Rides",
+
+  "vroomkit.ride.unique": "One discovery gift per save. Rebuild in Recipes → Rides after discovery.",
+  "vroomkit.ride.last": "Last one on hand. The gift won’t repeat. Drop again within 3 seconds to give it away.",
+  "vroomkit.guide.cost.puddle_boat": "1 each · planks, copper ingot, iron nugget, redstone",
+  "vroomkit.guide.cost.paper_plane": "1 each · paper, feather, iron nugget, redstone",
+  "vroomkit.guide.remake.one": "Spend to make 1",
+  "vroomkit.guide.remake.waiting": "Checking discoveries and materials…",
+  "vroomkit.guide.remake.survival": "Discover toys in single-player survival to rebuild them here.",
+  "vroomkit.guide.remake.hidden": "Look for hidden toys in survival challenges. Discovered designs appear here.",
+  "vroomkit.guide.remake.open": "Rebuilding uses the listed materials from your bag and keeps the original receipt.",
+  "vroomkit.guide.remake.made": "Rebuilt. One new toy is in your bag.",
+  "vroomkit.guide.remake.missing": "Bring all listed ingredients without custom names. Nothing spent.",
+  "vroomkit.guide.remake.locked": "First discover this toy in a survival challenge in this save.",
+  "vroomkit.guide.remake.full": "Free one inventory slot and try again. Nothing spent.",
+  "vroomkit.guide.remake.stale": "Offer expired. Check your inventory before trying again.",
+  "vroomkit.guide.remake.review": "Could not verify this save. Check your bag and reward records first."
 }

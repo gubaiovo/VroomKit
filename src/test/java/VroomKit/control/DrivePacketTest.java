@@ -1,5 +1,7 @@
 package VroomKit.control;
 
+import VroomKit.challenge.Discovery;
+import VroomKit.ride.RideCatalog;
 import VroomKit.ride.RideKind;
 import VroomKit.ride.RidePose;
 import VroomKit.ride.RideStatus;
@@ -23,6 +25,22 @@ class DrivePacketTest {
     @AfterEach
     void releaseBuffer() {
         buffer.release();
+    }
+
+    @Test
+    void remakeOffersKeepOnlyTheUnlockedProductsAndTheServerTicket() {
+        for (var result : RideCatalog.Result.values()) {
+            for (var find : Discovery.values()) {
+                var reply = new RideCatalog(token, 1 << find.ordinal(), result);
+                RideCatalog.CODEC.encode(buffer, reply);
+                var request = new RideCatalog.Request(token, find.source());
+                RideCatalog.Request.CODEC.encode(buffer, request);
+                assertEquals(reply, RideCatalog.CODEC.decode(buffer));
+                for (var product : Discovery.values()) assertEquals(product == find, reply.has(product));
+                assertEquals(request, RideCatalog.Request.CODEC.decode(buffer));
+                assertFalse(buffer.isReadable());
+            }
+        }
     }
 
     @Test

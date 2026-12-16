@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -126,6 +128,22 @@ record InventoryCommit(UUID id, List<Slot> slots) {
 
         Plan(ServerPlayer player) {
             items = player.getInventory().getNonEquipmentItems();
+        }
+
+        // Prefer the smallest plain stack so a full bag can reuse a slot emptied by crafting.
+        boolean takeOne(Predicate<ItemStack> ingredient) {
+            int best = -1;
+            for (int i = 0; i < items.size(); i++) {
+                var stack = items.get(i);
+                if (changes[i] != null || stack.isEmpty() || !ingredient.test(stack)
+                        || !ItemStack.isSameItemSameComponents(stack, new ItemStack(stack.getItem()))) continue;
+                if (best < 0 || stack.getCount() < items.get(best).getCount()) best = i;
+            }
+            if (best < 0) return false;
+            var stack = items.get(best);
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            changes[best] = new Slot(best, id, stack.getCount(), stack.getCount() - 1);
+            return true;
         }
 
         int take(String item, ItemStack sample, int amount) {

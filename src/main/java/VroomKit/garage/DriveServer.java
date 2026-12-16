@@ -11,6 +11,7 @@ import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
+import VroomKit.ride.RideCatalog;
 import VroomKit.ride.RideStatus;
 import VroomKit.workshop.CarCard;
 import VroomKit.workshop.Materials;
@@ -43,6 +44,10 @@ public final class DriveServer {
         CarKit.ITEMS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("28")
                 .playToClient(RideStatus.TYPE, RideStatus.CODEC)
+                .playToClient(RideCatalog.TYPE, RideCatalog.CODEC)
+                .playToServer(RideCatalog.Request.TYPE, RideCatalog.Request.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) RideWorkshop.handle(player, packet);
+                })
                 .playToClient(Handbook.TYPE, Handbook.CODEC)
                 .playToClient(RewardReport.TYPE, RewardReport.CODEC)
                 .playToClient(CarCard.TYPE, CarCard.CODEC)

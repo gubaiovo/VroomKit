@@ -15,6 +15,7 @@ import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Condition;
 import VroomKit.control.DriveStatus.Mode;
 import VroomKit.control.DrivingRange;
+import VroomKit.ride.RideCatalog;
 import VroomKit.ride.RideStatus;
 import VroomKit.workshop.CarCard;
 import VroomKit.workshop.Workbench;
@@ -121,6 +122,9 @@ public final class DriveClient {
             event.register(CourseBook.Site.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
             event.register(RideStatus.TYPE, (packet, context) -> receive(packet));
+            event.register(RideCatalog.TYPE, (packet, context) -> {
+                if (Minecraft.getInstance().gui.screen() instanceof RecipeScreen screen) screen.receive(packet);
+            });
             event.register(Workbench.View.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new WorkshopScreen(packet, GarageScreen.returnToCar(game)));

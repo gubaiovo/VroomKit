@@ -1131,5 +1131,21 @@
   "vroomkit.rewards.ride_sent": "首次赠送的载具已放入背包。",
   "vroomkit.rewards.ride_moved": "已领取，背包里没有这款载具。",
   "vroomkit.rewards.ride_highlight": "金框标出背包里的同款载具。",
-  "vroomkit.rewards.remake_path": "再造请打开手册 → 配方 → 乘坐"
+  "vroomkit.rewards.remake_path": "再造请打开手册 → 配方 → 乘坐",
+
+  "vroomkit.ride.unique": "首次发现只送一次。发现后可在手册的「配方 → 乘坐」再造。",
+  "vroomkit.ride.last": "这是随身最后一件，首次奖励不会补发。确认送出请在 3 秒内再丢一次。",
+  "vroomkit.guide.cost.puddle_boat": "木板、铜锭、铁粒、红石粉各 1",
+  "vroomkit.guide.cost.paper_plane": "纸、羽毛、铁粒、红石粉各 1",
+  "vroomkit.guide.remake.one": "消耗材料再造 1 件",
+  "vroomkit.guide.remake.waiting": "正在核对本存档的发现与材料…",
+  "vroomkit.guide.remake.survival": "在单人生存中发现隐藏玩具后，可来这里再造。",
+  "vroomkit.guide.remake.hidden": "生存挑战里藏着新玩具。首次发现后，这里会显示再造配方。",
+  "vroomkit.guide.remake.open": "再造会扣除背包里列出的材料，保留首次发现记录。",
+  "vroomkit.guide.remake.made": "再造成功，已将 1 件新玩具放入背包。",
+  "vroomkit.guide.remake.missing": "材料不足，请带齐上面列出的普通材料。没有扣材料。",
+  "vroomkit.guide.remake.locked": "需要在当前存档的生存挑战中先发现这件玩具。",
+  "vroomkit.guide.remake.full": "背包已满，请腾出一格后再造。没有扣材料。",
+  "vroomkit.guide.remake.stale": "操作已过期，请核对背包后再试。",
+  "vroomkit.guide.remake.review": "无法核对存档，请先检查背包与奖励记录。"
 }
