@@ -27,6 +27,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -94,6 +95,9 @@ public final class DriveServer {
                 }).playToClient(DriveStatus.TYPE, DriveStatus.CODEC));
         var events = NeoForge.EVENT_BUS;
         events.addListener(Placement::interact);
+        events.addListener((PlayerTickEvent.Pre event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) RideServer.checkSeat(player);
+        });
         events.addListener((ServerTickEvent.Post event) -> {
             var server = event.getServer();
             if (server.isPaused() || !server.tickRateManager().runsNormally()) return;

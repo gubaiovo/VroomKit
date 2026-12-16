@@ -76,8 +76,7 @@ final class RideServer {
         return switch (kind) {
             case LOOP -> RideSpace.rails(player, anchor, heading);
             case BOAT -> RideSpace.water(player, anchor);
-            case PLANE -> PaperPlane.runway(anchor, heading, new RideSpace(player));
-            case KART -> YardKart.fits(anchor, heading, new RideSpace(player));
+            case PLANE, KART -> RideMotion.bay(anchor, heading, new RideSpace(player));
         };
     }
 
@@ -146,17 +145,28 @@ final class RideServer {
         }
     }
 
+    // Check before LivingEntity.baseTick can apply suffocation damage, including while controls are paused.
+    static void checkSeat(ServerPlayer player) {
+        var ride = active(player);
+        if (ride != null && player.getVehicle() == ride.seat && (player.isInWall() || player.isUnderWater())) {
+            ride.close(true, "unsafe");
+        }
+    }
+
     static void tick(MinecraftServer server) {
         var ride = ACTIVE.get(server);
         if (ride != null) ride.tick();
-        else if (server.getTickCount() % 5 == 0) {
-            for (var p : server.getPlayerList().getPlayers()) {
-                if (SeatReturn.pending(p)) SeatReturn.login(p);
-            }
+        else if (server.getTickCount() % 5 == 0 && server.getSingleplayerProfile() != null) {
+            var host = server.getPlayerList().getPlayer(server.getSingleplayerProfile().id());
+            if (host != null && SeatReturn.pending(host)) SeatReturn.login(host);
         }
     }
 
     private void tick() {
+        if (!owner.connection.isAcceptingMessages()) {
+            close(false, "closed");
+            return;
+        }
         if (level.getServer().isPublished() || owner.level() != level || owner.isRemoved() || !owner.isAlive()
                 || owner.isSpectator() || owner.getVehicle() != seat || seat.isRemoved()
                 || owner.getMainHandItem().getItem() != kit) {
@@ -175,7 +185,7 @@ final class RideServer {
         motion.tick(silence <= 5 ? keys : 0);
         RidePose pose = motion.pose();
         if ((pose.state() == RidePose.State.JUMP || pose.state() == RidePose.State.MISSED)
-                && !RideSpace.clear(owner, AABB.ofSize(pose.at().add(0, .3, 0), .85, .6, .85))) {
+                && !new RideSpace(owner).free(AABB.ofSize(pose.at().add(0, .3, 0), .85, .6, .85))) {
             close(true, "rail_removed");
             return;
         }
@@ -196,7 +206,7 @@ final class RideServer {
         if (owner.level() == level && owner.isAlive() && !owner.isRemoved() && !owner.isPassenger()) {
             if (!exit.restore(owner, motion.pose().at())) reason = "sealed";
         } else SeatReturn.clear(owner);
-        if (notify && !owner.isRemoved()) {
+        if (notify && !owner.isRemoved() && owner.connection.isAcceptingMessages()) {
             sync(true);
             owner.sendOverlayMessage(RideKit.text(reason));
         }

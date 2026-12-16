@@ -19,18 +19,10 @@ public final class PaperPlane implements RideMotion {
     public PaperPlane(Vec3 anchor, double heading, Terrain yard) {
         this.anchor = anchor;
         this.yard = yard;
-        pose = new RidePose(anchor, heading, 0, 0, 0, TAXI);
+        pose = new RidePose(RidePose.local(anchor, heading, 0, 0, .5), heading, 0, 0, 0, TAXI);
     }
 
     @Override public RidePose pose() { return pose; }
-
-    public static boolean runway(Vec3 start, double heading, Terrain yard) {
-        for (int step = 0; step <= 4; step++) {
-            var pos = RidePose.local(start, heading, 0, 0, step * .5);
-            if (!yard.supports(pos, .27) || !yard.free(bounds(pos, .78, 1.2))) return false;
-        }
-        return true;
-    }
 
     private void stop(RidePose.State reason) {
         speed = 0;

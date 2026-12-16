@@ -24,17 +24,6 @@ public final class YardKart implements RideMotion {
 
     @Override public RidePose pose() { return pose; }
 
-    /** The selected block is the middle of the near edge of a 3 by 4 bay. */
-    public static boolean fits(Vec3 anchor, double heading, Terrain yard) {
-        var near = RidePose.local(anchor, heading, -1, 0, 0);
-        var far = RidePose.local(anchor, heading, 1, 1.99, 3);
-        if (!yard.free(new AABB(near, far).inflate(.49, 0, .49))) return false;
-        for (int x = -1; x <= 1; x++) for (int z = 0; z < 4; z++) {
-            if (!yard.supports(RidePose.local(anchor, heading, x, 0, z), .49)) return false;
-        }
-        return true;
-    }
-
     private boolean clear(Vec3 at, double yaw) {
         double cos = Math.abs(Math.cos(Math.toRadians(yaw))), sin = Math.abs(Math.sin(Math.toRadians(yaw)));
         double x = WIDTH * cos + LENGTH * sin, z = WIDTH * sin + LENGTH * cos;

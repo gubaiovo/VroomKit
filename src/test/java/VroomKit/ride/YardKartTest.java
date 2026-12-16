@@ -20,12 +20,12 @@ class YardKartTest {
     @Test void checksTheWholeBayInEveryHeadingAndUsesAnUnscaledSeat() {
         assertEquals(1, RideKind.KART.scale);
         for (int angle : new int[]{0, 90, 180, -90}) {
-            assertTrue(YardKart.fits(START, angle, OPEN));
-            assertFalse(YardKart.fits(START, angle, new Yard(1.8, 50, 50)));
+            assertTrue(RideMotion.bay(START, angle, OPEN));
+            assertFalse(RideMotion.bay(START, angle, new Yard(1.8, 50, 50)));
         }
-        assertTrue(YardKart.fits(START, 0, new Yard(2, 4, 4)));
-        assertFalse(YardKart.fits(START, 0, new Yard(2, 3, 4)));
-        assertFalse(YardKart.fits(START, 0, new Yard(2, 4, 3)));
+        assertTrue(RideMotion.bay(START, 0, new Yard(2, 4, 4)));
+        assertFalse(RideMotion.bay(START, 0, new Yard(2, 3, 4)));
+        assertFalse(RideMotion.bay(START, 0, new Yard(2, 4, 3)));
     }
 
     @Test void steersAtWalkingSpeedButCannotSpinOnTheSpot() {

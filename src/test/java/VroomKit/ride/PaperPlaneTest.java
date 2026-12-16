@@ -17,7 +17,7 @@ class PaperPlaneTest {
     @Test void aBankedCircuitCanGlideDownAndStopOnTheWheelLine() {
         for (int yaw : new int[]{90, 0, -90, 180}) {
             var plane = new PaperPlane(Vec3.ZERO, yaw, FIELD);
-            assertTrue(PaperPlane.runway(Vec3.ZERO, yaw, FIELD));
+            assertTrue(RideMotion.bay(Vec3.ZERO, yaw, FIELD));
             for (int t = 0; t < 12; t++) plane.tick(FORWARD | BRAKE);
             assertEquals(TAXI, plane.pose().state());
             for (int t = 0; t < 42; t++) plane.tick(FORWARD | BRAKE);
@@ -52,7 +52,7 @@ class PaperPlaneTest {
             public boolean supports(Vec3 p, double radius) { return p.y == 0; }
             public boolean free(AABB box) { return box.maxZ <= 2.5; }
         };
-        assertFalse(PaperPlane.runway(Vec3.ZERO, 0, wall));
+        assertFalse(RideMotion.bay(Vec3.ZERO, 0, wall));
         var plane = new PaperPlane(Vec3.ZERO, 0, wall);
         for (int i = 0; i < 60; i++) plane.tick(FORWARD | BRAKE);
         assertEquals(BLOCKED, plane.pose().state());

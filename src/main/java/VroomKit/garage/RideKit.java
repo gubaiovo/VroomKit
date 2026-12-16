@@ -49,9 +49,14 @@ final class RideKit extends Item {
     }
 
     @Override public boolean onDroppedByPlayer(ItemStack item, Player player) {
-        if (!(player instanceof ServerPlayer owner) || player.isCreative()
-                || Discovery.forSource("vroomkit:" + kind.id) == null) return true;
+        if (!(player instanceof ServerPlayer owner)) return true;
         var bag = owner.getInventory();
+        if (RideServer.active(owner) != null) {
+            owner.connection.send(new ClientboundSetPlayerInventoryPacket(bag.getSelectedSlot(), item.copy()));
+            owner.sendOverlayMessage(text("onboard_drop"));
+            return false;
+        }
+        if (player.isCreative() || Discovery.forSource("vroomkit:" + kind.id) == null) return true;
         if (bag.getNonEquipmentItems().stream().filter(s -> s.is(this)).count() > 1 || owner.getOffhandItem().is(this)) {
             return true;
         }

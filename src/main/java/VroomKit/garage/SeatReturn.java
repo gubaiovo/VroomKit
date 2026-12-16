@@ -86,7 +86,7 @@ record SeatReturn(Vec3 home, float yaw, float pitch, float width, float height, 
         }
         for (var pos : BlockPos.betweenClosed(BlockPos.containing(room.minX, room.minY - .04, room.minZ),
                 BlockPos.containing(room.maxX, room.maxY - .001, room.maxZ))) {
-            if (RideSpace.hazardous(level, pos)) return false;
+            if (RideSpace.hazardous(level, pos) || ToySites.reserved(level, pos)) return false;
         }
         return true;
     }
@@ -121,7 +121,8 @@ record SeatReturn(Vec3 home, float yaw, float pitch, float width, float height, 
             return false;
         }
         player.getPersistentData().remove(KEY);
-        player.connection.teleport(feet.x, feet.y, feet.z, yaw, pitch);
+        if (player.connection.isAcceptingMessages()) player.connection.teleport(feet.x, feet.y, feet.z, yaw, pitch);
+        else player.snapTo(feet, yaw, pitch);
         player.setOnGround(true);
         return true;
     }

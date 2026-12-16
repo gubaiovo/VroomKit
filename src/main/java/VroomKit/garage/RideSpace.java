@@ -20,7 +20,7 @@ record RideSpace(ServerPlayer player) implements RideMotion.Terrain {
         var level = player.level();
         for (var pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
                 BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-            if (hazardous(level, pos) || !level.isPositionEntityTicking(pos)
+            if (hazardous(level, pos) || ToySites.reserved(level, pos) || !level.isPositionEntityTicking(pos)
                     || !level.getChunkSource().chunkMap.isChunkTracked(player, pos.getX() >> 4, pos.getZ() >> 4)) return false;
         }
         return true;
@@ -72,7 +72,7 @@ record RideSpace(ServerPlayer player) implements RideMotion.Terrain {
     static boolean water(ServerPlayer player, Vec3 point) {
         var level = player.level();
         var hull = AABB.ofSize(point.add(0, .37, 0), .94, .74, .94);
-        if (!clear(player, hull)) return false;
+        if (!new RideSpace(player).free(hull)) return false;
         var low = BlockPos.containing(point.x - .28, point.y - .01, point.z - .28);
         var high = BlockPos.containing(point.x + .28, point.y - .01, point.z + .28);
         for (var pos : BlockPos.betweenClosed(low, high)) {
@@ -85,7 +85,7 @@ record RideSpace(ServerPlayer player) implements RideMotion.Terrain {
     static boolean rails(ServerPlayer player, Vec3 anchor, double heading) {
         var other = RidePose.local(anchor, heading, -1, 4.85, LoopTrack.LENGTH - 1);
         var room = new AABB(anchor, other).inflate(.49, 0, .49);
-        if (!clear(player, room)) return false;
+        if (!new RideSpace(player).free(room)) return false;
         for (var pos : BlockPos.betweenClosed(BlockPos.containing(anchor), BlockPos.containing(other.x, anchor.y, other.z))) {
             if (!ground(player, pos.below())) return false;
         }

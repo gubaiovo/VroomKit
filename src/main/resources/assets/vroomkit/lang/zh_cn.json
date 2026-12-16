@@ -1089,7 +1089,7 @@
   "vroomkit.ride.footing": "先站稳在干燥平地上，给自己留一个安全出口。",
   "vroomkit.ride.sealed": "附近没有安全落脚点，请清空上车处。",
   "vroomkit.ride.closed": "未能保持乘坐，已停止驾驶。",
-  "vroomkit.ride.packed": "已下车收好，载具仍在原来的物品栏。",
+  "vroomkit.ride.packed": "已离座，载具收在物品栏里。",
   "vroomkit.ride.rail_removed": "轨道失去支撑或被挡住，已撤轨收车。",
   "vroomkit.ride.steady": "%1$s 切到随车视角  ·  %2$s 复位  ·  %3$s 收车",
   "vroomkit.ride.onboard": "%1$s 切回稳定视角  ·  %2$s 复位  ·  %3$s 收车",
@@ -1156,5 +1156,8 @@
   "vroomkit.ride.state.kart": "%1$s / %4$s 进退  ·  %2$s 刹车  ·  转弯时按 %7$s 轻漂",
   "vroomkit.ride.state.drift": "轻漂中 · 松开 %7$s 回正，按 %2$s 制动",
   "vroomkit.ride.state.impact": "前方受阻 · 按 %4$s 倒出或按 %3$s 复位",
-  "vroomkit.ride.state.rear": "车后受阻 · 按 %1$s 前进或按 %3$s 复位"
+  "vroomkit.ride.state.rear": "车后受阻 · 按 %1$s 前进或按 %3$s 复位",
+
+  "vroomkit.ride.unsafe": "座位被挡住，已离座并收起载具。",
+  "vroomkit.ride.onboard_drop": "乘坐时不能丢出手中的载具，请先收起。"
 }

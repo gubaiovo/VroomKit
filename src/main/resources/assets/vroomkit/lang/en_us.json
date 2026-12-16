@@ -1089,7 +1089,7 @@
   "vroomkit.ride.footing": "Start on dry ground with room to stand when you return.",
   "vroomkit.ride.sealed": "No safe landing yet. Clear the boarding area.",
   "vroomkit.ride.closed": "The ride stopped. Use the toy to try again.",
-  "vroomkit.ride.packed": "Packed. Your ride is still in its original slot.",
+  "vroomkit.ride.packed": "Dismounted. Your toy is in your inventory.",
   "vroomkit.ride.rail_removed": "Track blocked or unsupported. The set has been packed.",
   "vroomkit.ride.steady": "%1$s Onboard   %2$s Reset   %3$s Pack",
   "vroomkit.ride.onboard": "%1$s Level view   %2$s Reset   %3$s Pack",
@@ -1156,5 +1156,8 @@
   "vroomkit.ride.state.kart": "%1$s / %4$s drive  ·  %2$s brake  ·  %7$s in a turn to drift",
   "vroomkit.ride.state.drift": "Drifting · Release %7$s to grip or %2$s to brake",
   "vroomkit.ride.state.impact": "Path blocked · %4$s reverse or %3$s reset",
-  "vroomkit.ride.state.rear": "Rear blocked · %1$s forward or %3$s reset"
+  "vroomkit.ride.state.rear": "Rear blocked · %1$s forward or %3$s reset",
+
+  "vroomkit.ride.unsafe": "Seat obstructed. You dismounted and packed the toy.",
+  "vroomkit.ride.onboard_drop": "Pack the ride before dropping it."
 }
