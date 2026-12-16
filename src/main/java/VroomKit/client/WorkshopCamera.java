@@ -9,16 +9,22 @@ record WorkshopCamera(float yaw, float pitch, float zoom) {
 
     static final WorkshopCamera PLAN = new WorkshopCamera(0, 90, 1);
 
-    float scale(int height) {
+    float scale(int height) { return scale(height, Chassis.LENGTH, Chassis.HEIGHT); }
+
+    float scale(int height, CarMesh body) {
+        return scale(height, body.board.length, Chassis.HEIGHT + body.suspension.lift);
+    }
+
+    private float scale(int height, double length, double rise) {
         double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
-        double depth = .5 * Math.abs(Math.sin(y)) + .30 * Math.abs(Math.cos(y));
-        double extent = .25 * Math.cos(p) + depth * Math.sin(p);
-        return (float) Math.min(350, (height - 4) / extent) * zoom;
+        double depth = length * Math.abs(Math.sin(y)) + Chassis.WIDTH * Math.abs(Math.cos(y));
+        double extent = rise * Math.cos(p) + depth * Math.sin(p);
+        return (float) Math.min(175 / length, (height - 4) / extent) * zoom;
     }
 
     /** Invert the orthographic turntable transform. Chassis and wheels occlude, but cannot be removed. */
     int pick(CarMesh body, CarMesh wheel, double dx, double dy, int height) {
-        float scale = scale(height);
+        float scale = scale(height, body);
         float x = (float) Math.toRadians(-pitch), y = (float) Math.toRadians(yaw);
         var origin = new Vector3f((float) dx / scale, (float) -dy / scale, 1).rotateX(x).rotateY(y);
         var direction = new Vector3f(0, 0, -1).rotateX(x).rotateY(y);
@@ -27,8 +33,7 @@ record WorkshopCamera(float yaw, float pitch, float zoom) {
         if (part < 0) return -1;
         for (int axle = -1; axle <= 1; axle += 2) {
             for (int side = -1; side <= 1; side += 2) {
-                var local = new Vector3f(origin).sub((float) (axle * Chassis.WHEELBASE / 2),
-                        -.125f + CarMesh.RADIUS, (float) (side * Chassis.HALF_TRACK));
+                var local = new Vector3f(origin).sub(body.wheelX(axle), body.wheelY(), (float) (side * Chassis.HALF_TRACK));
                 if (wheel.cast(local, direction).distance() < hit.distance()) return -1;
             }
         }

@@ -3,6 +3,7 @@ package VroomKit.client;
 import VroomKit.VroomKitMod;
 import VroomKit.motion.Chassis;
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Appearance;
 import VroomKit.workshop.Shell;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -46,7 +47,7 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
     private final Matrix4fc transform;
     private final Vector3fc[] extents;
 
-    record Geometry(Shell body, String paint) {}
+    record Geometry(Shell body, String paint, Tuning.Spring spring) {}
     record Frame(CarMesh body, CarMesh wheel, float spin, boolean gui, int angle) {
         Frame(Appearance look, float spin, boolean gui) {
             this(mesh(look), look.tires() == Tires.TREAD ? TREAD : ROAD, spin, gui, look.angle());
@@ -54,8 +55,13 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
     }
 
     static Frame workshop(Shell shell, String paint, Tires tires, int layer) {
+        return workshop(shell, paint, Tuning.standard(shell.board(), tires), layer);
+    }
+
+    static Frame workshop(Shell shell, String paint, Tuning tuning, int layer) {
         int through = layer == WorkshopPlan.AUTO ? Shell.LAYERS - 1 : layer;
-        return new Frame(CarMesh.body(shell, paint, through, true), tires == Tires.TREAD ? TREAD : ROAD, 0, false, 0);
+        return new Frame(CarMesh.body(shell, paint, through, true, tuning.spring()),
+                tuning.tires() == Tires.TREAD ? TREAD : ROAD, 0, false, 0);
     }
 
     private record Travel(Vec3 position, float angle) {}
@@ -96,8 +102,8 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
     }
 
     private static CarMesh mesh(Appearance appearance) {
-        var key = new Geometry(appearance.body(), appearance.paint());
-        var result = BODIES.computeIfAbsent(key, k -> CarMesh.body(k.body(), k.paint()));
+        var key = new Geometry(appearance.body(), appearance.paint(), appearance.tuning().spring());
+        var result = BODIES.computeIfAbsent(key, k -> CarMesh.body(k.body(), k.paint(), Shell.LAYERS - 1, false, k.spring()));
         if (BODIES.size() > 48) BODIES.pollFirstEntry();
         return result;
     }
@@ -140,8 +146,8 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
 
     @Override
     public void getExtents(Consumer<Vector3fc> output) {
-        for (float x : new float[]{.25f, .75f}) {
-            for (float y : new float[]{.375f, .625f}) {
+        for (float x : new float[]{.1875f, .8125f}) {
+            for (float y : new float[]{.357f, .643f}) {
                 for (float z : new float[]{.35f, .65f}) output.accept(new Vector3f(x, y, z));
             }
         }
@@ -156,7 +162,8 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
         if (frame.gui()) {
             pose.rotateDegrees(Axis.XP, 24);
             pose.rotateDegrees(Axis.YP, -frame.angle());
-            pose.scale(1.54f, 1.54f, 1.54f);
+            float scale = frame.body().board == Tuning.Board.LONG ? 1.31f : 1.54f;
+            pose.scale(scale, scale, scale);
         }
         draw(frame, pose, nodes, light, overlay, outline);
         pose.popPose();
@@ -171,7 +178,7 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
         for (int front = -1; front <= 1; front += 2) {
             for (int side = -1; side <= 1; side += 2) {
                 pose.pushPose();
-                pose.translate(front * Chassis.WHEELBASE / 2, -.125f + CarMesh.RADIUS, side * Chassis.HALF_TRACK);
+                pose.translate(frame.body().wheelX(front), frame.body().wheelY(), side * Chassis.HALF_TRACK);
                 pose.rotate(Axis.ZP, frame.spin());
                 nodes.submitCustomGeometry(pose, solid, (p, v) -> frame.wheel().draw(p, v, lit, overlay, false));
                 pose.popPose();

@@ -135,7 +135,7 @@ final class WorkshopScreen extends Screen {
     }
 
     private void refreshCar() {
-        preview = CarItemModel.workshop(draft.current(), view.paint(), draft.tires(), layer);
+        preview = CarItemModel.workshop(draft.current(), view.paint(), draft.tuning(), layer);
         placed = null;
         note = null;
     }
@@ -431,8 +431,8 @@ final class WorkshopScreen extends Screen {
         if (target != lastTarget || focus != highlighted) {
             lastTarget = target;
             highlighted = focus;
-            ghost = focus != null ? CarMesh.highlight(focus, removing)
-                    : target == null ? null : CarMesh.preview(target.piece(), target.allowed());
+            ghost = focus != null ? CarMesh.highlight(focus, removing, draft.tuning())
+                    : target == null ? null : CarMesh.preview(target.piece(), target.allowed(), draft.tuning());
         }
         drawTurntable(g);
         drawPlan(g, target);

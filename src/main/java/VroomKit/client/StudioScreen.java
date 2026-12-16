@@ -54,7 +54,7 @@ final class StudioScreen extends PanelScreen {
         page = work == null ? Page.LIST : view.mode() == Mode.SHELL ? Page.EDIT : Page.DETAIL;
         if (work != null) {
             if (work.design() instanceof Body body) {
-                car = CarItemModel.workshop(body.shell(), body.paint(), body.tires(), WorkshopPlan.AUTO);
+                car = CarItemModel.workshop(body.shell(), body.paint(), body.tuning(), WorkshopPlan.AUTO);
             } else route = RouteDraft.of(work.design());
             var costs = work.design().bill();
             costs.keySet().stream()

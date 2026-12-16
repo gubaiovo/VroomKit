@@ -1,5 +1,6 @@
 package VroomKit.client;
 
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Draft;
 import VroomKit.workshop.Part;
 import VroomKit.workshop.Piece;
@@ -12,6 +13,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorkshopPickTest {
     private final CarMesh wheel = CarMesh.wheel(false);
+
+    @Test void lastStudOnALiftedLongBoardIsPickableAtItsRenderedPosition() {
+        var shell = new Shell(List.of(new Piece(Part.LIGHT, 4, 17, 0, 0)), Tuning.Board.LONG).checked();
+        var mesh = CarMesh.body(shell, "cyan", 5, true, Tuning.Spring.HIGH);
+        var top = WorkshopCamera.PLAN;
+        float zoom = top.scale(120, mesh);
+        assertEquals(0, top.pick(mesh, wheel, -8.5 * .034 * zoom, .017 * zoom, 120));
+        assertEquals(-1, top.pick(mesh, wheel, -6.5 * .034 * zoom, .017 * zoom, 120));
+        assertEquals(Tuning.Board.LONG.wheelbase, mesh.wheelX(1) - mesh.wheelX(-1), 1e-6);
+        assertEquals(-.143, mesh.wheelY() - CarMesh.RADIUS, 1e-6);
+    }
 
     @Test void selectAnEarlierPartWithoutRollingBackLaterEdits() {
         var draft = new Draft(Draft.cat());

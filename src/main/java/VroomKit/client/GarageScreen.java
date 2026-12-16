@@ -39,7 +39,7 @@ final class GarageScreen extends PanelScreen {
 
     private void look(String id) {
         paint = id;
-        preview = CarItemModel.workshop(car.body(), id, car.tires(), WorkshopPlan.AUTO);
+        preview = CarItemModel.workshop(car.body(), id, car.tuning(), WorkshopPlan.AUTO);
     }
 
     String vehicle() { return view.rows().get(view.index()).id(); }

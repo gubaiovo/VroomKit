@@ -36,7 +36,7 @@ final class TurntableRenderer extends PictureInPictureRenderer<TurntableRenderer
 
     static void extract(GuiGraphicsExtractor g, CarItemModel.Frame car, CarMesh ghost, WorkshopCamera camera,
                         int x0, int y0, int x1, int y1) {
-        float scale = camera.scale(y1 - y0);
+        float scale = camera.scale(y1 - y0, car.body());
         Scene scene = (pose, nodes) -> {
             pose.rotateDegrees(Axis.XP, camera.pitch());
             // Keep the key light above the roof as the camera approaches the overhead view.

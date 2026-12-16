@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Part;
 import VroomKit.workshop.Piece;
 import VroomKit.workshop.Shell;
@@ -12,6 +13,17 @@ final class CarMesh extends ToyMesh {
     private static final int INK = 0xFF203043, TYRE = 0xFF172030, HUB = 0xFFE8ECE6;
     private static final int GLASS = 0xFF356179;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
+
+    final Tuning.Board board;
+    final Tuning.Spring suspension;
+
+    private CarMesh() { this(Tuning.Board.SHORT, Tuning.Spring.LOW); }
+    private CarMesh(Tuning.Board board, Tuning.Spring suspension) {
+        this.board = board;
+        this.suspension = suspension;
+    }
+    float wheelX(int axle) { return (float) (axle * board.wheelbase / 2); }
+    float wheelY() { return -.125f + RADIUS - (float) suspension.lift / 2; }
 
     private enum Detail { STANDARD, WORKSHOP, HOVER, FOCUS }
 
@@ -32,7 +44,11 @@ final class CarMesh extends ToyMesh {
     }
 
     static CarMesh body(Shell shell, String paint, int through, boolean workshop) {
-        var mesh = new CarMesh();
+        return body(shell, paint, through, workshop, Tuning.Spring.LOW);
+    }
+
+    static CarMesh body(Shell shell, String paint, int through, boolean workshop, Tuning.Spring spring) {
+        var mesh = new CarMesh(shell.board(), spring);
         int color = switch (paint) {
             case "mint" -> 0xFF64DFC1;
             case "cobalt" -> 0xFF3861D7;
@@ -41,29 +57,41 @@ final class CarMesh extends ToyMesh {
             case "red" -> 0xFFEB514D;
             default -> 0xFFFFBD36;
         };
-        mesh.box(-.241f, -.089f, -.091f, .241f, -.041f, .091f, INK);
-        mesh.box(-.249f, -.052f, -.10f, .249f, -.014f, .10f, color);
-        mesh.box(-.242f, -.023f, -.105f, .242f, DECK, .105f, color);
-        mesh.box(-.248f, -.045f, -.045f, -.243f, -.027f, .045f, INK);
-        mesh.box(-.25f, -.043f, -.024f, -.247f, -.029f, .024f, HUB);
-        mesh.box(-.085f, -.075f, -.121f, .085f, -.050f, .121f, INK);
-        mesh.box(-.085f, -.050f, -.124f, .085f, DECK, .124f, color);
-        mesh.box(-.079f, -.047f, -.126f, .079f, -.039f, .126f, HUB);
+        float end = (float) shell.board().length / 2;
+        float waist = end - .165f;
+        mesh.box(-end + .009f, -.089f, -.091f, end - .009f, -.041f, .091f, INK);
+        mesh.box(-end + .001f, -.052f, -.10f, end - .001f, -.014f, .10f, color);
+        mesh.box(-end + .008f, -.023f, -.105f, end - .008f, DECK, .105f, color);
+        mesh.box(-end + .002f, -.045f, -.045f, -end + .007f, -.027f, .045f, INK);
+        mesh.box(-end, -.043f, -.024f, -end + .003f, -.029f, .024f, HUB);
+        mesh.box(-waist, -.075f, -.121f, waist, -.050f, .121f, INK);
+        mesh.box(-waist, -.050f, -.124f, waist, DECK, .124f, color);
+        mesh.box(.006f - waist, -.047f, -.126f, waist - .006f, -.039f, .126f, HUB);
         for (int axle : new int[]{-1, 1}) {
-            float x = axle * .136f;
+            float x = mesh.wheelX(axle);
             mesh.box(x - .067f, DECK, -.136f, x + .067f, .009f, -.068f, color);
             mesh.box(x - .067f, DECK, .068f, x + .067f, .009f, .136f, color);
             mesh.box(x - .068f, -.039f, -.10f, x + .068f, DECK, .10f, INK);
             mesh.box(x - .064f, DECK, .099f, x + .064f, -.009f, .141f, INK);
             mesh.box(x - .064f, DECK, -.141f, x + .064f, -.009f, -.099f, INK);
+            if (spring == Tuning.Spring.HIGH) {
+                mesh.box(x - .014f, -.114f, -.111f, x + .014f, -.098f, .111f, INK);
+                for (float z : new float[]{-.09f, .09f}) {
+                    mesh.box(x - .011f, -.103f, z - .01f, x + .011f, -.068f, z + .01f, HUB);
+                    for (int i = 0; i < 3; i++) {
+                        float y = -.098f + i * .010f;
+                        mesh.box(x - .015f, y, z - .014f, x + .015f, y + .005f, z + .014f, 0xFFF47730);
+                    }
+                }
+            }
         }
-        mesh.box(-.25f, -.071f, -.114f, -.219f, -.048f, .114f, INK);
-        mesh.box(.219f, -.071f, -.114f, .25f, -.048f, .114f, INK);
-        mesh.box(.246f, -.046f, -.051f, .25f, -.028f, .051f, INK);
+        mesh.box(-end, -.071f, -.114f, .031f - end, -.048f, .114f, INK);
+        mesh.box(end - .031f, -.071f, -.114f, end, -.048f, .114f, INK);
+        mesh.box(end - .004f, -.046f, -.051f, end, -.028f, .051f, INK);
         for (int side : new int[]{-1, 1}) {
             float z = side * .077f;
-            mesh.box(-.25f, -.044f, z - .019f, -.24f, -.021f, z + .019f, 0xFFFF4343);
-            mesh.box(.246f, -.044f, z - .019f, .25f, -.021f, z + .019f, GLOW);
+            mesh.box(-end, -.044f, z - .019f, .01f - end, -.021f, z + .019f, 0xFFFF4343);
+            mesh.box(end - .004f, -.044f, z - .019f, end, -.021f, z + .019f, GLOW);
         }
         if (workshop) {
             mesh.firstPiece = mesh.mark();
@@ -83,17 +111,18 @@ final class CarMesh extends ToyMesh {
                     workshop ? Detail.WORKSHOP : Detail.STANDARD);
             if (workshop) mesh.ends[i] = mesh.mark();
         }
+        if (spring == Tuning.Spring.HIGH) mesh.move(0, 0, 0, (float) spring.lift / 2, 0, 0);
         return mesh;
     }
 
-    static CarMesh highlight(Piece piece, boolean removing) {
-        var mesh = new CarMesh();
+    static CarMesh highlight(Piece piece, boolean removing, Tuning tuning) {
+        var mesh = new CarMesh(tuning.board(), tuning.spring());
         mesh.add(piece, 0, removing ? 0xEDFF5A71 : 0xD064F1CF, Detail.FOCUS);
         return mesh;
     }
 
-    static CarMesh preview(Piece piece, boolean allowed) {
-        var mesh = new CarMesh();
+    static CarMesh preview(Piece piece, boolean allowed, Tuning tuning) {
+        var mesh = new CarMesh(tuning.board(), tuning.spring());
         mesh.add(piece, 0, allowed ? 0xCC4FFFD6 : 0xDFFF4561, Detail.HOVER);
         return mesh;
     }
@@ -101,10 +130,10 @@ final class CarMesh extends ToyMesh {
     private void add(Piece p, int paint, int tint, Detail detail) {
         boolean preview = detail == Detail.HOVER || detail == Detail.FOCUS;
         float rim = detail == Detail.WORKSHOP ? .0022f : 0;
-        float x = (7 - p.z() - p.length() * .5f) * STUD;
+        float x = (board.studs / 2f - p.z() - p.length() * .5f) * STUD;
         float z = (p.x() - 4 + p.width() * .5f) * STUD;
         // Give the preview its own surface, even when it overlaps an installed part.
-        float y = DECK + p.y() * PLATE + (preview ? .001f : 0);
+        float y = DECK + p.y() * PLATE + (preview ? .001f + (float) suspension.lift / 2 : 0);
         float inset = preview ? -.0003f : .0007f;
         float l = p.part().length * STUD * .5f - inset;
         float w = p.part().width * STUD * .5f - inset;
