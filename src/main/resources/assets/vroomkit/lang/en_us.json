@@ -774,5 +774,11 @@
   "vroomkit.course.turn_left": "Gate %s  ·  Start turning left before the bend",
   "vroomkit.course.turn_right": "Gate %s  ·  Start turning right before the bend",
   "vroomkit.course.cross_bridge": "Gate %s  ·  Stay straight up the ramp and over the bridge",
-  "vroomkit.course.through": "Gate %s  ·  Drive straight through the marked passage"
+  "vroomkit.course.through": "Gate %s  ·  Drive straight through the marked passage",
+
+  "vroomkit.garage.color.tangerine": "Tangerine",
+  "vroomkit.garage.series.postcat": "C03  ·  Postcat",
+  "vroomkit.rewards.postcat": "Postcat car",
+  "vroomkit.course.model.postcat": "Postcat",
+  "vroomkit.course.name.c03": "Under the Eaves"
 }

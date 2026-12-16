@@ -11,7 +11,7 @@ import org.joml.Vector3f;
 final class CarMesh extends ToyMesh {
     static final float RADIUS = Tires.RADIUS;
     private static final int INK = 0xFF203043, TYRE = 0xFF172030, HUB = 0xFFE8ECE6;
-    private static final int GLASS = 0xFF356179;
+    private static final int GLASS = 0xFF356179, GINGER = 0xFFFB8436, MAIL = 0xFF16847C;
     private static final float STUD = .034f, PLATE = .023f, DECK = -.013f;
 
     final Tuning.Board board;
@@ -52,6 +52,7 @@ final class CarMesh extends ToyMesh {
         int color = switch (paint) {
             case "mint" -> 0xFF64DFC1;
             case "honey" -> 0xFFFFC627;
+            case "tangerine" -> GINGER;
             case "cobalt" -> 0xFF3861D7;
             case "ivory" -> 0xFFFFE6BF;
             case "cyan" -> 0xFF5CC9F1;
@@ -106,6 +107,8 @@ final class CarMesh extends ToyMesh {
                 case "mint" -> piece.y() >= 3 ? 0xFFFFEEC3 : color;
                 case "honey" -> (piece.y() == 0 && (piece.z() == 5 || piece.z() == 9 || piece.z() == 13)
                         || piece.y() == 3 && piece.z() == 8) ? 0xFF493039 : color;
+                case "tangerine" -> piece.z() == 10 && piece.y() >= 2 ? MAIL
+                        : piece.part() == Part.TILE || piece.z() == 6 && piece.y() == 0 ? 0xFFFFE4AF : color;
                 case "cobalt" -> piece.y() >= 3 || piece.z() >= 12 ? 0xFF52D8F8 : color;
                 case "ivory" -> piece.y() >= 3 ? 0xFFD5836C : color;
                 default -> color;
@@ -161,6 +164,7 @@ final class CarMesh extends ToyMesh {
                 for (int i = 0; i < 5; i++) {
                     wedge(-l + l * .4f * i, -l + l * .4f * (i + 1), w, h * heights[i], h * heights[i + 1], paint);
                 }
+                if (paint == GINGER) whiskers(l, h);
             }
             case WINDOW -> {
                 box(-l, 0, -w, l, h, -w + .007f, INK);
@@ -174,7 +178,14 @@ final class CarMesh extends ToyMesh {
             }
             case STICKER -> {
                 box(-l, 0, -w, l, .002f, w, HUB);
-                box(-l, .002f, -w * .52f, l, .003f, w * .52f, 0xFFE9494A);
+                if (paint == MAIL) {
+                    for (int side : new int[]{-1, 1}) {
+                        int flap = mark();
+                        box(-.017f, .002f, -.002f, .017f, .003f, .002f, INK);
+                        move(flap, side * -1.04f, .004f, 0, side * .015f, 0);
+                    }
+                    box(-.009f, .003f, -.005f, .001f, .004f, .005f, 0xFFE9494A);
+                } else box(-l, .002f, -w * .52f, l, .003f, w * .52f, 0xFFE9494A);
             }
         }
         float angle = (float) (-Math.PI / 2 * p.turn());
@@ -192,6 +203,20 @@ final class CarMesh extends ToyMesh {
             }
             move(arrow, angle, x, y, z, 0);
         }
+    }
+
+    // The print belongs to the hood, including for picking and disassembly.
+    private void whiskers(float l, float h) {
+        for (int side : new int[]{-1, 1}) {
+            float eye = side * .028f, cheek = side * .045f;
+            box(.31f * l, .66f * h, eye - .006f, .62f * l, .952f * h, eye + .006f, INK);
+            box(.41f * l, .952f * h, eye, .5f * l, .97f * h, eye + .004f, HUB);
+            for (float j : new float[]{.66f, .83f}) {
+                box((j - .1f) * l, .42f * h, cheek - .016f, (j + .02f) * l,
+                        (1.52f - j) * h, cheek + .016f, 0xFF8D4021);
+            }
+        }
+        box(.66f * l, .38f * h, -.009f, .9f * l, .73f * h, .009f, 0xFFAD3543);
     }
 
     private static Vector3f onSlope(float x, float z, float l, float h) {

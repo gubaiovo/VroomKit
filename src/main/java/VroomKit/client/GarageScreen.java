@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Browsing, previewing and signing stay on the same car. A model never grants a driving key. */
 final class GarageScreen extends PanelScreen {
-    private static final List<String> PAINTS = List.of("amber", "cyan", "red", "mint", "cobalt", "ivory", "honey");
+    private static final List<String> PAINTS = List.of("amber", "cyan", "red", "mint", "cobalt", "ivory", "honey", "tangerine");
     private final CarCard view;
     private final CarCard.Info car;
     private CarItemModel.Frame preview;

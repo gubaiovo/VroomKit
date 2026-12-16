@@ -774,5 +774,11 @@
   "vroomkit.course.turn_left": "目标 %s  ·  提前向左转，跟随路面箭头",
   "vroomkit.course.turn_right": "目标 %s  ·  提前向右转，跟随路面箭头",
   "vroomkit.course.cross_bridge": "目标 %s  ·  稳住方向，从坡轨上桥",
-  "vroomkit.course.through": "目标 %s  ·  穿过标记，沿道路继续"
+  "vroomkit.course.through": "目标 %s  ·  穿过标记，沿道路继续",
+
+  "vroomkit.garage.color.tangerine": "蜜橘色",
+  "vroomkit.garage.series.postcat": "C03  ·  橘猫邮车",
+  "vroomkit.rewards.postcat": "橘猫邮车整车",
+  "vroomkit.course.model.postcat": "橘猫邮车",
+  "vroomkit.course.name.c03": "屋檐下的街区"
 }

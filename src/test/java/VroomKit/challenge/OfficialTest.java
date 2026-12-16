@@ -133,6 +133,34 @@ class OfficialTest {
         assertThrows(IllegalArgumentException.class, () -> Official.validate("c02", wrong));
     }
 
+    @Test
+    void neighborhoodKeepsTheGateOpenAndRotatesAroundAnAccessibleLongEdge() {
+        var street = Official.find("vroomkit:c03", 1);
+        assertEquals(CourseCar.POSTCAT, street.manifest().vehicle());
+        assertEquals(137, street.manifest().count());
+        assertEquals(List.of(8, 18, 28, 44, 47, 50), street.manifest().checkpoints());
+        for (int i = 0; i < 4; i++) {
+            var layout = street.layout(i);
+            var track = layout.track();
+            assertEquals(61, track.tiles().size());
+            assertEquals(76, track.props().size());
+            assertEquals(street.manifest().parts(), track.bill());
+            assertEquals(7, layout.height());
+            var anchor = CourseBook.anchor(street, i);
+            assertEquals(i % 2 == 0 ? 12 : 0, anchor.getX());
+            assertEquals(i % 2 == 0 ? 0 : 12, anchor.getZ());
+            var gate = track.tiles().get(47);
+            assertTrue(track.props().contains(new Track.Prop(gate.x(), 2, gate.z(), ROOF)));
+            assertEquals(layout, layout.clockwise().clockwise().clockwise().clockwise());
+        }
+        var blocked = source("c03");
+        for (var entry : blocked.getAsJsonArray("props")) {
+            var part = entry.getAsJsonObject();
+            if (part.get("x").getAsInt() == 4 && part.get("z").getAsInt() == 6) part.addProperty("y", 0);
+        }
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c03", blocked));
+    }
+
     private static JsonObject copyRoute() {
         var input = JsonParser.parseString("""
                 {"schema":1,"kind":"flat_route","workId":"sample","revision":1,"title":"C01","credit":"",

@@ -13,7 +13,8 @@ import static VroomKit.workshop.Part.*;
 public enum CourseCar {
     SPROUT("sprout", "豆芽号", "mint_bug", Sprout.CAR),
     BEE("bee", "蜜蜂号", "honey_bus", new Appearance(bus(), "honey",
-            new Tuning(Tuning.Board.LONG, Tuning.Drive.CLIMB, Tires.TREAD, Tuning.Spring.HIGH), 32));
+            new Tuning(Tuning.Board.LONG, Tuning.Drive.CLIMB, Tires.TREAD, Tuning.Spring.HIGH), 32)),
+    POSTCAT("postcat", "橘猫邮车", "cat_post", new Appearance(post(), "tangerine", Tuning.STOCK, 32));
 
     public final String item, name, shellId;
     public final Appearance model;
@@ -28,6 +29,21 @@ public enum CourseCar {
     public static CourseCar from(String id) {
         for (var car : values()) if (id.equals("vroomkit:" + car.item)) return car;
         throw new IllegalArgumentException("Unknown course vehicle");
+    }
+
+    private static Shell post() {
+        var pieces = new ArrayList<>(Shell.STOCK.pieces());
+        pieces.removeIf(p -> p.z() == 10 && p.part() == SLOPE);
+        pieces.add(new Piece(CURVE_SHELL, 2, 1, 1, 0));
+        pieces.add(new Piece(SLOPE, 1, 6, 4, 1));
+        pieces.add(new Piece(SLOPE, 5, 6, 4, 3));
+        for (int x : new int[]{2, 4}) {
+            pieces.add(new Piece(BRICK, x, 10, 0, 0));
+            pieces.add(new Piece(BRICK, x, 10, 2, 0));
+            pieces.add(new Piece(TILE, x, 12, 0, 0));
+        }
+        pieces.add(new Piece(STICKER, 3, 10, 4, 0));
+        return new Shell(pieces).checked();
     }
 
     private static Shell bus() {

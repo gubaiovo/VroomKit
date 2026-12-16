@@ -73,7 +73,7 @@ final class CollectionPage {
         String reference = "";
         var factory = switch (car.origin()) {
             case STARTER, LONG_STARTER, SHORT_FRAME, LONG_FRAME -> GarageDialogs.appearance(car.origin().starter());
-            case SPROUT, BEE -> CourseCar.valueOf(car.origin().name()).model;
+            case SPROUT, BEE, POSTCAT -> CourseCar.valueOf(car.origin().name()).model;
             case COMET -> SeriesCars.COMET;
             case PAPER_MOON -> SeriesCars.PAPER_MOON;
             case DESIGN -> {

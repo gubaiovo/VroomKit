@@ -16,6 +16,10 @@ class CourseReplayTest {
         drive("c02", 56, -15, 8, -16, 36);
     }
 
+    @Test void drivePostcatThroughTheGatehouseToTheCourtyard() {
+        drive("c03", 120, -8, 56, -8, 97, -8, 30, -8, 59);
+    }
+
     private static void drive(String key, int... intervals) {
         var stage = Official.find("vroomkit:" + key, 1);
         for (int turn = 0; turn < 4; turn++) {
