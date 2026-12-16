@@ -5,6 +5,8 @@ import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.Track.Part;
 import VroomKit.challenge.TrackShape;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.function.IntPredicate;
 import org.joml.Vector3f;
 
 /** Build road modules in the direction of travel. Local +X is forward, +Z is the driver's right. */
@@ -14,17 +16,17 @@ final class CourseMesh extends ToyMesh {
     private static final float TOP = (float) TrackShape.THICKNESS;
 
     CourseMesh(Track track, int passed, boolean finished, List<Integer> checkpoints) {
-        this(track, passed, finished, checkpoints, null);
+        this(track, passed, finished, checkpoints, i -> true);
     }
 
     CourseMesh(ToyLayout layout, boolean finished) {
-        this(layout.track(), 0, finished, List.of(), layout);
+        this(layout.track(), 0, finished, List.of(), layout::present);
     }
 
-    private CourseMesh(Track track, int passed, boolean finished, List<Integer> checkpoints, ToyLayout layout) {
+    CourseMesh(Track track, int passed, boolean finished, List<Integer> checkpoints, IntPredicate show) {
         var tiles = track.tiles();
         for (int i = 0; i < tiles.size(); i++) {
-            if (layout != null && !layout.present(i)) continue;
+            if (!show.test(i)) continue;
             var tile = tiles.get(i);
             var next = tiles.get(Math.min(i + 1, tiles.size() - 1));
             var last = tiles.get(Math.max(i - 1, 0));
@@ -52,7 +54,11 @@ final class CourseMesh extends ToyMesh {
             float rise = tile.part() == Part.SLOPE ? 0 : (float) tile.low();
             move(first, (float) -Math.atan2(dz, dx), tile.x() + .5f, rise, tile.z() + .5f, 0);
         }
-        SceneryMesh.add(this, layout == null ? track.props() : layout.scenery());
+        var props = new ArrayList<Track.Prop>();
+        for (int i = 0; i < track.props().size(); i++) {
+            if (show.test(tiles.size() + i)) props.add(track.props().get(i));
+        }
+        SceneryMesh.add(this, props);
     }
 
     private void straight(Part part, int stripe) {

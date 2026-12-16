@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,15 +34,6 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end, S
 
     public boolean present(int index) { return fitted == null || fitted.has(index); }
 
-    public List<Track.Prop> scenery() {
-        if (fitted == null) return track.props();
-        var props = new ArrayList<Track.Prop>();
-        for (int i = 0; i < track.props().size(); i++) {
-            if (present(i + track.tiles().size())) props.add(track.props().get(i));
-        }
-        return List.copyOf(props);
-    }
-
     public static ToyLayout at(BlockPos origin, LocalWork.Design design) {
         return switch (design) {
             case LocalWork.Road road -> new ToyLayout(origin, road.track(), null, null);
@@ -56,31 +48,39 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end, S
 
     public List<BlockPos> supports() {
         if (end != null) return List.of(origin, end);
-        if (track != null) {
-            var base = new LinkedHashSet<BlockPos>();
-            for (int i = 0; i < track.tiles().size(); i++) {
-                if (!present(i)) continue;
-                var t = track.tiles().get(i);
-                if (t.part() != Track.Part.BRIDGE || t.low() == 0) base.add(origin.offset(t.x(), 0, t.z()));
-            }
-            for (var p : scenery()) if (p.y() == 0) base.add(origin.offset(p.x(), 0, p.z()));
-            return List.copyOf(base);
-        }
+        if (track != null) return cells(true, this::present);
         return pins.points().stream().map(p -> origin.offset(p.x(), p.y(), p.z())).toList();
     }
 
     /** Check every occupied voxel including headroom and the upper half of a wall or lamp. */
     public List<BlockPos> clearance() {
         if (end != null) return span().clearance().stream().sorted().toList();
-        if (track == null || !track.layered()) return supports();
-        var cells = new LinkedHashSet<>(supports());
+        if (track == null) return supports();
+        return cells(false, this::present);
+    }
+
+    /** New pieces must be clear of entities. The player may stand on an unchanged part of the road. */
+    public List<BlockPos> additions(SiteParts before) {
+        return cells(false, i -> present(i) && before.pieces().get(i) != track.part(i));
+    }
+
+    private List<BlockPos> cells(boolean groundOnly, IntPredicate include) {
+        var cells = new LinkedHashSet<BlockPos>();
         for (int i = 0; i < track.tiles().size(); i++) {
-            if (!present(i)) continue;
+            if (!include.test(i)) continue;
             var t = track.tiles().get(i);
-            for (int y = (int) t.low(); y < t.high() + 1; y++) cells.add(origin.offset(t.x(), y, t.z()));
+            if (t.part() != Track.Part.BRIDGE || t.low() == 0) cells.add(origin.offset(t.x(), 0, t.z()));
+            if (!groundOnly) {
+                for (int y = (int) t.low(); y < t.high() + 1; y++) cells.add(origin.offset(t.x(), y, t.z()));
+            }
         }
-        for (var p : scenery()) {
-            for (int y = p.y(); y < p.y() + p.part().height; y++) cells.add(origin.offset(p.x(), y, p.z()));
+        for (int i = 0; i < track.props().size(); i++) {
+            if (!include.test(i + track.tiles().size())) continue;
+            var p = track.props().get(i);
+            if (groundOnly && p.y() == 0) cells.add(origin.offset(p.x(), 0, p.z()));
+            if (!groundOnly) {
+                for (int y = p.y(); y < p.y() + p.part().height; y++) cells.add(origin.offset(p.x(), y, p.z()));
+            }
         }
         return List.copyOf(cells);
     }

@@ -91,6 +91,11 @@ final class Placement {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
                 || !DriveServer.allowed(player) || DriveServer.busy(player)) return;
         var server = player.level().getServer();
+        if (SiteEditor.editing(player)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         var start = event.getPos().above();
         var selection = SELECTIONS.get(server);
         if (selection != null && selection.kit == null && selection.session.matches(player)) {
@@ -118,12 +123,12 @@ final class Placement {
         target(new Selection(new Session(player), null, place));
     }
 
-    static void aim(ServerPlayer player, LocalWork.Key key, int turns, boolean roadOnly) {
+    static void aim(ServerPlayer player, LocalWork.Key key, int turns, Mode mode) {
         aim(player, at -> {
             try {
                 var db = new ProjectStore(player);
                 var entry = db.shelf().find(key);
-                if (entry != null) design(player, db, entry.work(), at, turns, roadOnly);
+                if (entry != null) design(player, db, entry.work(), at, turns, mode);
             } catch (WorldFile.Fault fault) {
                 CourseJournal.report(player, fault);
             }
@@ -142,12 +147,12 @@ final class Placement {
         });
     }
 
-    static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns, boolean roadOnly) {
-        design(player, db, work, at, turns, roadOnly, null, null);
+    static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns, Mode mode) {
+        design(player, db, work, at, turns, mode, null, null);
     }
 
     private static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns,
-                               boolean roadOnly, Edge edge, UUID previous) {
+                               Mode mode, Edge edge, UUID previous) {
         if (work.design() instanceof LocalWork.Body || db.shelf().match(work) != WorkShelf.Match.SAME) return;
         var build = Build.make(work, dimension(player), at, turns);
         Snap snap = null;
@@ -158,11 +163,11 @@ final class Placement {
             snap = new Snap(at, edge);
             build = Build.make(work, dimension(player), area.origin(at, edge), turns);
         }
-        if (roadOnly) {
+        if (mode.roadOnly()) {
             if (!(work.design() instanceof LocalWork.Road road) || !road.hasScenery()) return;
             build = build.switchLayer(db.shelf());
         }
-        view(player, db, ToySites.layout(build, db.shelf()), roadOnly ? Mode.ROAD : Mode.PLACE,
+        view(player, db, ToySites.layout(build, db.shelf()), mode,
                 null, null, null, work.key(), turns, snap, previous);
     }
 
@@ -193,7 +198,7 @@ final class Placement {
         if (mode.changing()) return old.switchLayer(db.shelf());
         if (key == null) return Build.bridge(dimension(player), layout.span());
         var build = Build.make(db.shelf().find(key).work(), dimension(player), layout.origin(), turns);
-        return mode == Mode.ROAD ? build.switchLayer(db.shelf()) : build;
+        return mode.roadOnly() ? build.switchLayer(db.shelf()) : build;
     }
 
     private static void view(ServerPlayer player, ProjectStore db, ToyLayout layout, Mode mode, Build old,
@@ -210,7 +215,9 @@ final class Placement {
         boolean full = false;
         String title = key == null ? "" : db.shelf().find(key).work().title();
         Build order = null;
-        if (mode != Mode.MOVE && issue.clear()) {
+        if (mode.planning()) {
+            order = order(player, db, mode, old, layout, key, turns);
+        } else if (mode != Mode.MOVE && issue.clear()) {
             boolean removing = mode == Mode.RECOVER;
             order = order(player, db, mode, old, layout, key, turns);
             var q = db.quote(order, removing);
@@ -219,7 +226,7 @@ final class Placement {
             count = db.state().charge(order, removing).values().stream().mapToInt(Math::abs).sum();
         }
         boolean layers = mode == Mode.RECOVER && old.switchLayer(db.shelf()) != null;
-        var replacing = mode == Mode.MOVE || mode.changing() ? old.id() : ToyLayout.Update.CLEAR;
+        var replacing = old == null ? ToyLayout.Update.CLEAR : old.id();
         var view = new BuildOffer(UUID.randomUUID(), replacing, layout, title, mode, issue, count, missing, full,
                 layers, snap == null ? null : snap.edge, turns, previous);
         OFFERS.put(server, new Offer(new Session(player), view, old, order, fixed, kit, key, snap));
@@ -257,9 +264,14 @@ final class Placement {
             var mode = offer.view.mode();
             int turns = offer.view.turns();
             var snap = offer.snap;
-            if (reply.action() == Action.BACK) {
+            if (reply.action() == Action.EDIT && offer.view.canEdit()) {
+                if (mode == Mode.RECOVER) SiteEditor.start(player, db, offer.previous, true);
+                else if (snap != null && player.isWithinBlockInteractionRange(snap.point.below(), 0)) {
+                    SiteEditor.start(player, db, offer.order, false);
+                } else player.sendOverlayMessage(text("expired"));
+            } else if (reply.action() == Action.BACK) {
                 if (mode.changing()) recover(player, offer.previous.id(), null);
-                else StudioPage.resume(player, mode.placing() ? offer.key : null, offer.previous, turns, mode == Mode.ROAD);
+                else StudioPage.resume(player, mode.placing() ? offer.key : null, offer.previous, turns, mode.roadOnly());
             } else if (reply.action() == Action.LAYER && mode == Mode.RECOVER && offer.view.canLayer()) {
                 layer(player, db, offer.previous);
             } else if (mode.placing() && offer.key != null && (reply.action() == Action.ROTATE
@@ -267,9 +279,9 @@ final class Placement {
                 if (reply.action() == Action.ROTATE) turns = (turns + 1) & 3;
                 var edge = snap == null ? null : reply.action() == Action.EDGE ? snap.edge.next(true) : snap.edge;
                 design(player, db, db.shelf().find(offer.key).work(), snap == null ? layout.origin() : snap.point,
-                        turns, mode == Mode.ROAD, edge, offer.view.token());
+                        turns, mode, edge, offer.view.token());
             } else if (reply.action() == Action.RETARGET && (mode.placing() || offer.fixed != null)) {
-                if (offer.key != null) aim(player, offer.key, turns, mode == Mode.ROAD);
+                if (offer.key != null) aim(player, offer.key, turns, mode);
                 else target(bridge(player, offer.fixed, offer.previous, offer.kit));
             } else if (reply.action() == Action.CONFIRM && offer.view.ready()
                     && check(player, layout, mode, offer.previous, snap).clear()) {
@@ -292,7 +304,7 @@ final class Placement {
                     case STRIP -> "stripped";
                     case ATTACH -> "attached";
                     default -> "placed";
-                }));
+                }, offer.view.materials(), offer.view.title()));
             } else view(player, db, layout, mode, offer.previous, offer.fixed, offer.kit, offer.key, turns, snap,
                     reply.action() == Action.UPDATE ? offer.view.token() : null);
         } catch (WorldFile.Fault fault) {

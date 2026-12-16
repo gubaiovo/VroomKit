@@ -33,7 +33,7 @@ abstract class SitingScreen extends Screen {
         return Component.translatable("vroomkit.place.edge." + side.name().toLowerCase(Locale.ROOT));
     }
 
-    private Component direction(BlockPos pos) {
+    Component direction(BlockPos pos) {
         var player = minecraft.player;
         double yaw = Math.toRadians(player.getYRot());
         double x = pos.getX() + .5 - player.getX(), z = pos.getZ() + .5 - player.getZ();

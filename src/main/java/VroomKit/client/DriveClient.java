@@ -3,6 +3,7 @@ package VroomKit.client;
 import VroomKit.Handbook;
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.BuildOffer;
+import VroomKit.challenge.SiteEdit;
 import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.SeriesResult;
@@ -97,6 +98,7 @@ public final class DriveClient {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new StudioScreen(packet, GarageScreen.returnToCar(game)));
             });
+            event.register(SiteEdit.TYPE, (packet, context) -> Building.receive(packet));
             event.register(BuildOffer.Aiming.TYPE, (packet, context) -> aiming = packet.active());
             event.register(BuildOffer.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
@@ -122,13 +124,14 @@ public final class DriveClient {
         });
         bus.addListener((RegisterHudLayersEvent event) ->
                 event.registerAboveAll(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driver"), graphics -> {
-                    if (status != null && (status.mode() != Mode.PARK || age < 100)) {
+                    if (Building.active()) Building.render(graphics);
+                    else if (status != null && (status.mode() != Mode.PARK || age < 100)) {
                         DriveHud.render(graphics, status, view);
                     }
                 }));
         var events = NeoForge.EVENT_BUS;
         events.addListener((PlayerInteractEvent.RightClickBlock event) -> {
-            if (event.getLevel().isClientSide() && aiming && event.getHand() == InteractionHand.MAIN_HAND) {
+            if (event.getLevel().isClientSide() && (aiming || Building.active()) && event.getHand() == InteractionHand.MAIN_HAND) {
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
             }
@@ -147,22 +150,24 @@ public final class DriveClient {
         events.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel().isClientSide()) {
                 reset();
+                Building.clear();
                 CourseRenderer.clear();
                 ToyRenderer.clear();
                 CarItemModel.clear();
             }
         });
         events.addListener((RenderHandEvent event) -> {
-            if (driver != null) event.setCanceled(true);
+            if (driver != null || Building.active()) event.setCanceled(true);
         });
         events.addListener((ExtractBlockOutlineRenderStateEvent event) -> {
-            if (driver != null) event.setCanceled(true);
+            if (driver != null || Building.active()) event.setCanceled(true);
         });
         events.addListener((RenderHudLayerEvent.Pre event) -> {
             if (driver != null && VanillaHudLayers.CROSSHAIR.equals(event.getName())) event.setCanceled(true);
         });
         events.addListener((InputEvent.InteractionKeyMappingTriggered event) -> {
-            if (driver != null) {
+            if (Building.active()) Building.interact(event);
+            else if (driver != null) {
                 event.setSwingHand(false);
                 event.setCanceled(true);
             }
@@ -201,7 +206,13 @@ public final class DriveClient {
         boolean cycle = clicked(VIEW);
         boolean recover = clicked(RESET);
         boolean tip = clicked(ROLL);
-        if (clicked(HANDBOOK) && status == null && game.player != null && game.hasSingleplayerServer()
+        boolean home = clicked(HANDBOOK);
+        boolean undo = clicked(UNDO);
+        if (Building.active()) {
+            Building.tick(game, home, exit, recover, undo, confirm);
+            return;
+        }
+        if (home && status == null && game.player != null && game.hasSingleplayerServer()
                 && game.gui.screen() == null && game.gui.overlay() == null) {
             game.player.connection.sendCommand("vroomkit");
         }
@@ -271,6 +282,7 @@ public final class DriveClient {
 
     private static void disconnect() {
         StudioScreen.clearSelection();
+        Building.clear();
         CourseRenderer.clear();
         ToyRenderer.clear();
         reset();

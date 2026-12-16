@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.BuildOffer;
 import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.LocalWork.*;
 import VroomKit.challenge.Official;
@@ -242,8 +243,9 @@ public final class StudioPage {
         show(Tab.SHELF, 0, Mode.DETAIL, stored, "saved");
     }
 
-    private void construct(Session session, int turns, boolean roadOnly) {
+    private void construct(Session session, int turns, boolean roadOnly, boolean plan) {
         var work = session.work;
+        if (plan && !(work.design() instanceof Road)) return;
         if (roadOnly && (!(work.design() instanceof Road road) || !road.hasScenery())) return;
         if (work.design() instanceof Body) {
             if (!session.view.missing().isEmpty() || session.view.full()
@@ -252,10 +254,12 @@ public final class StudioPage {
             } else player.sendSystemMessage(Component.translatable("vroomkit.studio.made", work.title()));
             return;
         }
+        var mode = plan ? roadOnly ? BuildOffer.Mode.PLAN_ROAD : BuildOffer.Mode.PLAN
+                : roadOnly ? BuildOffer.Mode.ROAD : BuildOffer.Mode.PLACE;
         if (player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP) {
-            Placement.design(player, db, work, hit.getBlockPos().above(), turns, roadOnly);
-        } else Placement.aim(player, work.key(), turns, roadOnly);
+            Placement.design(player, db, work, hit.getBlockPos().above(), turns, mode);
+        } else Placement.aim(player, work.key(), turns, mode);
     }
 
     private void act(Session session, Request request) throws IOException {
@@ -283,10 +287,14 @@ public final class StudioPage {
                 }
                 Placement.layer(player, db, session.track);
             }
-            case BUILD, EXPORT -> {
+            case BUILD, EXPORT, PLAN -> {
                 if (view.mode() != Mode.DETAIL || db.shelf().match(work) != WorkShelf.Match.SAME) return;
-                if (request.action() == Action.BUILD) construct(session, request.index() & 3, (request.index() & Studio.ROAD_ONLY) != 0);
-                else {
+                if (request.action() == Action.PLAN && session.track != null && request.index() == -1) {
+                    SiteEditor.start(player, db, session.track, true);
+                } else if (request.action() != Action.EXPORT) {
+                    construct(session, request.index() & 3, (request.index() & Studio.ROAD_ONLY) != 0,
+                            request.action() == Action.PLAN);
+                } else {
                     files.export(work);
                     show(view.tab(), view.page(), Mode.DETAIL, work, "written");
                 }

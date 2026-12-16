@@ -228,11 +228,14 @@ final class StudioScreen extends PanelScreen {
         switch (view.mode()) {
             case DETAIL -> {
                 boolean ready = bill.stream().noneMatch(c -> c.lack() > 0) && !view.full();
-                int count = ready ? 3 : 2;
+                boolean road = work.design() instanceof Road;
+                int count = 2 + (road ? 1 : 0) + (ready ? 1 : 0);
                 footer(0, count, view.revisable() ? "edit" : "fork", () -> change(Page.EDIT));
                 footer(1, count, "export", () -> change(Page.EXPORT));
-                if (ready && adding) footer(2, 3, "attach", () -> send(Action.ATTACH));
-                else if (ready) footer(2, 3, roadOnly ? "build_road" : car == null ? "build" : "make",
+                if (road) footer(2, count, adding ? "continue" : "pieces",
+                        () -> submit(Action.PLAN, adding ? -1 : turns | (roadOnly ? Studio.ROAD_ONLY : 0), ""));
+                if (ready && adding) footer(count - 1, count, "attach", () -> send(Action.ATTACH));
+                else if (ready) footer(count - 1, count, roadOnly ? "build_road" : car == null ? "build" : "make",
                         () -> submit(Action.BUILD, turns | (roadOnly ? Studio.ROAD_ONLY : 0), ""));
             }
             case IMPORT, SUBSTITUTE -> footer(0, 1,

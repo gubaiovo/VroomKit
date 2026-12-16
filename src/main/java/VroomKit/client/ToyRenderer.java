@@ -25,6 +25,7 @@ final class ToyRenderer {
         ToyLayout layout();
         Check problem();
         UUID replacing();
+        default boolean drawing() { return false; }
     }
 
     private static final ContextKey<List<Frame>> KEY = new ContextKey<>(
@@ -121,14 +122,24 @@ final class ToyRenderer {
         if (game.player != null) {
             for (var entry : installed.entrySet()) {
                 if (game.gui.screen() instanceof Preview preview && entry.getKey().equals(preview.replacing())) continue;
+                if (Building.active() && entry.getKey().equals(Building.current().view.site())) continue;
                 var frame = entry.getValue();
                 if (game.player.blockPosition().distSqr(frame.layout.origin()) <= 192 * 192) display.add(frame);
             }
         }
-        if (game.gui.screen() instanceof Preview preview && preview.layout() != null) {
+        if (Building.active()) {
+            var editor = Building.current();
+            display.add(new Frame(editor.view.plan(), editor.mesh, Check.CLEAR, List.of()));
+            if (editor.selection != null) display.add(new Frame(editor.view.plan(), editor.selection, null, List.of()));
+        } else if (game.gui.screen() instanceof Preview preview && preview.layout() != null) {
             var layout = preview.layout();
             if (ghost == null || !ghost.layout.equals(layout) || !ghost.issue.equals(preview.problem())) {
-                ghost = frame(layout, 0, false, preview.problem());
+                if (preview.drawing()) {
+                    var mesh = PlanMesh.draw(layout.track(), VroomKit.challenge.SiteParts.EMPTY, VroomKit.challenge.SiteAim.ALL);
+                    int height = layout.clearance().stream().mapToInt(p -> p.getY() - layout.origin().getY() + 1).max().orElse(1);
+                    SiteMarks.draw(mesh, layout.track(), Footprint.of(layout.track()), height, layout.origin(), preview.problem());
+                    ghost = new Frame(layout, mesh, preview.problem(), List.of());
+                } else ghost = frame(layout, 0, false, preview.problem());
             }
             display.add(ghost);
         } else ghost = null;

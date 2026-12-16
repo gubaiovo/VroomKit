@@ -6,6 +6,7 @@ import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.SeriesResult;
 import VroomKit.challenge.Studio;
+import VroomKit.challenge.SiteEdit;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
@@ -38,7 +39,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("23")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("24")
                 .playToClient(Handbook.TYPE, Handbook.CODEC)
                 .playToClient(RewardReport.TYPE, RewardReport.CODEC)
                 .playToClient(CarCard.TYPE, CarCard.CODEC)
@@ -48,6 +49,10 @@ public final class DriveServer {
                 .playToClient(Studio.TYPE, Studio.CODEC)
                 .playToServer(Studio.Request.TYPE, Studio.Request.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) StudioPage.handle(player, packet);
+                })
+                .playToClient(SiteEdit.TYPE, SiteEdit.CODEC)
+                .playToServer(SiteEdit.Request.TYPE, SiteEdit.Request.CODEC, (packet, context) -> {
+                    if (context.player() instanceof ServerPlayer player) SiteEditor.handle(player, packet);
                 })
                 .playToClient(BuildOffer.Aiming.TYPE, BuildOffer.Aiming.CODEC)
                 .playToClient(BuildOffer.TYPE, BuildOffer.CODEC)
@@ -79,6 +84,7 @@ public final class DriveServer {
             var server = event.getServer();
             if (server.isPaused() || !server.tickRateManager().runsNormally()) return;
             var session = SESSIONS.get(server);
+            SiteEditor.tick(server);
             Placement.tick(server);
             ToySites.tick(server, session);
             if (session != null) session.tick();
@@ -99,6 +105,7 @@ public final class DriveServer {
             SeriesPage.stop(event.getServer());
             CollectionPage.stop(event.getServer());
             StudioPage.stop(event.getServer());
+            SiteEditor.stop(event.getServer(), SiteEdit.Note.CLOSED);
             Placement.stop(event.getServer());
             ToySites.stop(event.getServer());
         });
@@ -277,6 +284,7 @@ public final class DriveServer {
     }
 
     private static void close(ServerPlayer player, boolean notify) {
+        SiteEditor.stop(player.level().getServer(), SiteEdit.Note.CLOSED);
         GuideBook.close(player);
         SeriesPage.stop(player.level().getServer());
         CollectionPage.stop(player.level().getServer());

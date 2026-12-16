@@ -3,6 +3,7 @@ package VroomKit.garage;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Footprint;
+import VroomKit.challenge.SiteParts;
 import VroomKit.challenge.Span;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.ToyLayout.Update;
@@ -48,7 +49,7 @@ final class ToySites {
             deck = layout.deck();
         }
 
-        Check inspect(ServerPlayer player, boolean placing, BlockPos target) {
+        Check inspect(ServerPlayer player, boolean placing, BlockPos target, Set<BlockPos> additions) {
             var level = player.level();
             if (layout.end() != null) {
                 var issue = layout.span().problem();
@@ -61,18 +62,13 @@ final class ToySites {
                 return new Check(Problem.REACH, target != null ? target : layout.origin());
             }
             for (var cell : cells) {
-                if (!level.isInWorldBounds(cell) || !level.isInWorldBounds(cell.below())) return new Check(Problem.HEIGHT, cell);
-                if (level.getChunkSource().getChunkNow(cell.getX() >> 4, cell.getZ() >> 4) == null
-                        || !level.isPositionEntityTicking(cell)) return new Check(Problem.UNLOADED, cell);
-                if (!level.getWorldBorder().isWithinBounds(cell) || placing && (!player.mayBuild()
-                        || !player.mayInteract(level, cell) || !player.mayInteract(level, cell.below()))) {
-                    return new Check(Problem.PROTECTED, cell);
-                }
+                var issue = access(player, cell, placing);
+                if (!issue.clear()) return issue;
                 var state = level.getBlockState(cell);
                 if (!state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) {
                     return SiteSpace.obstacle(level, cell, Problem.OCCUPIED);
                 }
-                if (placing) {
+                if (placing && (additions == null || additions.contains(cell))) {
                     var occupants = level.getEntities((Entity) null, new AABB(cell), e -> !e.isSpectator());
                     if (!occupants.isEmpty()) return SiteSpace.occupant(player,
                             occupants.contains(player) ? player : occupants.getFirst());
@@ -88,7 +84,7 @@ final class ToySites {
         }
 
         void refresh(ServerPlayer player) {
-            var issue = inspect(player, false, null);
+            var issue = inspect(player, false, null, null);
             if (issue.clear() == visible) return;
             visible = issue.clear();
             passed = 0;
@@ -171,10 +167,36 @@ final class ToySites {
         return inspect(player, layout, moving, null);
     }
 
+    private static Check access(ServerPlayer player, BlockPos cell, boolean placing) {
+        var level = player.level();
+        if (!level.isInWorldBounds(cell) || !level.isInWorldBounds(cell.below())) return new Check(Problem.HEIGHT, cell);
+        if (level.getChunkSource().getChunkNow(cell.getX() >> 4, cell.getZ() >> 4) == null
+                || !level.isPositionEntityTicking(cell)) return new Check(Problem.UNLOADED, cell);
+        if (!level.getWorldBorder().isWithinBounds(cell) || placing && (!player.mayBuild()
+                || !player.mayInteract(level, cell) || !player.mayInteract(level, cell.below()))) {
+            return new Check(Problem.PROTECTED, cell);
+        }
+        return Check.CLEAR;
+    }
+
+    static Check edit(ServerPlayer player, UUID id, BlockPos target, ToyLayout old, ToyLayout next, SiteParts before) {
+        if (!player.isWithinBlockInteractionRange(target.below(), 0)) return new Check(Problem.REACH, target);
+        if (old != null) for (var cell : old.clearance()) {
+            var issue = access(player, cell, true);
+            if (!issue.clear()) return issue;
+        }
+        return next == null ? Check.CLEAR : inspect(player, next, id, target, Set.copyOf(next.additions(before)));
+    }
+
     static Check inspect(ServerPlayer player, ToyLayout layout, UUID moving, BlockPos target) {
+        return inspect(player, layout, moving, target, null);
+    }
+
+    private static Check inspect(ServerPlayer player, ToyLayout layout, UUID moving, BlockPos target,
+                                 Set<BlockPos> additions) {
         var site = new Site(Update.CLEAR, layout);
-        var result = site.inspect(player, true, target);
-        if (target != null && layout.track() != null) {
+        var result = site.inspect(player, true, target, additions);
+        if (additions == null && target != null && layout.track() != null) {
             result = SiteSpace.advise(result, player, target, layout.origin(), Footprint.of(layout.track()));
         }
         if (!result.clear()) return result;

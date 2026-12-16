@@ -1,0 +1,91 @@
+package VroomKit.challenge;
+
+import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.CourseBook.Problem;
+import VroomKit.challenge.SiteEdit.Action;
+import VroomKit.challenge.SiteEdit.Note;
+import VroomKit.challenge.SiteParts.Group;
+import VroomKit.challenge.Track.Part;
+import io.netty.buffer.Unpooled;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SiteEditTest {
+    private final RegistryFriendlyByteBuf buffer =
+            new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
+    private final Official street = Official.find("vroomkit:c03", 1);
+
+    @AfterEach void release() { buffer.release(); }
+
+    @Test void filterSeparatesAllFivePairsAndStopsAtARealBlock() {
+        for (int i = 0; i < 4; i++) {
+            var plan = street.layout(i).track().relativeToStart();
+            for (int j = 0; j < 5; j++) {
+                var at = SiteAim.bounds(plan, 115 + j).getCenter();
+                var eye = at.add(0, 2, 0);
+                var end = at.add(0, -.125, 0);
+                assertEquals(6 + j, SiteAim.ALL.pick(plan, eye, end));
+                assertEquals(6 + j, SiteAim.ROAD.pick(plan, eye, end));
+                assertEquals(115 + j, SiteAim.SCENERY.pick(plan, eye, end));
+                assertEquals(115 + j, new SiteAim(Group.LEVEL, 0).pick(plan, eye, end));
+                assertEquals(-1, SiteAim.ALL.pick(plan, eye, eye.add(0, -.25, 0)));
+            }
+            assertEquals(-1, SiteAim.ALL.pick(plan, new Vec3(-40, 0, -40), Vec3.ZERO.add(-36, 0, -40)));
+        }
+    }
+
+    @Test void placingOnePieceDoesNotTreatTheEntirePlanAsNewlyOccupied() {
+        var plan = street.layout(0).track().relativeToStart();
+        var before = SiteParts.EMPTY.fill(plan, Group.ROAD, 0);
+        var after = before.set(plan, 115, Part.MEADOW);
+        var paid = new ToyLayout(BlockPos.ZERO, plan, null, null, after);
+        var grass = plan.props().get(115 - plan.tiles().size());
+        assertEquals(java.util.List.of(new BlockPos(grass.x(), 0, grass.z())), paid.additions(before));
+        assertTrue(paid.additions(after).isEmpty());
+    }
+
+    @Test void receiptAndEveryEditActionKeepTheSameTargetAcrossTheWire() {
+        var site = UUID.randomUUID();
+        var token = UUID.randomUUID();
+        var plan = ToyLayout.at(new BlockPos(-100, 72, 53), LocalWork.example(street).design());
+        var pieces = SiteParts.EMPTY.fill(plan.track(), Group.ROAD, 0);
+        var result = new SiteEdit(token, site, street.title(), plan, pieces, true, Note.MISSING, 0,
+                new Check(Problem.GROUND, plan.origin()), Map.of(Part.MEADOW, 2, Part.ROOF, 32));
+        SiteEdit.CODEC.encode(buffer, result);
+        assertEquals(result, SiteEdit.CODEC.decode(buffer));
+        for (var mode : SiteAim.filters(plan.track())) for (var action : Action.values()) {
+            var request = new SiteEdit.Request(token, action, 115, mode,
+                    action == Action.REPLACE ? Part.PLANTER : null, action == Action.SAVE ? "New block" : "");
+            SiteEdit.Request.CODEC.encode(buffer, request);
+            assertEquals(request, SiteEdit.Request.CODEC.decode(buffer));
+        }
+        var closed = SiteEdit.closed(site, Note.EXPIRED);
+        SiteEdit.CODEC.encode(buffer, closed);
+        assertEquals(closed, SiteEdit.CODEC.decode(buffer));
+        assertFalse(buffer.isReadable());
+        assertThrows(IllegalArgumentException.class, () -> new SiteAim(Group.LEVEL, Track.HEIGHT));
+        assertThrows(IllegalArgumentException.class, () -> new SiteAim(Group.ALL, 1));
+    }
+
+    @Test void aPlanCannotBeConfirmedAsAnAutomaticPurchase() {
+        var site = ToyLayout.at(BlockPos.ZERO, LocalWork.example(street).design());
+        for (var mode : new BuildOffer.Mode[]{BuildOffer.Mode.PLAN, BuildOffer.Mode.PLAN_ROAD}) {
+            for (var problem : Problem.values()) {
+                var preview = new BuildOffer(UUID.randomUUID(), ToyLayout.Update.CLEAR, site, "Preview", mode,
+                        new Check(problem, BlockPos.ZERO), 0, 0, false, false, Footprint.Edge.NORTH, 0, null);
+                assertFalse(preview.ready());
+                if (problem == Problem.CLEAR || problem == Problem.OCCUPIED) assertTrue(preview.canEdit());
+                if (problem == Problem.PROTECTED || problem == Problem.REACH) assertFalse(preview.canEdit());
+            }
+        }
+    }
+}

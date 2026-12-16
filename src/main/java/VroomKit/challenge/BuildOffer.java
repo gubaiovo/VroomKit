@@ -14,11 +14,13 @@ public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String ti
                          int materials, int missing, boolean full, boolean canLayer, Edge edge, int turns,
                          UUID previous) implements CustomPacketPayload {
     public enum Mode {
-        PLACE, RECOVER, MOVE, ROAD, ATTACH, STRIP;
-        public boolean placing() { return this == PLACE || this == ROAD; }
+        PLACE, RECOVER, MOVE, ROAD, ATTACH, STRIP, PLAN, PLAN_ROAD;
+        public boolean planning() { return this == PLAN || this == PLAN_ROAD; }
+        public boolean roadOnly() { return this == ROAD || this == PLAN_ROAD; }
+        public boolean placing() { return this == PLACE || this == ROAD || planning(); }
         public boolean changing() { return this == ATTACH || this == STRIP; }
     }
-    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL, LAYER, EDGE, UPDATE, BACK }
+    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL, LAYER, EDGE, UPDATE, BACK, EDIT, LOCATE }
     public static final Type<BuildOffer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "placement"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BuildOffer> CODEC =
             StreamCodec.ofMember(BuildOffer::write, BuildOffer::new);
@@ -48,7 +50,17 @@ public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String ti
         if (previous != null) out.writeUUID(previous);
     }
 
-    public boolean ready() { return check.clear() && missing == 0 && !full; }
+    public boolean ready() { return !mode.planning() && check.clear() && missing == 0 && !full; }
+
+    /** Opening a drawing never changes the world. Each paid placement still needs its own checks. */
+    public boolean canEdit() {
+        if (layout.track() == null) return false;
+        if (mode == Mode.RECOVER) return true;
+        return mode.planning() && switch (check.problem()) {
+            case REACH, HEIGHT, PROTECTED, UNLOADED -> false;
+            default -> true;
+        };
+    }
     @Override public Type<BuildOffer> type() { return TYPE; }
 
     /** Suppress client item prediction only while the server owns the next support click. */
