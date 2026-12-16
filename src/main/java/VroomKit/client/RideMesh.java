@@ -55,6 +55,43 @@ final class RideMesh extends ToyMesh {
         box(x - width * .52f, y - r * .18f, z - r * .18f, x + width * .52f, y + r * .18f, z + r * .18f, AMBER);
     }
 
+    static RideMesh kart() {
+        var m = new RideMesh();
+        int green = 0xff149a76, jade = 0xff095966, yellow = 0xffffce42;
+        // Split axles, low bucket and rear motor. Two white insets point toward the nose.
+        m.box(-.38f, .12f, -.76f, .38f, .225f, .77f, INK);
+        m.box(-.37f, .224f, -.38f, .37f, .33f, .45f, jade);
+        m.box(-.288f, .318f, -.265f, .288f, .425f, .196f, TYRE);
+        m.prism(-.32f, .27f, -.397f, .32f, .935f, -.272f, .82f, jade, .042f);
+        m.box(-.26f, .54f, -.28f, .26f, .83f, -.239f, INK);
+        m.prism(-.336f, .255f, -.72f, .336f, .398f, -.417f, .46f, green, .036f);
+        for (int i = 0; i < 5; i++) {
+            float x = i * .096f - .192f;
+            m.box(x - .029f, .397f, -.683f, x + .029f, .471f, -.46f, TYRE);
+        }
+        m.prism(-.35f, .235f, .465f, .35f, .525f, .827f, .327f, yellow, .04f);
+        m.prism(-.105f, .323f, .477f, .105f, .536f, .791f, .363f, CREAM);
+        m.box(-.034f, .313f, .38f, .034f, .704f, .444f, TYRE);
+        m.box(-.175f, .68f, .358f, .175f, .727f, .42f, INK);
+        for (int s : new int[]{-1, 1}) {
+            float x = s * .449f;
+            m.box(x - .1f, .182f, -.309f, x + .1f, .353f, .309f, jade);
+            m.prism(x - .099f, .35f, -.307f, x + .099f, .476f, .31f, .403f, green, .024f);
+            m.box(x - .11f, .251f, -.095f, x + .11f, .357f, .095f, CREAM);
+            m.box(.154f * s - .026f, .614f, .356f, .154f * s + .026f, .778f, .428f, INK);
+            m.box(.26f * s - .061f, .29f, -.754f, .26f * s + .061f, .388f, -.717f, RED);
+            m.box(.226f * s - .061f, .27f, .817f, .226f * s + .061f, .324f, .852f, GLOW);
+            m.box(.284f * s - .025f, .286f, -.677f, .284f * s + .025f, .641f, -.609f, INK);
+            m.wheel(.493f * s, .207f, -.536f, .207f, .236f);
+            m.wheel(.488f * s, .176f, .577f, .176f, .191f);
+        }
+        m.box(-.484f, .134f, .783f, .484f, .228f, .898f, jade);
+        m.box(-.412f, .155f, -.839f, .412f, .248f, -.713f, INK);
+        m.prism(-.511f, .606f, -.789f, .511f, .703f, -.55f, .662f, yellow, .026f);
+        m.box(-.065f, .617f, -.798f, .065f, .692f, -.787f, CREAM);
+        return m;
+    }
+
     static RideMesh plane() {
         var m = new RideMesh();
         m.prism(-.096f, .108f, -.445f, .096f, .227f, .45f, .243f, RED, .018f);

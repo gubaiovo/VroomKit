@@ -8,6 +8,7 @@ import VroomKit.ride.RideMotion;
 import VroomKit.ride.RideKind;
 import VroomKit.ride.RidePose;
 import VroomKit.ride.RideStatus;
+import VroomKit.ride.YardKart;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +68,7 @@ final class RideServer {
             case LOOP -> new LoopTrack(anchor, heading);
             case BOAT -> new PuddleBoat(anchor, heading, p -> RideSpace.water(owner, p));
             case PLANE -> new PaperPlane(anchor, heading, new RideSpace(owner));
+            case KART -> new YardKart(anchor, heading, new RideSpace(owner));
         };
     }
 
@@ -75,6 +77,7 @@ final class RideServer {
             case LOOP -> RideSpace.rails(player, anchor, heading);
             case BOAT -> RideSpace.water(player, anchor);
             case PLANE -> PaperPlane.runway(anchor, heading, new RideSpace(player));
+            case KART -> YardKart.fits(anchor, heading, new RideSpace(player));
         };
     }
 

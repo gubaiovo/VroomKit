@@ -28,7 +28,7 @@ final class RideClient {
     private record Frame(RideStatus ride, RidePose pose) {}
     private static final ContextKey<Frame> KEY = new ContextKey<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "ride"));
     private static final RideMesh RAILS = RideMesh.rails(), CAR = RideMesh.racer(), BOAT = RideMesh.boat();
-    private static final RideMesh PLANE = RideMesh.plane();
+    private static final RideMesh PLANE = RideMesh.plane(), KART = RideMesh.kart();
     private static RidePose previous;
     private static boolean onboard;
     private static RideStatus current;
@@ -72,8 +72,12 @@ final class RideClient {
         var p = previous.between(current.pose(), t);
         var pivot = current.kind().seat(p);
         if (onboard) {
-            var eye = p.offset(0, .462, .085);
+            var eye = current.kind() == RideKind.KART ? p.offset(0, 1.54, .17) : p.offset(0, .462, .085);
             return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, eye), (float) p.yaw(), 8 - (float) p.pitch());
+        }
+        if (current.kind() == RideKind.KART) {
+            var target = RidePose.local(pivot, p.yaw(), .56, 2.05, -3.65);
+            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw() + 8, 19);
         }
         if (current.kind() == RideKind.PLANE) {
             var target = RidePose.local(pivot, p.yaw(), 0, 1.05, -3.04);
@@ -96,11 +100,12 @@ final class RideClient {
         var hint = text("state." + pose.state().name().toLowerCase(Locale.ROOT),
                 options.keyUp.getTranslatedKeyMessage(), options.keyJump.getTranslatedKeyMessage(),
                 DriveKeys.RESET.getTranslatedKeyMessage(), options.keyDown.getTranslatedKeyMessage(),
-                options.keyLeft.getTranslatedKeyMessage(), options.keyRight.getTranslatedKeyMessage());
+                options.keyLeft.getTranslatedKeyMessage(), options.keyRight.getTranslatedKeyMessage(),
+                options.keySprint.getTranslatedKeyMessage());
         var keys = text(onboard ? "onboard" : "steady", DriveKeys.VIEW.getTranslatedKeyMessage(),
                 DriveKeys.RESET.getTranslatedKeyMessage(), DriveKeys.STORE.getTranslatedKeyMessage());
         boolean attention = switch (pose.state()) {
-            case MISSED, LIMIT, BANK, BEACHED, EDGE, BLOCKED, CEILING -> true;
+            case MISSED, LIMIT, BANK, BEACHED, EDGE, BLOCKED, CEILING, IMPACT, REAR -> true;
             default -> false;
         };
         SiteHud.strip(g, phase, hint, keys, attention ? PanelScreen.GOLD : PanelScreen.MINT);
@@ -164,6 +169,7 @@ final class RideClient {
             case LOOP -> CAR;
             case BOAT -> BOAT;
             case PLANE -> PLANE;
+            case KART -> KART;
         });
         stack.popPose();
         if (frame.ride.kind() != RideKind.LOOP) return;

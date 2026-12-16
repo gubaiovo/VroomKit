@@ -7,7 +7,8 @@ public record RidePose(Vec3 at, double yaw, double pitch, double bank, double sp
     public enum State {
         READY, GUIDED, LOOP, JUMP, CAUGHT, MISSED, FINISH,
         FLOAT, BANK, BEACHED, LIMIT,
-        TAXI, LIFT, FLY, DESCEND, LANDED, CEILING, EDGE, BLOCKED
+        TAXI, LIFT, FLY, DESCEND, LANDED, CEILING, EDGE, BLOCKED,
+        KART, DRIFT, IMPACT, REAR
     }
 
     public Vec3 offset(double left, double up, double ahead) {

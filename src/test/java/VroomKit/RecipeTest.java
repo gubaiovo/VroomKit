@@ -18,6 +18,7 @@ class RecipeTest {
 
     private static final List<Recipe> RECIPES = List.of(
             new Recipe("loop_racer", 1, "minecraft:rail", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:redstone"),
+            new Recipe("yard_kart", 1, "minecraft:minecart", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:redstone"),
             new Recipe("guide", 1, "minecraft:paper", "#minecraft:planks", "minecraft:redstone"),
             new Recipe("launch", 1, "#minecraft:planks", "minecraft:stick", "minecraft:redstone"),
             new Recipe("straight", 8, "#minecraft:planks", "#minecraft:planks", "minecraft:stick"),

@@ -1083,7 +1083,7 @@
   "item.vroomkit.loop_racer": "Loop Racer",
   "vroomkit.guide.tab.rides": "Rides",
   "vroomkit.guide.recipe.loop_racer": "Loop Racer × 1\nRail + iron + copper + redstone",
-  "vroomkit.guide.tip.rides": "Use on level ground. The track unfolds 14 blocks ahead and one to the right. Pack to lift it.",
+  "vroomkit.guide.tip.rides": "Use on level ground · Loop 2 × 14 × 5, kart 3 × 4 × 2 (width × length × height)",
   "vroomkit.ride.loop_racer.use": "Use on flat ground · 14 blocks ahead, plus one lane to the right",
   "vroomkit.ride.loop_racer.room": "Face a clear, level strip · 14 long × 2 wide to the right × 5 high",
   "vroomkit.ride.footing": "Start on dry ground with room to stand when you return.",
@@ -1147,5 +1147,14 @@
   "vroomkit.guide.remake.locked": "First discover this toy in a survival challenge in this save.",
   "vroomkit.guide.remake.full": "Free one inventory slot and try again. Nothing spent.",
   "vroomkit.guide.remake.stale": "Offer expired. Check your inventory before trying again.",
-  "vroomkit.guide.remake.review": "Could not verify this save. Check your bag and reward records first."
+  "vroomkit.guide.remake.review": "Could not verify this save. Check your bag and reward records first.",
+
+  "item.vroomkit.yard_kart": "Garden Kart",
+  "vroomkit.guide.recipe.yard_kart": "Garden Kart × 1\nMinecart + iron + copper + redstone",
+  "vroomkit.ride.yard_kart.use": "Use on flat ground. Full size. Hold Sprint in a turn for a light drift.",
+  "vroomkit.ride.yard_kart.room": "Clear a 3 wide × 4 long × 2 high bay. Aim at the middle of the near edge.",
+  "vroomkit.ride.state.kart": "%1$s / %4$s drive  ·  %2$s brake  ·  %7$s in a turn to drift",
+  "vroomkit.ride.state.drift": "Drifting · Release %7$s to grip or %2$s to brake",
+  "vroomkit.ride.state.impact": "Path blocked · %4$s reverse or %3$s reset",
+  "vroomkit.ride.state.rear": "Rear blocked · %1$s forward or %3$s reset"
 }

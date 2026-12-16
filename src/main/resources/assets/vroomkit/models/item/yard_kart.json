@@ -1,0 +1,90 @@
+{
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [
+        31,
+        218,
+        0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        155,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.53,
+        0.53,
+        0.53
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        72,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        2.4,
+        1
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  },
+  "textures": {
+    "particle": "#body",
+    "body": "minecraft:block/cyan_concrete",
+    "gold": "minecraft:block/yellow_concrete",
+    "white": "minecraft:block/white_concrete",
+    "ink": "minecraft:block/black_concrete",
+    "rim": "minecraft:block/light_gray_concrete"
+  },
+  "elements": [
+    {"name":"Undertray","from":[4,1.35,1.6],"to":[12,2.8,14.2],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Nose","from":[5,2.8,1.4],"to":[11,4.58,5],"faces":{"north":{"texture":"#gold"},"south":{"texture":"#gold"},"east":{"texture":"#gold"},"west":{"texture":"#gold"},"up":{"texture":"#gold"},"down":{"texture":"#gold"}}},
+    {"name":"Stripe","from":[7,4.56,1.4],"to":[9,4.85,5],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"Front bumper","from":[3.4,1,0.6],"to":[12.6,2.2,1.7],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"name":"Bucket","from":[5,2.75,6],"to":[11,3.8,11],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Seat back","from":[5,3.8,10],"to":[11,8.8,11.3],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"name":"Motor","from":[5,2.78,11.4],"to":[11,4.7,13.9],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"name":"Steering shaft","from":[7.65,2.8,5.3],"to":[8.35,6.2,6],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Steering wheel","from":[6,5.9,5.25],"to":[10,6.65,6],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Spoiler","from":[3.1,5.6,12],"to":[12.9,6.6,15],"faces":{"north":{"texture":"#gold"},"south":{"texture":"#gold"},"east":{"texture":"#gold"},"west":{"texture":"#gold"},"up":{"texture":"#gold"},"down":{"texture":"#gold"}}},
+    {"name":"left pod","from":[2.56,1.8,5.4],"to":[4.4399999999999995,4.2,10.4],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"name":"left mark","from":[2.52,2.4,7],"to":[4.48,3.8,8.8],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"left post","from":[3.05,2.35,12.3],"to":[3.95,5.65,13.3],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"left front","from":[2.45,0,2],"to":[3.9000000000000004,3.3,5.2],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"left rear","from":[2.0500000000000003,0,10.6],"to":[4.300000000000001,3.94,14.7],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"left hub","from":[1.9300000000000002,1.22,11.82],"to":[4.42,2.72,13.42],"faces":{"north":{"texture":"#rim"},"south":{"texture":"#rim"},"east":{"texture":"#rim"},"west":{"texture":"#rim"},"up":{"texture":"#rim"},"down":{"texture":"#rim"}}},
+    {"name":"right pod","from":[11.56,1.8,5.4],"to":[13.44,4.2,10.4],"faces":{"north":{"texture":"#body"},"south":{"texture":"#body"},"east":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#body"},"down":{"texture":"#body"}}},
+    {"name":"right mark","from":[11.52,2.4,7],"to":[13.48,3.8,8.8],"faces":{"north":{"texture":"#white"},"south":{"texture":"#white"},"east":{"texture":"#white"},"west":{"texture":"#white"},"up":{"texture":"#white"},"down":{"texture":"#white"}}},
+    {"name":"right post","from":[12.05,2.35,12.3],"to":[12.95,5.65,13.3],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"right front","from":[12.15,0,2],"to":[13.6,3.3,5.2],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"right rear","from":[11.75,0,10.6],"to":[14,3.94,14.7],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"right hub","from":[11.63,1.22,11.82],"to":[14.120000000000001,2.72,13.42],"faces":{"north":{"texture":"#rim"},"south":{"texture":"#rim"},"east":{"texture":"#rim"},"west":{"texture":"#rim"},"up":{"texture":"#rim"},"down":{"texture":"#rim"}}}
+  ]
+}

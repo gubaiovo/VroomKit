@@ -1083,7 +1083,7 @@
   "item.vroomkit.loop_racer": "回环轨道车",
   "vroomkit.guide.tab.rides": "乘坐",
   "vroomkit.guide.recipe.loop_racer": "回环轨道车 × 1\n铁轨 + 铁锭 + 铜锭 + 红石粉",
-  "vroomkit.guide.tip.rides": "主手持车右击平地入座。轨道向前铺 14 格，占右侧一列，收车时一并撤走。",
+  "vroomkit.guide.tip.rides": "右击平地入座 · 回环轨道留 2 × 14 × 5 格，卡丁留 3 × 4 × 2 格（宽 × 长 × 高）",
   "vroomkit.ride.loop_racer.use": "主手右击平地 · 轨道向前 14 格，右侧再留一列",
   "vroomkit.ride.loop_racer.room": "请朝开阔处放车 · 前方留 14 格长、向右共 2 格宽、上方 5 格高的平地",
   "vroomkit.ride.footing": "先站稳在干燥平地上，给自己留一个安全出口。",
@@ -1147,5 +1147,14 @@
   "vroomkit.guide.remake.locked": "需要在当前存档的生存挑战中先发现这件玩具。",
   "vroomkit.guide.remake.full": "背包已满，请腾出一格后再造。没有扣材料。",
   "vroomkit.guide.remake.stale": "操作已过期，请核对背包后再试。",
-  "vroomkit.guide.remake.review": "无法核对存档，请先检查背包与奖励记录。"
+  "vroomkit.guide.remake.review": "无法核对存档，请先检查背包与奖励记录。",
+
+  "item.vroomkit.yard_kart": "低座卡丁",
+  "vroomkit.guide.recipe.yard_kart": "低座卡丁 × 1\n矿车 + 铁锭 + 铜锭 + 红石粉",
+  "vroomkit.ride.yard_kart.use": "主手右击平地入座 · 正常大小，转弯时按疾跑键轻漂。",
+  "vroomkit.ride.yard_kart.room": "向前留出宽 3 格、长 4 格、上方 2 格高的平地，从近边中间放车。",
+  "vroomkit.ride.state.kart": "%1$s / %4$s 进退  ·  %2$s 刹车  ·  转弯时按 %7$s 轻漂",
+  "vroomkit.ride.state.drift": "轻漂中 · 松开 %7$s 回正，按 %2$s 制动",
+  "vroomkit.ride.state.impact": "前方受阻 · 按 %4$s 倒出或按 %3$s 复位",
+  "vroomkit.ride.state.rear": "车后受阻 · 按 %1$s 前进或按 %3$s 复位"
 }
