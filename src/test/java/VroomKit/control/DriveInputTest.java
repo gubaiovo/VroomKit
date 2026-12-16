@@ -1,6 +1,7 @@
 package VroomKit.control;
 
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Tuning;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -9,6 +10,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class DriveInputTest {
     private final UUID token = UUID.randomUUID();
+
+    @Test
+    void ordinaryTurnsStayAtCruiseEvenWithFastGearing() {
+        for (var drive : Tuning.Drive.values()) {
+            var plain = new DriveInput(token, 1, FORWARD | RIGHT);
+            assertEquals(Chassis.CRUISE, plain.motion(drive).throttle() * drive.speed, 1e-9);
+            assertEquals(1, new DriveInput(token, 2, FORWARD | FAST).motion(drive).throttle());
+        }
+    }
 
     @Test
     void onlyOneCurrentOrderedCommandOrDrivingSampleIsAccepted() {
@@ -42,11 +52,11 @@ class DriveInputTest {
 
     @Test
     void opposingDirectionsCancelAndNormalThrottleIsCruiseSpeed() {
-        assertEquals(new ShortChassis.Input(0, 0, false),
+        assertEquals(new Chassis.Input(0, 0, false),
                 new DriveInput(token, 1, FORWARD | REVERSE | LEFT | RIGHT).motion());
-        assertEquals(new ShortChassis.Input(-1, -1, false), new DriveInput(token, 2, REVERSE | LEFT).motion());
-        assertEquals(new ShortChassis.Input(1, 1, true),
+        assertEquals(new Chassis.Input(-1, -1, false), new DriveInput(token, 2, REVERSE | LEFT).motion());
+        assertEquals(new Chassis.Input(1, 1, true),
                 new DriveInput(token, 3, FORWARD | FAST | BRAKE | RIGHT).motion());
-        assertEquals(ShortChassis.CRUISE, new DriveInput(token, 4, FORWARD).motion().throttle() * ShortChassis.MAX_SPEED);
+        assertEquals(Chassis.CRUISE, new DriveInput(token, 4, FORWARD).motion().throttle() * Chassis.MAX_SPEED);
     }
 }

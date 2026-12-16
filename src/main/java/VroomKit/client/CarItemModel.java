@@ -1,7 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.VroomKitMod;
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
 import VroomKit.motion.Tires;
 import VroomKit.workshop.Appearance;
 import VroomKit.workshop.Shell;
@@ -171,7 +171,7 @@ final class CarItemModel implements ItemModel, SpecialModelRenderer<CarItemModel
         for (int front = -1; front <= 1; front += 2) {
             for (int side = -1; side <= 1; side += 2) {
                 pose.pushPose();
-                pose.translate(front * ShortChassis.WHEELBASE / 2, -.125f + CarMesh.RADIUS, side * ShortChassis.HALF_TRACK);
+                pose.translate(front * Chassis.WHEELBASE / 2, -.125f + CarMesh.RADIUS, side * Chassis.HALF_TRACK);
                 pose.rotate(Axis.ZP, frame.spin());
                 nodes.submitCustomGeometry(pose, solid, (p, v) -> frame.wheel().draw(p, v, lit, overlay, false));
                 pose.popPose();

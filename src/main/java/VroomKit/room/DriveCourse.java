@@ -1,14 +1,14 @@
 package VroomKit.room;
 
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.Input;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.Input;
+import VroomKit.motion.Chassis.State;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import static VroomKit.motion.ShortChassis.MAX_SPEED;
+import static VroomKit.motion.Chassis.MAX_SPEED;
 
 /** Local start poses and timed inputs only. No intermediate positions, heights or collision answers. */
 record DriveCourse(String id, State start, List<Control> inputs) {
@@ -42,12 +42,12 @@ record DriveCourse(String id, State start, List<Control> inputs) {
         }
 
         private static double cruise() {
-            return ShortChassis.CRUISE / MAX_SPEED;
+            return Chassis.CRUISE / MAX_SPEED;
         }
 
         // At full steering lock, half a circle in 30 ticks without reaching the yaw-rate limit.
         private static double turnThrottle() {
-            return Math.PI * ShortChassis.MIN_RADIUS / (1.5 * MAX_SPEED);
+            return Math.PI * Chassis.MIN_RADIUS / (1.5 * MAX_SPEED);
         }
     }
 

@@ -4,7 +4,7 @@ import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DrivingRange;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis.State;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;

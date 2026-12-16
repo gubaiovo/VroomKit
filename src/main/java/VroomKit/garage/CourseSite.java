@@ -4,7 +4,7 @@ import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.Track.Layout;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis.State;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

@@ -1,7 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.control.DrivingRange;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,7 +38,7 @@ sealed interface DrivePermit permits DrivePermit.Owned, CourseLoan {
         @Override public boolean retire() { return outing != null && garage.pack(outing); }
 
         @Override public boolean launch(ServerPlayer owner, DrivingSurface surface, CarDisplay display, State state) {
-            var checked = surface.placement(owner, support, heading, display);
+            var checked = surface.placement(owner, support, heading, display, state.tuning());
             if (!state.equals(checked)) {
                 if (checked != null) owner.sendOverlayMessage(message("occupied", support.toShortString()));
                 return false;

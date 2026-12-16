@@ -2,20 +2,24 @@ package VroomKit.motion;
 
 import net.minecraft.world.phys.AABB;
 
-import static VroomKit.motion.ShortChassis.*;
+import static VroomKit.motion.Chassis.*;
 
 /** A horizontal, oriented footprint. Y is clipped separately against the same block boxes. */
-record Footprint(double cos, double sin) {
+record Footprint(double cos, double sin, double length) {
     static Footprint at(double yaw) {
-        return new Footprint(Math.cos(yaw), Math.sin(yaw));
+        return at(yaw, Tuning.Board.SHORT);
+    }
+
+    static Footprint at(double yaw, Tuning.Board board) {
+        return new Footprint(Math.cos(yaw), Math.sin(yaw), board.length);
     }
 
     double halfX() {
-        return (Math.abs(cos) * LENGTH + Math.abs(sin) * WIDTH) / 2;
+        return (Math.abs(cos) * length + Math.abs(sin) * WIDTH) / 2;
     }
 
     double halfZ() {
-        return (Math.abs(sin) * LENGTH + Math.abs(cos) * WIDTH) / 2;
+        return (Math.abs(sin) * length + Math.abs(cos) * WIDTH) / 2;
     }
 
     boolean overlaps(double x, double z, AABB box) {
@@ -24,7 +28,7 @@ record Footprint(double cos, double sin) {
         double w = (box.maxX - box.minX) / 2;
         double d = (box.maxZ - box.minZ) / 2;
         return Math.abs(dx) < w + halfX() - EPS && Math.abs(dz) < d + halfZ() - EPS
-                && Math.abs(dx * cos + dz * sin) < LENGTH / 2 + w * Math.abs(cos) + d * Math.abs(sin) - EPS
+                && Math.abs(dx * cos + dz * sin) < length / 2 + w * Math.abs(cos) + d * Math.abs(sin) - EPS
                 && Math.abs(dz * cos - dx * sin) < WIDTH / 2 + w * Math.abs(sin) + d * Math.abs(cos) - EPS;
     }
 
@@ -41,7 +45,7 @@ record Footprint(double cos, double sin) {
         if (!window.clip(rx, dx, w + halfX(), 1, 0)
                 || !window.clip(rz, dz, d + halfZ(), 0, 1)
                 || !window.clip(rx * cos + rz * sin, dx * cos + dz * sin,
-                        LENGTH / 2 + w * Math.abs(cos) + d * Math.abs(sin), cos, sin)
+                        length / 2 + w * Math.abs(cos) + d * Math.abs(sin), cos, sin)
                 || !window.clip(rz * cos - rx * sin, dz * cos - dx * sin,
                         WIDTH / 2 + w * Math.abs(sin) + d * Math.abs(cos), -sin, cos)) return null;
         return new Hit(Math.max(0, window.enter), window.nx, window.nz, box.maxY);

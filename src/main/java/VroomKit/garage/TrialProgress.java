@@ -3,14 +3,14 @@ package VroomKit.garage;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.challenge.TrialStatus.Hint;
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.State;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 
 /** One driver's adjacent server poses. Recovery and retry never submit a sweep. */
 final class TrialProgress {
-    private static final double MAX_LEG = ShortChassis.MAX_SPEED / ShortChassis.TICKS_PER_SECOND + 1e-6;
+    private static final double MAX_LEG = Chassis.MAX_SPEED / Chassis.TICKS_PER_SECOND + 1e-6;
     private final List<Gate> gates;
     private final BlockPos tray;
     private int passed, held, notice;

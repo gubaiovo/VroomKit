@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Shell;
 import java.util.Objects;
 import java.util.Optional;
@@ -50,6 +51,8 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
             Objects.requireNonNull(paint);
             body.checked();
         }
+
+        Tuning tuning() { return Tuning.standard(Tuning.Board.fromId(model), tires); }
 
         String shell() {
             return body.sameLayout(Shell.STOCK) ? "vroomkit:stock" : "vroomkit:custom";

@@ -3,9 +3,9 @@ package VroomKit.garage;
 import VroomKit.control.DriveStatus.Condition;
 import VroomKit.motion.RecoveryTrail;
 import VroomKit.motion.Rollover;
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.Input;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.Input;
+import VroomKit.motion.Chassis.State;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,7 +54,7 @@ final class CarRecovery {
     }
 
     State advance(State current, Input input, List<AABB> boxes) {
-        if (!blocked && !ShortChassis.fits(current, boxes)) {
+        if (!blocked && !Chassis.fits(current, boxes)) {
             blocked = true;
             owner.sendSystemMessage(message("occupied", position(current).toShortString()));
         }
@@ -63,8 +63,8 @@ final class CarRecovery {
             roll.start(input.steering() < 0);
             return RecoveryTrail.stopped(current);
         }
-        var grip = surface.grip(current, display.appearance.tires());
-        return ShortChassis.advance(current, input, boxes, grip, surface.lip(current)).state();
+        var grip = surface.grip(current, current.tuning().tires());
+        return Chassis.advance(current, input, boxes, grip, surface.lip(current)).state();
     }
 
     float rollAngle() {
@@ -73,7 +73,7 @@ final class CarRecovery {
 
     State reset(State state, int range) {
         var point = trail.recover(state, roll.active(), s -> {
-            double distance = owner.distanceToSqr(s.x(), s.y() + ShortChassis.HEIGHT / 2, s.z());
+            double distance = owner.distanceToSqr(s.x(), s.y() + s.tuning().height() / 2, s.z());
             return distance < range * range && surface.visibleAhead(owner, s, 0) && surface.safe(owner, s, display);
         });
         if (point.isEmpty()) {

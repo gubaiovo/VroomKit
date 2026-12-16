@@ -6,21 +6,21 @@ import java.util.Set;
 import net.minecraft.world.phys.AABB;
 
 /** One authoritative 20 Hz step. Distances are blocks, speeds are blocks/s, yaw is +X towards +Z. */
-public final class ShortChassis {
-    public static final double LENGTH = 0.50;
+public final class Chassis {
+    public static final double LENGTH = Tuning.Board.SHORT.length;
     public static final double WIDTH = 0.30;
     public static final double HEIGHT = 0.25;
     public static final double MAX_STEP = 0.50;
-    public static final double MAX_SPEED = 4.5;
+    public static final double MAX_SPEED = Tuning.Drive.EVEN.speed;
+    public static final double FASTEST = Tuning.Drive.DASH.speed;
     public static final double CRUISE = 3.0;
     public static final int TICKS_PER_SECOND = 20;
 
     // Wheel centres in the short model are 4.70 model units apart (16 units per block).
-    public static final double WHEELBASE = 4.70 / 16;
+    public static final double WHEELBASE = Tuning.Board.SHORT.wheelbase;
     public static final double HALF_TRACK = 1.945 / 16;
-    public static final double MIN_RADIUS = WHEELBASE / Math.tan(Math.toRadians(22.5));
+    public static final double MIN_RADIUS = Tuning.Board.SHORT.radius;
     private static final double MAX_YAW_RATE = Math.toRadians(225);
-    private static final double ACCELERATION = 6;
     private static final double BRAKING = 10;
     private static final double COAST = 1.8;
     private static final double GRAVITY = 16;
@@ -29,7 +29,7 @@ public final class ShortChassis {
     private static final double DT = 1.0 / (TICKS_PER_SECOND * SUBSTEPS);
     static final double EPS = 1e-9;
 
-    private ShortChassis() {}
+    private Chassis() {}
 
     public record Input(double throttle, double steering, boolean brake) {
         public Input {
@@ -40,29 +40,38 @@ public final class ShortChassis {
     }
 
     /** (x, y, z) is the bottom centre. Positive steering turns right when moving forward. */
-    public record State(double x, double y, double z, double yaw, double speed, double verticalSpeed, boolean grounded) {
+    public record State(double x, double y, double z, double yaw, double speed, double verticalSpeed,
+                        boolean grounded, Tuning tuning) {
+        public State(double x, double y, double z, double yaw, double speed, double verticalSpeed, boolean grounded) {
+            this(x, y, z, yaw, speed, verticalSpeed, grounded, Tuning.STOCK);
+        }
+
         public State {
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Double.isFinite(yaw)
-                    || !(Math.abs(speed) <= MAX_SPEED) || !Double.isFinite(verticalSpeed)
-                    || verticalSpeed > MAX_SPEED / 2 || grounded && verticalSpeed != 0) {
+                    || !(Math.abs(speed) <= tuning.drive().speed) || !Double.isFinite(verticalSpeed)
+                    || verticalSpeed > tuning.drive().speed / 2 || grounded && verticalSpeed != 0) {
                 throw new IllegalArgumentException("Invalid chassis state");
             }
         }
 
         public static State parked(double x, double y, double z, double degrees) {
-            return new State(x, y, z, Math.toRadians(degrees), 0, 0, true);
+            return parked(x, y, z, degrees, Tuning.STOCK);
+        }
+
+        public static State parked(double x, double y, double z, double degrees, Tuning tuning) {
+            return new State(x, y, z, Math.toRadians(degrees), 0, 0, true, tuning);
         }
 
         public double halfX() {
-            return Footprint.at(yaw).halfX();
+            return Footprint.at(yaw, tuning.board()).halfX();
         }
 
         public double halfZ() {
-            return Footprint.at(yaw).halfZ();
+            return Footprint.at(yaw, tuning.board()).halfZ();
         }
     }
 
-    public enum Contact { STEP, WALL, SLIDE, TURN_LIMIT, LOW_CEILING, TAKEOFF, AIR, LAND }
+    public enum Contact { STEP, WALL, SLIDE, TURN_LIMIT, LOW_CEILING, TAKEOFF, AIR, LAND, BOTTOM, LIFT }
 
     /** Only a real lid can supply this marker. Other slabs and stairs never impart lift. */
     public record Lip(int x, int y, int z, int dx, int dz) {
@@ -74,8 +83,8 @@ public final class ShortChassis {
             return (px - x - .5) * dx + (pz - z - .5) * dz;
         }
 
-        private boolean crossed(double beforeX, double beforeZ, double px, double py, double pz, double yaw) {
-            double release = .5 + LENGTH / 2 - .02;
+        private boolean crossed(double beforeX, double beforeZ, double px, double py, double pz, double yaw, double length) {
+            double release = .5 + length / 2 - .02;
             double offset = (px - x - .5) * dz - (pz - z - .5) * dx;
             return Math.abs(py - y - .5) < EPS && Math.abs(offset) <= .5 - WIDTH / 2
                     && Math.cos(yaw) * dx + Math.sin(yaw) * dz >= .95
@@ -91,29 +100,50 @@ public final class ShortChassis {
     }
 
     public static boolean fits(State state, List<AABB> blocks) {
-        return clear(Footprint.at(state.yaw), state.x, state.z, state.y, state.y + HEIGHT, blocks);
+        return clear(Footprint.at(state.yaw, state.tuning.board()), state.x, state.z, state.y, state.y + state.tuning.height(), blocks);
     }
 
-    /** Recovery requires support directly under all four wheel centres, not just a corner of the body. */
+    /** Recovery requires support directly under all four wheels, even if the floor touches the body. */
     public static boolean stable(State s, List<AABB> blocks) {
-        if (!s.grounded || !fits(s, blocks)) return false;
-        var body = Footprint.at(s.yaw);
+        return s.grounded && fits(s, blocks) && support(s, blocks).level();
+    }
+
+    public record Support(double clearance, int liftedWheels, boolean level) {}
+
+    /** Measure breakover at the centre between axles. Missing ground is a gap, never a raised crest. */
+    public static Support support(State s, List<AABB> blocks) {
+        var set = s.tuning;
+        var body = Footprint.at(s.yaw, set.board());
+        double front = Double.NEGATIVE_INFINITY, rear = front;
+        int lifted = 0;
+        boolean level = true;
         for (int i = 0; i < 4; i++) {
-            double along = (i & 1) == 0 ? -WHEELBASE / 2 : WHEELBASE / 2;
+            double along = ((i & 1) == 0 ? -1 : 1) * set.board().wheelbase / 2;
             double across = (i & 2) == 0 ? -HALF_TRACK : HALF_TRACK;
             double x = s.x + along * body.cos() - across * body.sin();
             double z = s.z + along * body.sin() + across * body.cos();
-            boolean supported = false;
-            for (var box : blocks) {
-                if (Math.abs(box.maxY - s.y) < EPS && x >= box.minX && x <= box.maxX
-                        && z >= box.minZ && z <= box.maxZ) {
-                    supported = true;
-                    break;
-                }
-            }
-            if (!supported) return false;
+            double floor = under(x, z, s.y, blocks);
+            if (s.y - floor > EPS) level = false;
+            if (s.y - floor > set.clearance() + EPS) lifted++;
+            if (along > 0) front = Math.max(front, floor);
+            else rear = Math.max(rear, floor);
         }
-        return true;
+        double crown = 0;
+        // A slope steeper than 1:2 between the axles is a drop, not two loaded axles.
+        if (Math.abs(front - rear) <= set.board().wheelbase / 2 + EPS) {
+            // On a crest both axles sit below the centre.
+            crown = Math.max(0, under(s.x, s.z, s.y, blocks) - Math.max(front, rear));
+        }
+        return new Support(set.clearance() - crown, lifted, level);
+    }
+
+    private static double under(double x, double z, double y, List<AABB> blocks) {
+        double highest = Double.NEGATIVE_INFINITY;
+        for (var b : blocks) {
+            if (b.maxY > highest && b.maxY <= y + EPS && x >= b.minX && x <= b.maxX
+                    && z >= b.minZ && z <= b.maxZ) highest = b.maxY;
+        }
+        return highest;
     }
 
     private static boolean clear(Footprint body, double x, double z, double bottom, double top, List<AABB> blocks) {
@@ -125,7 +155,7 @@ public final class ShortChassis {
 
     /** Supply nearby collision boxes, including support below and clearance above a full step. */
     public static Frame advance(State start, Input input, List<AABB> blocks) {
-        return advance(start, input, blocks, Tires.Grip.ROAD_FIRM);
+        return advance(start, input, blocks, start.tuning.tires().grip(false));
     }
 
     public static Frame advance(State start, Input input, List<AABB> blocks, Tires.Grip grip) {
@@ -139,17 +169,19 @@ public final class ShortChassis {
         return step.finish();
     }
 
-    private static double drive(double speed, Input input, Tires.Grip grip) {
+    private static double drive(double speed, Input input, Tires.Grip grip, Tuning.Drive drive) {
         boolean reversing = speed * input.throttle < 0;
-        double limit = (input.throttle < 0 ? MAX_SPEED / 2 : MAX_SPEED) * grip.speed;
+        double limit = (input.throttle < 0 ? drive.speed / 2 : drive.speed) * grip.speed;
         double target = input.brake || reversing ? 0 : input.throttle * limit;
-        double rate = input.brake || reversing ? BRAKING : input.throttle == 0 ? COAST : ACCELERATION * grip.acceleration;
+        double rate = input.brake || reversing ? BRAKING : input.throttle == 0 ? COAST : drive.acceleration * grip.acceleration;
         return speed + Math.clamp(target - speed, -rate * DT, rate * DT);
     }
 
     // Mutable only for the substeps of this tick. No state belongs to a client frame or a shared world cache.
     private static final class Step {
         final List<AABB> blocks;
+        final Tuning tuning;
+        final double height;
         final EnumSet<Contact> contacts = EnumSet.noneOf(Contact.class);
         double x, y, z, yaw, speed, vy;
         double distance, slip, rise;
@@ -158,27 +190,38 @@ public final class ShortChassis {
 
         Step(State start, List<AABB> blocks) {
             this.blocks = blocks;
+            tuning = start.tuning;
+            height = tuning.height();
             x = start.x;
             y = start.y;
             z = start.z;
             yaw = start.yaw;
             speed = start.speed;
             vy = start.verticalSpeed;
-            body = Footprint.at(yaw);
+            body = Footprint.at(yaw, tuning.board());
             grounded = start.grounded && floor() >= y - EPS;
+            if (grounded) {
+                var load = support(start, blocks);
+                if (load.liftedWheels > 0) contacts.add(Contact.LIFT);
+                if (load.clearance < -EPS) contacts.add(Contact.BOTTOM);
+            }
         }
 
         void move(Input input, Tires.Grip grip, Lip lip) {
             double direction = yaw;
             if (grounded) {
-                speed = drive(speed, input, grip);
-                double turnRate = Math.clamp(speed / MIN_RADIUS, -MAX_YAW_RATE, MAX_YAW_RATE);
-                double change = input.steering * grip.steering * turnRate * DT;
+                speed = drive(speed, input, grip, tuning.drive());
+                if (contacts.contains(Contact.BOTTOM)) {
+                    // The skid plate shares the load. Keep enough traction to reverse off the crest.
+                    speed *= 1 - 6 * DT;
+                }
+                double turnRate = Math.clamp(speed / tuning.board().radius, -MAX_YAW_RATE, MAX_YAW_RATE);
+                double change = input.steering * grip.steering * tuning.spring().steering * turnRate * DT;
                 if (change != 0) {
-                    var next = Footprint.at(yaw + change);
+                    var next = Footprint.at(yaw + change, tuning.board());
                     // Each substep rotates at most 1.41 degrees. Do not pivot through a wall.
-                    if (clear(next, x, z, y, y + HEIGHT, blocks)
-                            && clear(Footprint.at(yaw + change / 2), x, z, y, y + HEIGHT, blocks)) {
+                    if (clear(next, x, z, y, y + height, blocks)
+                            && clear(Footprint.at(yaw + change / 2, tuning.board()), x, z, y, y + height, blocks)) {
                         direction += change / 2;
                         yaw += change;
                         body = next;
@@ -201,7 +244,7 @@ public final class ShortChassis {
                 }
                 if (Math.abs(dx) + Math.abs(dz) < EPS) speed = 0;
                 if (lip != null && grounded && !input.brake && speed >= LAUNCH_SPEED
-                        && lip.crossed(beforeX, beforeZ, x, y, z, yaw)) {
+                        && lip.crossed(beforeX, beforeZ, x, y, z, yaw, tuning.board().length)) {
                     // The lip redirects the existing velocity through 30 degrees. No speed boost.
                     vy = speed * .5;
                     speed *= Math.sqrt(.75);
@@ -225,8 +268,8 @@ public final class ShortChassis {
                 z += dz * hit.fraction();
                 dx *= 1 - hit.fraction();
                 dz *= 1 - hit.fraction();
-                if (grounded && hit.top() > y + EPS && hit.top() - y + rise <= MAX_STEP + EPS) {
-                    if (clear(body, x, z, y, hit.top() + HEIGHT, blocks)) {
+                if (grounded && hit.top() > y + EPS && hit.top() - y + rise <= tuning.stepHeight() + EPS) {
+                    if (clear(body, x, z, y, hit.top() + height, blocks)) {
                         var above = firstHit(dx, dz, hit.top());
                         if (above == null || above.fraction() > EPS) {
                             rise += hit.top() - y;
@@ -250,7 +293,7 @@ public final class ShortChassis {
         private Footprint.Hit firstHit(double dx, double dz, double bottom) {
             Footprint.Hit first = null;
             for (var box : blocks) {
-                if (box.maxY <= bottom + EPS || box.minY >= bottom + HEIGHT - EPS) continue;
+                if (box.maxY <= bottom + EPS || box.minY >= bottom + height - EPS) continue;
                 var hit = body.sweep(x, z, dx, dz, box);
                 if (hit != null && (first == null || hit.fraction() < first.fraction())) first = hit;
             }
@@ -271,8 +314,8 @@ public final class ShortChassis {
             if (vy > 0) {
                 double next = y + vy * DT;
                 for (var box : blocks) {
-                    if (box.minY >= y + HEIGHT - EPS && box.minY < next + HEIGHT && body.overlaps(x, z, box)) {
-                        next = Math.max(y, box.minY - HEIGHT);
+                    if (box.minY >= y + height - EPS && box.minY < next + height && body.overlaps(x, z, box)) {
+                        next = Math.max(y, box.minY - height);
                         vy = 0;
                         contacts.add(Contact.LOW_CEILING);
                     }
@@ -296,7 +339,7 @@ public final class ShortChassis {
         }
 
         Frame finish() {
-            var state = new State(x, y, z, Math.IEEEremainder(yaw, 2 * Math.PI), speed, vy, grounded);
+            var state = new State(x, y, z, Math.IEEEremainder(yaw, 2 * Math.PI), speed, vy, grounded, tuning);
             return new Frame(state, Set.copyOf(contacts), distance, slip, rise);
         }
     }

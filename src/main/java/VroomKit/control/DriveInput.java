@@ -1,7 +1,8 @@
 package VroomKit.control;
 
 import VroomKit.VroomKitMod;
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Tuning;
 import java.util.UUID;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -44,11 +45,13 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
         return (keys & ~MOTION) == 0 && (keys & (VIEW_EDGE | NO_VIEW)) != (VIEW_EDGE | NO_VIEW);
     }
 
-    public ShortChassis.Input motion() {
+    public Chassis.Input motion() { return motion(Tuning.Drive.EVEN); }
+
+    Chassis.Input motion(Tuning.Drive gear) {
         if (!isMotion()) throw new IllegalStateException("Expected a driving sample");
         int drive = pressed(FORWARD) - pressed(REVERSE);
-        double speed = drive > 0 && pressed(FAST) == 0 ? ShortChassis.CRUISE / ShortChassis.MAX_SPEED : drive;
-        return new ShortChassis.Input(speed, pressed(RIGHT) - pressed(LEFT), pressed(BRAKE) == 1);
+        double speed = drive > 0 && pressed(FAST) == 0 ? Chassis.CRUISE / gear.speed : drive;
+        return new Chassis.Input(speed, pressed(RIGHT) - pressed(LEFT), pressed(BRAKE) == 1);
     }
 
     private int pressed(int key) {

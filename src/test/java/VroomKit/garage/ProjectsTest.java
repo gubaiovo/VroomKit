@@ -116,9 +116,9 @@ class ProjectsTest {
             assertEquals(origin.getY() + Span.THICKNESS, boxes.getFirst().maxY);
             assertEquals(span.to().getY() + Span.THICKNESS, boxes.getLast().maxY);
             for (var end : List.of(origin, span.to())) {
-                var parked = VroomKit.motion.ShortChassis.State.parked(end.getX() + .5,
+                var parked = VroomKit.motion.Chassis.State.parked(end.getX() + .5,
                         end.getY() + Span.THICKNESS, end.getZ() + .5, 0);
-                assertTrue(VroomKit.motion.ShortChassis.stable(parked, boxes));
+                assertTrue(VroomKit.motion.Chassis.stable(parked, boxes));
             }
             assertTrue(span.clearance().containsAll(List.of(span.from(), span.to())));
             assertFalse(span.clearance().contains(span.to().below()));

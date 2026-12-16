@@ -1,6 +1,6 @@
 package VroomKit.room;
 
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,9 +11,9 @@ final class RoomPlan {
     static final int WIDTH = 17;
     static final int HEIGHT = 5;
     static final int DEPTH = 13;
-    static final double BODY_LENGTH = ShortChassis.LENGTH;
-    static final double BODY_WIDTH = ShortChassis.WIDTH;
-    static final double BODY_HEIGHT = ShortChassis.HEIGHT;
+    static final double BODY_LENGTH = Chassis.LENGTH;
+    static final double BODY_WIDTH = Chassis.WIDTH;
+    static final double BODY_HEIGHT = Chassis.HEIGHT;
 
     enum Piece {
         AIR, OAK, BIRCH, SPRUCE, CYAN, YELLOW, IVORY, GLASS, LIGHT,

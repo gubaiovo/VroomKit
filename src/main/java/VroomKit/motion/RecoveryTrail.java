@@ -1,6 +1,6 @@
 package VroomKit.motion;
 
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis.State;
 import java.util.ArrayDeque;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -30,7 +30,7 @@ public final class RecoveryTrail {
             // For a stuck upright car prefer some space to turn, with the latest safe point as fallback.
             if (!valid.test(point)) continue;
             if (chosen == null) chosen = point;
-            if (overturned || !close(current, point, ShortChassis.LENGTH)) {
+            if (overturned || !close(current, point, current.tuning().board().length)) {
                 chosen = point;
                 break;
             }
@@ -46,6 +46,6 @@ public final class RecoveryTrail {
     }
 
     public static State stopped(State state) {
-        return new State(state.x(), state.y(), state.z(), state.yaw(), 0, 0, true);
+        return new State(state.x(), state.y(), state.z(), state.yaw(), 0, 0, true, state.tuning());
     }
 }

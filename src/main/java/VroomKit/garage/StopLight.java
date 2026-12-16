@@ -1,6 +1,6 @@
 package VroomKit.garage;
 
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis.State;
 import net.minecraft.core.BlockPos;
 
 /** Require continuous support for half a second. A pass, jump or overturned car cannot light the tray. */

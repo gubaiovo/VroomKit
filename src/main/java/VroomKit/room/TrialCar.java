@@ -1,7 +1,7 @@
 package VroomKit.room;
 
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.State;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ final class TrialCar extends Display.ItemDisplay {
     private static final int READY_TICKS = 20;
     private static final int PARKED_TICKS = 60;
     private static final double REACH = Math.hypot(BODY_LENGTH, BODY_WIDTH) / 2
-            + ShortChassis.MAX_SPEED / ShortChassis.TICKS_PER_SECOND + 0.01;
+            + Chassis.MAX_SPEED / Chassis.TICKS_PER_SECOND + 0.01;
 
     private final UUID owner;
     private final RoomSite site;
@@ -51,7 +51,7 @@ final class TrialCar extends Display.ItemDisplay {
     static void start(RoomSite site, ServerPlayer player, DriveCourse course) throws CommandSyntaxException {
         site.checkLayout();
         var car = new TrialCar(site, player.getUUID(), course);
-        if (!ShortChassis.fits(course.start(), car.nearby())) throw error("trial_blocked");
+        if (!Chassis.fits(course.start(), car.nearby())) throw error("trial_blocked");
         stop(player);
         if (!site.level().addFreshEntity(car)) throw error("trial_blocked");
         player.sendSystemMessage(message("start", car.title()));
@@ -86,7 +86,7 @@ final class TrialCar extends Display.ItemDisplay {
         }
         if (tickCount <= READY_TICKS) return;
         var boxes = nearby();
-        if (!ShortChassis.fits(run.state(), boxes)) {
+        if (!Chassis.fits(run.state(), boxes)) {
             stopWith(player, "blocked");
             return;
         }
@@ -114,7 +114,7 @@ final class TrialCar extends Display.ItemDisplay {
         var origin = site.origin();
         var s = run.state();
         var query = new AABB(Math.max(0, s.x() - REACH), s.y() - 1, Math.max(0, s.z() - REACH),
-                Math.min(WIDTH, s.x() + REACH), s.y() + ShortChassis.MAX_STEP + BODY_HEIGHT + 0.01,
+                Math.min(WIDTH, s.x() + REACH), s.y() + Chassis.MAX_STEP + BODY_HEIGHT + 0.01,
                 Math.min(DEPTH, s.z() + REACH)).move(origin);
         var boxes = new ArrayList<AABB>();
         for (var shape : site.level().getBlockCollisions(null, query)) {

@@ -1,6 +1,6 @@
 package VroomKit.client;
 
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
 import org.joml.Vector3f;
 
 /** Angles for the preview only. The plan and the part being placed never rotate with the camera. */
@@ -27,8 +27,8 @@ record WorkshopCamera(float yaw, float pitch, float zoom) {
         if (part < 0) return -1;
         for (int axle = -1; axle <= 1; axle += 2) {
             for (int side = -1; side <= 1; side += 2) {
-                var local = new Vector3f(origin).sub((float) (axle * ShortChassis.WHEELBASE / 2),
-                        -.125f + CarMesh.RADIUS, (float) (side * ShortChassis.HALF_TRACK));
+                var local = new Vector3f(origin).sub((float) (axle * Chassis.WHEELBASE / 2),
+                        -.125f + CarMesh.RADIUS, (float) (side * Chassis.HALF_TRACK));
                 if (wheel.cast(local, direction).distance() < hit.distance()) return -1;
             }
         }

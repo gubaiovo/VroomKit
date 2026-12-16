@@ -1,12 +1,13 @@
 package VroomKit.control;
 
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Tuning;
 import java.util.List;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 
 import static VroomKit.control.DrivingRange.Signal.*;
-import static VroomKit.motion.ShortChassis.*;
+import static VroomKit.motion.Chassis.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DrivingRangeTest {
@@ -17,7 +18,7 @@ class DrivingRangeTest {
         for (int limit : new int[]{16, 24, 32}) {
             var range = new DrivingRange(limit);
             for (int direction : new int[]{1, -1}) {
-                var state = State.parked(0, 0, 0, 0);
+                var state = State.parked(0, 0, 0, 0, Tuning.STOCK.withDrive(Tuning.Drive.DASH));
                 boolean warned = false;
                 boolean braking = false;
                 for (int tick = 0; tick < 420; tick++) {
@@ -27,7 +28,7 @@ class DrivingRangeTest {
                         assertTrue(warned);
                         braking = true;
                     }
-                    state = ShortChassis.advance(state, new Input(direction, 0, braking), GROUND).state();
+                    state = Chassis.advance(state, new Input(direction, 0, braking), GROUND).state();
                     assertTrue(Math.abs(state.x()) < limit);
                 }
                 assertTrue(braking);

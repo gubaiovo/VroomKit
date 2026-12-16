@@ -2,9 +2,9 @@ package VroomKit.garage;
 
 import VroomKit.challenge.TrialStatus;
 import VroomKit.challenge.TrialStatus.Hint;
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.Input;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.Input;
+import VroomKit.motion.Chassis.State;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -27,18 +27,18 @@ class TrialProgressTest {
     }
 
     @Test
-    void aRealShortChassisCanFinishAtCruiseInEveryOrientation() {
+    void aRealChassisCanFinishAtCruiseInEveryOrientation() {
         for (int turn = 0; turn < 4; turn++) {
             var site = new CourseSite(new BlockPos(-127, 82, 32), turn);
             var run = new TrialProgress(site);
             var road = site.road();
             assertEquals(9, road.size());
             State state = site.launch();
-            assertTrue(ShortChassis.stable(state, road));
+            assertTrue(Chassis.stable(state, road));
             for (int tick = 0; tick < 82; tick++) {
                 var keys = tick < 26 ? GO : tick < 34 ? LEFT : tick < 37 ? GO :
                         tick < 45 ? LEFT : tick < 50 ? GO : BRAKE;
-                var next = ShortChassis.advance(state, keys, road).state();
+                var next = Chassis.advance(state, keys, road).state();
                 assertTrue(site.contains(next));
                 assertTrue(next.grounded());
                 run.step(state, next, true);

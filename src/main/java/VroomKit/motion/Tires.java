@@ -1,6 +1,6 @@
 package VroomKit.motion;
 
-/** The complete rule table for the short chassis, balanced gearbox and low suspension. */
+/** Both compounds use the same diameter. Surface grip is sampled at the actual wheel centres. */
 public enum Tires {
     ROAD(0, "tire_road", Grip.ROAD_FIRM, Grip.ROAD_LOOSE),
     TREAD(1, "tire_tread", Grip.TREAD_FIRM, Grip.TREAD_LOOSE);

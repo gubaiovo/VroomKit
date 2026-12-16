@@ -7,8 +7,8 @@ import java.util.Random;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 
-import static VroomKit.motion.ShortChassis.*;
-import static VroomKit.motion.ShortChassis.Contact.*;
+import static VroomKit.motion.Chassis.*;
+import static VroomKit.motion.Chassis.Contact.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShortChassisTest {

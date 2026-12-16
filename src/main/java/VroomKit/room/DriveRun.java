@@ -1,9 +1,9 @@
 package VroomKit.room;
 
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.Contact;
-import VroomKit.motion.ShortChassis.Frame;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.Contact;
+import VroomKit.motion.Chassis.Frame;
+import VroomKit.motion.Chassis.State;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.world.phys.AABB;
@@ -29,7 +29,7 @@ final class DriveRun {
     Reading advance(List<AABB> blocks) {
         if (finished()) throw new IllegalStateException("Trial has finished");
         var control = course.inputs().get(tick);
-        var frame = ShortChassis.advance(state, control.input, blocks);
+        var frame = Chassis.advance(state, control.input, blocks);
         state = frame.state();
         var contacts = frame.contacts();
         distance += frame.distance();

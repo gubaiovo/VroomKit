@@ -1,12 +1,12 @@
 package VroomKit.control;
 
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
 
 /** Distances from the driver's feet to the model centre, in blocks. No chunk loading is implied. */
 public record DrivingRange(int blocks) {
     public static final DrivingRange DEFAULT = new DrivingRange(24);
     public static final double WARNING = 4;
-    private static final double MARGIN = ShortChassis.MAX_SPEED / ShortChassis.TICKS_PER_SECOND + 0.12;
+    private static final double MARGIN = Chassis.FASTEST / Chassis.TICKS_PER_SECOND + 0.12;
 
     public enum Signal {
         CLEAR, WEAK, LIMIT, UNAVAILABLE;
@@ -21,7 +21,7 @@ public record DrivingRange(int blocks) {
     }
 
     public static double brakeAhead(double speed) {
-        return ShortChassis.stoppingDistance(speed) + MARGIN;
+        return Chassis.stoppingDistance(speed) + MARGIN;
     }
 
     public Signal signal(double distance, double speed, boolean canStop, boolean canSeeAhead) {

@@ -4,7 +4,7 @@ import java.util.List;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 
-import static VroomKit.motion.ShortChassis.*;
+import static VroomKit.motion.Chassis.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TiresTest {

@@ -7,8 +7,8 @@ import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Mode;
 import VroomKit.control.DrivingRange;
 import VroomKit.control.DrivingRange.Signal;
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.State;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.State;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,7 +19,7 @@ import static VroomKit.control.DriveInput.*;
 import static VroomKit.garage.CarKit.message;
 
 final class DriveSession {
-    private static final ShortChassis.Input STOP = new ShortChassis.Input(0, 0, true);
+    private static final Chassis.Input STOP = new Chassis.Input(0, 0, true);
     final ServerPlayer owner;
     final DrivePermit permit;
     private final DrivingSurface surface;
@@ -98,7 +98,7 @@ final class DriveSession {
         }
         else if (mode == Mode.DRIVE && packet.isMotion()) {
             visibility = packet.keys() & (NO_VIEW | VIEW_EDGE);
-            controls.offer(packet);
+            controls.offer(packet, state.tuning().drive());
         }
     }
 
@@ -147,7 +147,7 @@ final class DriveSession {
         return surface.level().getChunkSource().chunkMap.getPlayersWatching(display).contains(owner);
     }
 
-    private Signal signal(ShortChassis.Input input) {
+    private Signal signal(Chassis.Input input) {
         if (signal.braking()) return signal;
         double direction = Math.signum(state.speed() == 0 ? input.throttle() : state.speed());
         boolean ready = visibility != NO_VIEW && tracked()

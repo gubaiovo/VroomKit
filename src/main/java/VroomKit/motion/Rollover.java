@@ -1,6 +1,6 @@
 package VroomKit.motion;
 
-import static VroomKit.motion.ShortChassis.*;
+import static VroomKit.motion.Chassis.*;
 
 /** A half turn around the long axis. A sharp sustained turn at boost speed can also tip the car. */
 public final class Rollover {
@@ -12,7 +12,7 @@ public final class Rollover {
 
     public boolean sharpTurn(State state, Input input) {
         int steer = (int) Math.signum(input.steering());
-        if (!state.grounded() || Math.abs(state.speed()) < 4.05 || steer == 0 || input.brake()) {
+        if (!state.grounded() || Math.abs(state.speed()) < state.tuning().spring().tipSpeed || steer == 0 || input.brake()) {
             steeringTicks = 0;
         } else {
             if (steeringTicks * steer < 0) steeringTicks = 0;
@@ -46,7 +46,11 @@ public final class Rollover {
     }
 
     public static double height(float roll) {
+        return height(roll, Tuning.STOCK);
+    }
+
+    public static double height(float roll, Tuning tuning) {
         double angle = Math.toRadians(roll);
-        return Math.abs(Math.cos(angle)) * HEIGHT + Math.abs(Math.sin(angle)) * WIDTH;
+        return Math.abs(Math.cos(angle)) * tuning.height() + Math.abs(Math.sin(angle)) * WIDTH;
     }
 }

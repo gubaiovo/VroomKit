@@ -231,7 +231,7 @@ public final class DriveServer {
             }
             var surface = new DrivingSurface(player.level());
             var direction = player.getDirection();
-            var state = surface.placement(player, pos, direction, null);
+            var state = surface.placement(player, pos, direction, null, car.spec().tuning());
             if (state == null) return;
             var display = new CarDisplay(player.level(), car, state);
             if (!player.level().addFreshEntity(display)) {

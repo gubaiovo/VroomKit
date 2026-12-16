@@ -1,7 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.motion.Rollover;
-import VroomKit.motion.ShortChassis;
+import VroomKit.motion.Chassis;
 import VroomKit.workshop.Appearance;
 import com.mojang.math.Transformation;
 import net.minecraft.server.level.ServerLevel;
@@ -19,11 +19,11 @@ final class CarDisplay extends Display.ItemDisplay {
     final Appearance appearance;
     private float angle, tilt;
 
-    CarDisplay(ServerLevel level, Vehicle car, ShortChassis.State state) {
+    CarDisplay(ServerLevel level, Vehicle car, Chassis.State state) {
         this(level, GarageDialogs.appearance(car.spec()), state);
     }
 
-    CarDisplay(ServerLevel level, Appearance appearance, ShortChassis.State state) {
+    CarDisplay(ServerLevel level, Appearance appearance, Chassis.State state) {
         super(EntityTypes.ITEM_DISPLAY, level);
         this.appearance = appearance;
         orient(0, 0);
@@ -31,7 +31,7 @@ final class CarDisplay extends Display.ItemDisplay {
         setGlowingTag(true);
     }
 
-    void moveTo(ShortChassis.State state, float roll) {
+    void moveTo(Chassis.State state, float roll) {
         setPos(center(state, roll));
         setYRot(rotation(state));
         float pitch = 0;
@@ -54,11 +54,11 @@ final class CarDisplay extends Display.ItemDisplay {
         tilt = pitch;
     }
 
-    private static Vec3 center(ShortChassis.State state, float roll) {
-        return new Vec3(state.x(), state.y() + Rollover.height(roll) / 2, state.z());
+    private static Vec3 center(Chassis.State state, float roll) {
+        return new Vec3(state.x(), state.y() + Rollover.height(roll, state.tuning()) / 2, state.z());
     }
 
-    private static float rotation(ShortChassis.State state) {
+    private static float rotation(Chassis.State state) {
         return (float) (Math.toDegrees(state.yaw()) + 180);
     }
 

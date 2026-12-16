@@ -1,7 +1,7 @@
 package VroomKit.room;
 
-import VroomKit.motion.ShortChassis;
-import VroomKit.motion.ShortChassis.Contact;
+import VroomKit.motion.Chassis;
+import VroomKit.motion.Chassis.Contact;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -38,7 +38,7 @@ class DriveCourseTest {
         var run = new DriveRun(course);
         while (!run.finished()) {
             var reading = run.advance(ROOM);
-            assertTrue(ShortChassis.fits(run.state(), ROOM), () -> name + " overlap " + reading);
+            assertTrue(Chassis.fits(run.state(), ROOM), () -> name + " overlap " + reading);
             if (!name.equals("corner")) assertFalse(reading.frame().contacts().contains(Contact.WALL), reading::toString);
             check.accept(reading);
         }
@@ -92,14 +92,14 @@ class DriveCourseTest {
         assertTrue(corner.summary().wallTicks() > 0 && corner.summary().slip() > 0);
         assertTrue(corner.state().x() > 2.5 && corner.state().z() > 2.5);
         var seam = replay("seam", reading -> assertTrue(reading.frame().contacts().isEmpty()));
-        assertEquals(ShortChassis.MAX_SPEED, seam.summary().maxSpeed());
+        assertEquals(Chassis.MAX_SPEED, seam.summary().maxSpeed());
         assertTrue(seam.summary().distance() > 12);
     }
 
     @Test
     void recordsFullLockTurningWidthIncludingBodyCorners() {
         var turn = replay("turn", reading -> assertTrue(reading.frame().state().grounded()));
-        double outerDiameter = 2 * Math.hypot(ShortChassis.MIN_RADIUS + ShortChassis.WIDTH / 2, ShortChassis.LENGTH / 2);
+        double outerDiameter = 2 * Math.hypot(Chassis.MIN_RADIUS + Chassis.WIDTH / 2, Chassis.LENGTH / 2);
         assertEquals(outerDiameter, turn.summary().spanZ(), 0.003);
         assertEquals(Math.PI, Math.abs(turn.state().yaw()), 1e-6);
     }
