@@ -366,7 +366,7 @@
   "vroomkit.course.temporary": "借车仅限本场，不能装盒、改装或转交。",
   "vroomkit.course.take": "%s  接管%s     %s  收起套装",
   "vroomkit.course.finished": "试跑完成  ·  全部通过，停稳 1 秒",
-  "vroomkit.course.practice": "终点灯已亮。本次试跑不发放物品。",
+  "vroomkit.course.practice": "练习完赛，不发车、散件或箱子。",
   "vroomkit.course.again": "%s  再跑一圈     %s  收起套装",
   "vroomkit.course.signal": "遥控已中断，请按 %s 退出后重开。",
   "vroomkit.course.recover": "按 %s 扶正或退回安全点。",
@@ -649,7 +649,7 @@
   "key.vroomkit.handbook": "打开玩具车手册",
 
   "vroomkit.course.practice_car": "借车和赛道仅限本场使用",
-  "vroomkit.course.practice_end": "按 %s 结束试跑并收起赛道",
+  "vroomkit.course.practice_end": "按 %s 可退出。换模式不会补发。",
 
   "vroomkit.guide.free_play": "自由试玩档不开放挑战、领奖和开箱。",
   "vroomkit.guide.collect": "收车后可以继续改装和陈列",
@@ -827,5 +827,7 @@
   "vroomkit.studio.profile": "沿路线侧视  ·  单位为格",
   "vroomkit.studio.slice": "本行侧视  ·  %s",
 
-  "vroomkit.studio.no_fit": "这里放不下%s"
+  "vroomkit.studio.no_fit": "这里放不下%s",
+
+  "vroomkit.course.retry_survival": "换到生存后重新挑战，原场次不会补发。"
 }

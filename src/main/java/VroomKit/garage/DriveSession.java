@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.CourseBook.End;
 import VroomKit.challenge.TrialStatus.Hint;
 import VroomKit.control.ControlBuffer;
 import VroomKit.control.DriveInput;
@@ -80,12 +81,11 @@ final class DriveSession {
                 owner.sendOverlayMessage(CourseLoan.text("temporary"));
                 return;
             }
-            if (loan.progress.finished() && loan.journal.current().rewarding()) return;
+            if (loan.progress.finished()) return;
             if (packet.keys() == CONFIRM && mode == Mode.DRIVE) {
                 retry(loan);
                 return;
             }
-            if (loan.progress.finished() && !packet.isMotion()) return;
         }
         if (packet.keys() == PACK && deployed()) end(true);
         else if (packet.keys() == CONFIRM) connect();
@@ -105,7 +105,7 @@ final class DriveSession {
     private void retry(CourseLoan loan) {
         var start = loan.site.launch();
         if (!loan.launch(owner, surface, display, start)) {
-            end(true);
+            end(true, End.BLOCKED);
             return;
         }
         state = start;
@@ -126,7 +126,7 @@ final class DriveSession {
                 return;
             }
             if (!permit.launch(owner, surface, display, state)) {
-                end(true);
+                end(true, End.BLOCKED);
                 return;
             }
             display.setGlowingTag(false);
@@ -135,7 +135,7 @@ final class DriveSession {
         if (!deployed()) return;
         if (!permit.range().reconnect(owner.distanceTo(display)) || !tracked()
                 || !surface.ready(state.x(), state.z())) {
-            if (permit instanceof CourseLoan) end(true);
+            if (permit instanceof CourseLoan) end(true, End.RANGE);
             else change(Mode.PARK);
             owner.sendOverlayMessage(message("closer", display.blockPosition().toShortString()));
             return;
@@ -168,18 +168,24 @@ final class DriveSession {
 
     void tick() {
         if (!valid()) {
-            end(!owner.hasDisconnected());
+            end(!owner.hasDisconnected(), End.INTERRUPTED);
             return;
         }
         ticks++;
         if (permit instanceof CourseLoan loan) {
-            if (loan.progress.finished() && loan.journal.current().rewarding()) {
+            if (loan.progress.finished()) {
                 if (++finishTicks >= 24) end(true);
                 return;
             }
             var check = loan.site.inspect(owner, display, false);
             if (!held() || !check.clear() || owner.distanceTo(display) > permit.range().blocks()) {
-                end(true);
+                End reason = End.RANGE;
+                if (!check.clear()) reason = End.BLOCKED;
+                else if (!held()) {
+                    reason = loan.journal.current().rewarding() && !CourseJournal.rewarding(owner)
+                            ? End.MODE : End.CONTROLLER;
+                }
+                end(true, reason);
                 if (!check.clear()) {
                     var key = check.problem().name().toLowerCase(java.util.Locale.ROOT);
                     owner.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
@@ -194,14 +200,14 @@ final class DriveSession {
         }
         if (mode == Mode.DRIVE && !held()) park();
         if (!surface.ready(state.x(), state.z()) || !surface.inside(state)) {
-            end(true);
+            end(true, End.RANGE);
             return;
         }
         var boxes = surface.nearby(state);
         var input = mode == Mode.DRIVE ? controls.step() : STOP;
         if (controls.disconnected()) {
             if (permit instanceof CourseLoan) {
-                end(true);
+                end(true, End.INTERRUPTED);
                 return;
             }
             park();
@@ -210,14 +216,10 @@ final class DriveSession {
             signal = signal(input);
             if (signal.braking()) input = STOP;
         }
-        if (permit instanceof CourseLoan loan && loan.progress.finished()) {
-            if (ticks % 10 == 0) sync();
-            return;
-        }
         var next = recovery.advance(state, input, boxes);
         if (!surface.inside(next) || !surface.ready(next.x(), next.z())) {
             // A chunk can leave simulation between ticks. Never move the entity into it.
-            end(true);
+            end(true, End.RANGE);
             return;
         }
         if (permit instanceof CourseLoan loan) {
@@ -232,7 +234,7 @@ final class DriveSession {
                 if (loan.progress.finished()) {
                     try {
                         if (!CourseJournal.rewarding(owner) && loan.journal.current().rewarding()) {
-                            end(true);
+                            end(true, End.MODE);
                             return;
                         }
                         loan.journal.confirm(loan.progress.status());
@@ -274,13 +276,17 @@ final class DriveSession {
     }
 
     void end(boolean notify) {
+        end(notify, notify ? End.LEFT : End.INTERRUPTED);
+    }
+
+    private void end(boolean notify, End reason) {
         if (mode == Mode.END) return;
         DriveServer.remove(surface.level().getServer(), this);
         mode = Mode.END;
         // Retire the token before sending packets. A disappearing connection cannot strand the car.
         boolean packed = permit.retire();
         if (!display.isRemoved()) display.discard();
-        if (permit instanceof CourseLoan loan) loan.clearSite(owner);
+        if (permit instanceof CourseLoan loan) loan.clearSite(owner, reason);
         if (notify && !owner.hasDisconnected()) {
             sync();
             if (permit instanceof CourseLoan) CourseLoan.clear(owner);

@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.Handbook;
+import VroomKit.challenge.CourseBook.End;
 import VroomKit.challenge.TrialStatus;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -18,6 +19,12 @@ final class CourseJournal {
 
     private static CourseJournal open(MinecraftServer server) {
         return new CourseJournal(new WorldFile<>(WorldFile.folder(server).resolve("challenge.vk"), CourseRun.class));
+    }
+
+    static CourseRun latest(ServerPlayer player) {
+        var run = open(player.level().getServer()).current();
+        if (run != null && !run.owner().equals(player.getUUID())) throw new WorldFile.Fault("Unexpected course owner");
+        return run;
     }
 
     static boolean rewarding(ServerPlayer player) {
@@ -56,14 +63,14 @@ final class CourseJournal {
     private void recover(ServerPlayer player) {
         if (run == null || run.terminal()) return;
         if (!run.owner().equals(player.getUUID())) throw new WorldFile.Fault("Unexpected course owner");
-        withdraw(player);
-        if (run.phase() == CourseRun.Phase.CANCELLED) {
+        withdraw(player, End.INTERRUPTED);
+        if (run.phase() == CourseRun.Phase.CANCELLED && run.end() != End.PRACTICED) {
             player.sendSystemMessage(Component.translatable("vroomkit.course.cancelled"));
         }
     }
 
-    void withdraw(ServerPlayer player) {
-        clear();
+    void withdraw(ServerPlayer player, End reason) {
+        write(run.cleared(reason));
         if (run.phase() != CourseRun.Phase.CLEARED || player.hasDisconnected()
                 || !DriveServer.allowed(player) || !run.owner().equals(player.getUUID())) return;
         var inbox = new Inbox(player);
@@ -87,7 +94,7 @@ final class CourseJournal {
     void activate() { write(run.activate()); }
 
     void confirm(TrialStatus status) {
-        if (run.rewarding()) write(run.confirm(status));
+        write(run.confirm(status));
     }
 
     void clear() { write(run.cleared()); }

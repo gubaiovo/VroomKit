@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.CourseBook.End;
 import VroomKit.challenge.TrialStatus;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,6 +92,42 @@ class CourseJournalTest {
         journal.clear();
         assertEquals(CANCELLED, file().read().phase());
         assertThrows(IllegalStateException.class, () -> file().read().settled());
+    }
+
+    @Test void practiceFinishSurvivesWithdrawalAndCannotBecomeAPaidRun() {
+        var journal = new CourseJournal(file());
+        journal.prepare(start(false));
+        journal.activate();
+        assertThrows(IllegalStateException.class, () -> journal.confirm(new TrialStatus(1, 20, TrialStatus.Hint.ORDER)));
+        journal.confirm(finished);
+        assertEquals(End.PRACTICED, file().read().end());
+        new CourseJournal(file()).clear();
+        var old = file().read();
+        assertEquals(End.PRACTICED, old.end());
+        assertTrue(old.terminal());
+        assertThrows(IllegalStateException.class, () -> Parcel.course(old));
+        var next = start(true);
+        new CourseJournal(file()).prepare(next);
+        assertNotEquals(old.id(), file().read().id());
+        assertEquals(End.UNKNOWN, file().read().end());
+        assertNotEquals(old.id(), Parcel.course(next.activate().confirm(finished).cleared()).id());
+    }
+
+    @Test void cancellationsAreNeverMisreportedAsCompletedPractice() {
+        for (boolean paid : new boolean[]{true, false}) {
+            var run = start(paid).activate();
+            assertThrows(IllegalArgumentException.class, () -> run.cleared(End.PRACTICED));
+            for (var why : new End[]{End.LEFT, End.BLOCKED, End.CONTROLLER, End.MODE, End.RANGE, End.INTERRUPTED}) {
+                var stopped = run.cleared(why);
+                assertEquals(why, stopped.cleared().end());
+                assertThrows(IllegalStateException.class, () -> Parcel.course(stopped));
+                assertThrows(IllegalStateException.class, () -> stopped.confirm(finished));
+                var gson = new com.google.gson.Gson();
+                var legacy = gson.toJsonTree(stopped).getAsJsonObject();
+                legacy.remove("end");
+                assertEquals(End.UNKNOWN, gson.fromJson(legacy, CourseRun.class).end());
+            }
+        }
     }
 
     @Test void unknownTruncatedOrAlteredRecordsAreNotTreatedAsNewWorlds() throws Exception {

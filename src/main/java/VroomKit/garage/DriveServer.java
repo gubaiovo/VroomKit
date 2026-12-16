@@ -141,7 +141,7 @@ public final class DriveServer {
         try {
             loan = new CourseLoan(player, site);
             if (!level.addFreshEntity(display)) {
-                loan.clearSite(player);
+                loan.clearSite(player, CourseBook.End.BLOCKED);
                 player.sendOverlayMessage(message("unavailable", site.origin().toShortString()));
                 return;
             }

@@ -366,7 +366,7 @@
   "vroomkit.course.temporary": "Loan only. No packing, editing or transfer.",
   "vroomkit.course.take": "%s  Drive %s     %s  Pack course",
   "vroomkit.course.finished": "Complete  ·  All gates and a 1 s stop",
-  "vroomkit.course.practice": "Green light! No items awarded in this trial.",
+  "vroomkit.course.practice": "Practice complete. No car, parts or case.",
   "vroomkit.course.again": "%s  Run again     %s  Clear course",
   "vroomkit.course.signal": "Signal lost. Press %s to exit and try again.",
   "vroomkit.course.recover": "Press %s to recover to a safe spot.",
@@ -649,7 +649,7 @@
   "key.vroomkit.handbook": "Open car handbook",
 
   "vroomkit.course.practice_car": "Loaner and track are temporary",
-  "vroomkit.course.practice_end": "%s ends the run and packs the track",
+  "vroomkit.course.practice_end": "%s to exit. Mode changes grant nothing.",
 
   "vroomkit.guide.free_play": "Challenges, claims and series draws are off in this free-play copy.",
   "vroomkit.guide.collect": "Edit and display a packed car",
@@ -827,5 +827,7 @@
   "vroomkit.studio.profile": "Route profile in blocks",
   "vroomkit.studio.slice": "Row view  ·  %s",
 
-  "vroomkit.studio.no_fit": "No room or support for %s"
+  "vroomkit.studio.no_fit": "No room or support for %s",
+
+  "vroomkit.course.retry_survival": "Start a new Survival run for rewards. No retroactive grants."
 }

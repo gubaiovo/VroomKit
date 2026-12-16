@@ -37,7 +37,7 @@ final class TrialHud {
             color = GREEN;
             goal = t("finished");
             feedback = t(site.rewarding() ? "verified" : "practice");
-            controls = site.rewarding() ? t("delivering") : t("again", key(CONNECT), key(RELEASE));
+            controls = site.rewarding() ? t("delivering") : t("retry_survival");
         } else {
             var o = game.options;
             controls = t("actions", key(VIEW), key(RESET), key(CONNECT), key(RELEASE));

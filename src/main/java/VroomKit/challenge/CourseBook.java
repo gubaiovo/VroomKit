@@ -14,6 +14,9 @@ import net.minecraft.resources.Identifier;
 public final class CourseBook {
     private CourseBook() {}
 
+    /** A reason for the result screen. Only the original server-side run can authorize a grant. */
+    public enum End { UNKNOWN, PRACTICED, LEFT, CONTROLLER, MODE, BLOCKED, RANGE, INTERRUPTED }
+
     public enum Problem { CLEAR, GROUND, OCCUPIED, ENTITY, PROTECTED, HEIGHT, UNLOADED, REACH, LENGTH, SLOPE, OVERLAP }
 
     public record Check(Problem problem, BlockPos pos) {

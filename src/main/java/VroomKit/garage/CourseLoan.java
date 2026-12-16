@@ -50,9 +50,9 @@ final class CourseLoan implements DrivePermit {
         return false;
     }
 
-    void clearSite(ServerPlayer player) {
+    void clearSite(ServerPlayer player, CourseBook.End reason) {
         try {
-            journal.withdraw(player);
+            journal.withdraw(player, reason);
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);
         }
