@@ -46,6 +46,7 @@ final class TrialHud {
                 color = run.hint() == TrialStatus.Hint.RESET ? MINT : RED;
             } else if (status.needsNeutral()) feedback = Component.translatable("vroomkit.drive.neutral").getString();
             else if (run.held() != 0) feedback = t("steady", run.held() * 100 / TrialStatus.REQUIRED);
+            else if (status.notice() != DriveStatus.Notice.NONE) feedback = DriveHud.notice(status);
             else {
                 color = MINT;
                 feedback = t("drive", key(o.keyUp), key(o.keyDown), key(o.keyLeft), key(o.keyRight), key(o.keyJump));

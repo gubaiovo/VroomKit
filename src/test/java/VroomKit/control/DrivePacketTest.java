@@ -26,9 +26,9 @@ class DrivePacketTest {
         for (var mode : DriveStatus.Mode.values()) {
             for (var signal : DrivingRange.Signal.values()) {
                 for (var condition : DriveStatus.Condition.values()) {
-                    for (var pos : new BlockPos[]{null, new BlockPos(-31, -59, 142)}) {
+                    for (var notice : DriveStatus.Notice.values()) for (var pos : new BlockPos[]{null, new BlockPos(-31, -59, 142)}) {
                         var message = new DriveStatus(token, 307, mode, "abcde123", "north", -1.25f, 14.5f,
-                                true, 24, signal, condition, pos);
+                                true, 24, signal, condition, pos, notice);
                         DriveStatus.CODEC.encode(buffer, message);
                         assertEquals(message, DriveStatus.CODEC.decode(buffer));
                         assertFalse(buffer.isReadable());
@@ -42,11 +42,12 @@ class DrivePacketTest {
     void unknownStatusCodesCannotStartDrivingOrReportAClearPath() {
         buffer.writeUUID(token).writeVarInt(17).writeVarInt(128).writeUtf("abcde123").writeUtf("south");
         buffer.writeFloat(0).writeFloat(0).writeBoolean(false);
-        buffer.writeVarInt(16).writeVarInt(-1).writeVarInt(512).writeBoolean(false);
+        buffer.writeVarInt(16).writeVarInt(-1).writeVarInt(512).writeBoolean(false).writeVarInt(-2);
         var status = DriveStatus.CODEC.decode(buffer);
         assertEquals(DriveStatus.Mode.END, status.mode());
         assertEquals(DrivingRange.Signal.UNAVAILABLE, status.signal());
         assertEquals(DriveStatus.Condition.BLOCKED, status.condition());
+        assertEquals(DriveStatus.Notice.NONE, status.notice());
         assertFalse(buffer.isReadable());
     }
 

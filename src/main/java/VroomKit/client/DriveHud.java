@@ -17,6 +17,10 @@ final class DriveHud {
 
     private DriveHud() {}
 
+    static String notice(DriveStatus status) {
+        return text("road." + status.notice().name().toLowerCase(Locale.ROOT));
+    }
+
     static void render(GuiGraphicsExtractor g, DriveStatus status, DriveCamera.View view) {
         var game = Minecraft.getInstance();
         if (game.gui.hud.isHidden() || game.gui.screen() != null) return;
@@ -46,6 +50,7 @@ final class DriveHud {
             if (status.condition() == Condition.UPRIGHT && Math.abs(status.speed()) < 1e-5) {
                 recovery += "     " + text("tip", key(ROLL));
             }
+            if (status.notice() != DriveStatus.Notice.NONE) hint = notice(status);
             if (status.condition() != Condition.UPRIGHT) {
                 hint = text(status.condition() == Condition.BLOCKED ? "obstacle" : "flipped", key(RESET));
             }
@@ -57,7 +62,7 @@ final class DriveHud {
         int width = Math.max(Math.max(font.width(title), font.width(recovery)),
                 Math.max(font.width(actions), font.width(hint))) + 17;
         int color = status.mode() == Mode.DRIVE && !status.needsNeutral() && status.signal() == Signal.CLEAR
-                && status.condition() == Condition.UPRIGHT ? MINT : GOLD;
+                && status.condition() == Condition.UPRIGHT && status.notice() == DriveStatus.Notice.NONE ? MINT : GOLD;
         int bottom = !recovery.isEmpty() ? 66 : hint.isEmpty() ? 40 : 53;
         g.fill(7, 7, 7 + width, bottom, 0xD7121C27);
         g.fill(7, 7, 9, bottom, color);

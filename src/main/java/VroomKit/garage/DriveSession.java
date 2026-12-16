@@ -269,7 +269,7 @@ final class DriveSession {
     void sync() {
         var status = new DriveStatus(token, display.getId(), mode, permit.code(), heading.getName(),
                 (float) state.speed(), owner.distanceTo(display), controls.needsNeutral(), permit.range().blocks(), signal,
-                recovery.condition(), recovery.lastSafe());
+                recovery.condition(), recovery.lastSafe(), recovery.notice());
         PacketDistributor.sendToPlayer(owner, status);
     }
 

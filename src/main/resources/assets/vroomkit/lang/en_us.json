@@ -731,5 +731,12 @@
   "item.vroomkit.spring_low": "Low springs",
   "vroomkit.guide.recipe.spring_low": "Low springs × 1\nIron nugget × 2 + Cobblestone",
   "item.vroomkit.spring_high": "High springs",
-  "vroomkit.guide.recipe.spring_high": "High springs × 1\nIron nugget × 2 + String"
+  "vroomkit.guide.recipe.spring_high": "High springs × 1\nIron nugget × 2 + String",
+
+  "vroomkit.drive.road.scrape": "Scraping. Back off or try high springs.",
+  "vroomkit.drive.road.corner": "Clipping a corner. Reverse and turn wider.",
+  "vroomkit.drive.road.wall": "Blocked. Go around or add a ramp.",
+  "vroomkit.drive.road.headroom": "Low ceiling. Detour or lower the car.",
+  "vroomkit.drive.road.soft": "Poor grip on loose ground. Try tread tires.",
+  "vroomkit.drive.road.drop": "Airborne. Allow a longer run-up before a gap."
 }

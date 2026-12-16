@@ -731,5 +731,12 @@
   "item.vroomkit.spring_low": "低稳悬挂",
   "vroomkit.guide.recipe.spring_low": "低稳悬挂 × 1\n铁粒 × 2 + 圆石",
   "item.vroomkit.spring_high": "高行程悬挂",
-  "vroomkit.guide.recipe.spring_high": "高行程悬挂 × 1\n铁粒 × 2 + 线"
+  "vroomkit.guide.recipe.spring_high": "高行程悬挂 × 1\n铁粒 × 2 + 线",
+
+  "vroomkit.drive.road.scrape": "底盘托底，试着倒回，或换高行程悬挂。",
+  "vroomkit.drive.road.corner": "弯道擦碰，倒一点再转向。",
+  "vroomkit.drive.road.wall": "前路受阻，绕开或加一块坡板。",
+  "vroomkit.drive.road.headroom": "上方太低，换条路或降低车身。",
+  "vroomkit.drive.road.soft": "砂土上抓地不足，可试试粗纹胎。",
+  "vroomkit.drive.road.drop": "车轮离地。跨缺口前留足助跑距离。"
 }

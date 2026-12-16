@@ -12,10 +12,12 @@ import net.minecraft.resources.Identifier;
 
 /** HUD and camera binding only. The display's ordinary entity stream supplies its interpolated pose. */
 public record DriveStatus(UUID token, int display, Mode mode, String code, String heading, float speed, float distance,
-                          boolean needsNeutral, int range, DrivingRange.Signal signal, Condition condition, BlockPos lastSafe)
+                          boolean needsNeutral, int range, DrivingRange.Signal signal, Condition condition,
+                          BlockPos lastSafe, Notice notice)
         implements CustomPacketPayload {
     public enum Mode { PREVIEW, DRIVE, PARK, END }
     public enum Condition { UPRIGHT, ROLLING, FLIPPED, BLOCKED }
+    public enum Notice { NONE, SCRAPE, CORNER, WALL, HEADROOM, SOFT, DROP }
 
     private static final EnumStreamCodec<Mode> MODE =
             ByteBufCodecs.sparseEnumCodec(Mode.class, Mode::ordinal, Mode.END);
@@ -24,6 +26,9 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
     private static final EnumStreamCodec<Condition> CONDITION =
             ByteBufCodecs.sparseEnumCodec(Condition.class, Condition::ordinal, Condition.BLOCKED);
 
+    private static final EnumStreamCodec<Notice> NOTICE =
+            ByteBufCodecs.sparseEnumCodec(Notice.class, Notice::ordinal, Notice.NONE);
+
     public static final Type<DriveStatus> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "status"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DriveStatus> CODEC =
             StreamCodec.ofMember(DriveStatus::write, DriveStatus::new);
@@ -31,7 +36,7 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
     private DriveStatus(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readVarInt(), MODE.decode(in), in.readUtf(8), in.readUtf(5),
                 in.readFloat(), in.readFloat(), in.readBoolean(), in.readVarInt(), SIGNAL.decode(in),
-                CONDITION.decode(in), in.readBoolean() ? in.readBlockPos() : null);
+                CONDITION.decode(in), in.readBoolean() ? in.readBlockPos() : null, NOTICE.decode(in));
     }
 
     private void write(RegistryFriendlyByteBuf out) {
@@ -48,6 +53,7 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
         CONDITION.encode(out, condition);
         out.writeBoolean(lastSafe != null);
         if (lastSafe != null) out.writeBlockPos(lastSafe);
+        NOTICE.encode(out, notice);
     }
 
     @Override

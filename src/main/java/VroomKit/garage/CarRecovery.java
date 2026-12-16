@@ -1,6 +1,9 @@
 package VroomKit.garage;
 
 import VroomKit.control.DriveStatus.Condition;
+import VroomKit.control.DriveStatus.Notice;
+import VroomKit.motion.Chassis.Contact;
+import VroomKit.motion.Tires;
 import VroomKit.motion.RecoveryTrail;
 import VroomKit.motion.Rollover;
 import VroomKit.motion.Chassis;
@@ -21,6 +24,10 @@ final class CarRecovery {
     private final DrivingSurface surface;
     private final CarDisplay display;
     private boolean blocked;
+    private Notice notice = Notice.NONE;
+    private int remaining;
+
+    Notice notice() { return remaining > 0 ? notice : Notice.NONE; }
 
     CarRecovery(ServerPlayer owner, DrivingSurface surface, CarDisplay display) {
         this.owner = owner;
@@ -64,7 +71,25 @@ final class CarRecovery {
             return RecoveryTrail.stopped(current);
         }
         var grip = surface.grip(current, current.tuning().tires());
-        return Chassis.advance(current, input, boxes, grip, surface.lip(current)).state();
+        var frame = Chassis.advance(current, input, boxes, grip, surface.lip(current));
+        var warning = explain(frame, grip, input);
+        if (remaining > 0) remaining--;
+        if (warning != Notice.NONE && (warning != Notice.SOFT || remaining == 0 || notice == Notice.SOFT)) {
+            notice = warning;
+            remaining = 22;
+        }
+        return frame.state();
+    }
+
+    static Notice explain(Chassis.Frame frame, Tires.Grip grip, Input input) {
+        var contacts = frame.contacts();
+        if (contacts.contains(Contact.LOW_CEILING)) return Notice.HEADROOM;
+        if (contacts.contains(Contact.BOTTOM)) return Notice.SCRAPE;
+        if (contacts.contains(Contact.TURN_LIMIT) || contacts.contains(Contact.SLIDE)) return Notice.CORNER;
+        if (contacts.contains(Contact.WALL)) return Notice.WALL;
+        if (!frame.state().grounded() && frame.state().verticalSpeed() < -3.9) return Notice.DROP;
+        if (grip == Tires.Grip.ROAD_LOOSE && input.throttle() > 0 && !input.brake()) return Notice.SOFT;
+        return Notice.NONE;
     }
 
     float rollAngle() {
@@ -81,6 +106,7 @@ final class CarRecovery {
             return state;
         }
         roll.reset();
+        remaining = 0;
         blocked = false;
         var next = point.get();
         display.moveTo(next, 0);
