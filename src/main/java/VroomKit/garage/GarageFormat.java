@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Shell;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,7 @@ import net.minecraft.nbt.Tag;
 
 /** Strict, all-or-nothing NBT. A partial decode must never replace the original collection. */
 final class GarageFormat {
-    static final int SCHEMA = 5;
+    static final int SCHEMA = 6;
 
     static boolean supports(int schema) {
         return schema >= 1 && schema <= SCHEMA;
@@ -80,7 +81,9 @@ final class GarageFormat {
         tag.putString("shell", spec.shell());
         tag.putIntArray("pieces", spec.body().packed());
         tag.putString("tires", spec.tires().id());
-        tag.putInt("rules", Tires.RULES);
+        tag.putString("drive", spec.tuning().drive().id());
+        tag.putString("spring", spec.tuning().spring().id());
+        tag.putInt("rules", Tuning.RULES);
         tag.putString("paint", spec.paint().name().toLowerCase(Locale.ROOT));
         return tag;
     }
@@ -149,25 +152,23 @@ final class GarageFormat {
     }
 
     private static Vehicle.Spec readSpec(CompoundTag tag, int version) {
-        Shell body;
-        if (version == 1) {
-            requireKeys(tag, "model", "shell", "tires", "paint");
-            body = Shell.STOCK;
-        } else {
-            if (version == 2) {
-                requireKeys(tag, "model", "shell", "tires", "paint", "pieces");
-            } else {
-                requireKeys(tag, "model", "shell", "tires", "paint", "pieces", "rules");
-                if (required(tag, "rules", IntTag.class).value() != Tires.RULES) {
-                    throw new IllegalArgumentException("Unknown driving rules");
-                }
-            }
-            body = Shell.unpack(required(tag, "pieces", IntArrayTag.class).getAsIntArray());
+        switch (version) {
+            case 1 -> requireKeys(tag, "model", "shell", "tires", "paint");
+            case 2 -> requireKeys(tag, "model", "shell", "tires", "paint", "pieces");
+            case 3, 4, 5 -> requireKeys(tag, "model", "shell", "tires", "paint", "pieces", "rules");
+            default -> requireKeys(tag, "model", "shell", "tires", "paint", "pieces", "drive", "spring", "rules");
         }
+        if (version >= 3 && required(tag, "rules", IntTag.class).value() != (version < 6 ? Tires.RULES : Tuning.RULES)) {
+            throw new IllegalArgumentException("Unknown driving rules");
+        }
+        var board = Tuning.Board.fromId(text(tag, "model"));
         var tires = Tires.fromId(text(tag, "tires"));
+        if (version < 6 && board != Tuning.Board.SHORT) throw new IllegalArgumentException("Invalid legacy board");
         if (version < 3 && tires != Tires.ROAD) throw new IllegalArgumentException("Invalid legacy tires");
-        var spec = new Vehicle.Spec(text(tag, "model"), tires,
-                value(Vehicle.Paint.class, text(tag, "paint")), body);
+        var tuning = version < 6 ? Tuning.standard(board, tires)
+                : new Tuning(board, Tuning.Drive.fromId(text(tag, "drive")), tires, Tuning.Spring.fromId(text(tag, "spring")));
+        var body = version == 1 ? Shell.STOCK : Shell.unpack(required(tag, "pieces", IntArrayTag.class).getAsIntArray(), board);
+        var spec = new Vehicle.Spec(tuning, value(Vehicle.Paint.class, text(tag, "paint")), body);
         if (version < 5 && spec.paint().ordinal() > Vehicle.Paint.RED.ordinal()) throw new IllegalArgumentException("Unknown legacy paint");
         if (!spec.shell().equals(text(tag, "shell"))) throw new IllegalArgumentException("Mismatched shell");
         return spec;

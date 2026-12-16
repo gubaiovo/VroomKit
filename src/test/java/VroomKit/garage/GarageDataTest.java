@@ -32,7 +32,7 @@ class GarageDataTest {
     @Test
     void upgradesOriginalCarsAndBlueprintsWithoutReassigningIdentity() throws Exception {
         var original = cars().snapshot();
-        for (int schema : new int[]{1, 2, 3, 4}) {
+        for (int schema : new int[]{1, 2, 3, 4, 5}) {
             var old = GarageFormat.encode(original);
             downgrade(old, schema);
             var copy = old.copy();
@@ -48,8 +48,8 @@ class GarageDataTest {
         tag.putInt("schema", schema);
         if (schema < 4) tag.remove("parts");
         for (var item : tag.getListOrEmpty("cars")) {
-            ((CompoundTag) item).remove("origin");
-            if (schema == 4) continue;
+            if (schema < 5) ((CompoundTag) item).remove("origin");
+            if (schema >= 4) continue;
             ((CompoundTag) item).remove("author");
             ((CompoundTag) item).remove("note");
         }
@@ -57,7 +57,10 @@ class GarageDataTest {
             for (var item : tag.getListOrEmpty(list)) {
                 var spec = ((CompoundTag) item).getCompoundOrEmpty("spec");
                 if (schema == 1) spec.remove("pieces");
+                spec.remove("drive");
+                spec.remove("spring");
                 if (schema < 3) spec.remove("rules");
+                else spec.putInt("rules", 1);
             }
         }
     }
@@ -68,7 +71,14 @@ class GarageDataTest {
             reject(t -> first(t).getCompoundOrEmpty("spec").putDouble(key, 99));
         }
         reject(t -> first(t).getCompoundOrEmpty("spec").putInt("rules", 999));
-        reject(t -> first(t).getCompoundOrEmpty("spec").putString("model", "vroomkit:long"));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putString("model", "vroomkit:other"));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putString("spring", "vroomkit:float"));
+        reject(t -> first(t).getCompoundOrEmpty("spec").putString("drive", "vroomkit:turbo"));
+        reject(t -> first(t).getCompoundOrEmpty("spec").remove("drive"));
+        reject(t -> {
+            downgrade(t, 5);
+            first(t).getCompoundOrEmpty("spec").putString("model", "vroomkit:long");
+        });
         reject(t -> first(t).getCompoundOrEmpty("spec").putString("tires", "vroomkit:tire_boost"));
         reject(t -> {
             downgrade(t, 2);

@@ -96,10 +96,10 @@ final class CollectionPage {
             }
         };
         var current = GarageDialogs.appearance(car.spec());
-        boolean modified = factory != null && (current.tires() != factory.tires()
+        boolean modified = factory != null && (!current.tuning().equals(factory.tuning())
                 || !current.paint().equals(factory.paint()) || !current.body().sameLayout(factory.body()));
         return new CarCard.Info(state, car.series(), reference, modified, held,
-                car.plate().author(), car.plate().note(), current.paint(), current.body(), current.tires());
+                car.plate().author(), car.plate().note(), current.paint(), car.spec().build());
     }
 
     static void save(ServerPlayer player, CarCard.Inscription request) {

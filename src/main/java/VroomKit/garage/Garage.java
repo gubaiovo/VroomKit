@@ -1,7 +1,6 @@
 package VroomKit.garage;
 
 import VroomKit.control.DrivingRange;
-import VroomKit.motion.Tires;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Workbench;
 import VroomKit.workshop.Workbench.Result;
@@ -259,6 +258,12 @@ final class Garage {
         return next;
     }
 
+    private Optional<Blueprint> previous(Vehicle.Id car) {
+        var work = Blueprint.Key.history(car);
+        return designs.values().stream().filter(b -> b.key().workId().equals(work))
+                .max(java.util.Comparator.comparingInt(b -> b.key().revision()));
+    }
+
     Workbench.View begin(UUID actor, Vehicle.Id id) {
         var car = owned(actor, id);
         if (shelved(id) || car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) {
@@ -267,7 +272,8 @@ final class Garage {
         var token = UUID.randomUUID();
         edits.put(actor, new Editing(token, car));
         return new Workbench.View(token, car.holderVersion(), id.shortCode(), car.name(),
-                car.spec().paint().name().toLowerCase(Locale.ROOT), car.spec().body(), car.spec().tires());
+                car.spec().paint().name().toLowerCase(Locale.ROOT), car.spec().build(),
+                previous(id).map(b -> b.spec().build()));
     }
 
     Result assemble(UUID actor, Workbench.Apply request, Function<Map<String, Integer>, Result> exchange) {
@@ -280,14 +286,22 @@ final class Garage {
                 || car.state() != Vehicle.State.BOXED || outings.containsKey(actor)) return Result.STALE;
         Vehicle next;
         try {
-            next = car.edited(car.name(), car.spec().assembled(request.proposed(), Tires.decode(request.tireCode())));
+            next = car.edited(car.name(), car.spec().assembled(request.proposed()));
         } catch (IllegalArgumentException malformed) {
             return Result.CONFLICT;
         }
         if (!car.equals(next)) {
-            var cost = Materials.delta(car.spec().body(), next.spec().body(), car.spec().tires(), next.spec().tires());
+            var cost = Materials.delta(car.spec().body(), next.spec().body(), car.spec().tuning(), next.spec().tuning());
+            Blueprint backup = null;
+            if (car.spec().tuning().board() != next.spec().tuning().board()) {
+                int last = previous(car.id()).map(b -> b.key().revision()).orElse(0);
+                if (last == Integer.MAX_VALUE) return Result.FULL;
+                var key = new Blueprint.Key(Blueprint.Key.history(car.id()), last + 1);
+                backup = new Blueprint(key, car.name(), car.spec());
+            }
             var result = exchange.apply(cost);
             if (result != Result.OK) return result;
+            if (backup != null) designs.put(backup.key(), backup);
             cars.put(car.id(), next);
             changed.run();
         }

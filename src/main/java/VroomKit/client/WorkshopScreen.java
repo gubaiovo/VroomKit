@@ -66,7 +66,7 @@ final class WorkshopScreen extends Screen {
         super(t("title"));
         this.view = view;
         this.returnToCar = returnToCar;
-        draft = new Draft(view.body(), view.tires());
+        draft = new Draft(view.body(), view.tuning());
         controls = List.of(
                 new Control("undo", 393, 5, 52, 19, draft::undo),
                 new Control("redo", 450, 5, 52, 19, draft::redo),
@@ -130,7 +130,7 @@ final class WorkshopScreen extends Screen {
 
     private void refresh() {
         plan = new WorkshopPlan(draft.current());
-        bill = Materials.delta(view.body(), draft.current(), view.tires(), draft.tires());
+        bill = Materials.delta(view.body(), draft.current(), view.tuning(), draft.tuning());
         refreshCar();
     }
 
@@ -261,7 +261,7 @@ final class WorkshopScreen extends Screen {
     private void save() {
         if (pending || status() != Workbench.Result.OK) return;
         pending = true;
-        ClientPacketDistributor.sendToServer(new Workbench.Apply(view, draft.current(), draft.tires()));
+        ClientPacketDistributor.sendToServer(new Workbench.Apply(view, draft.current(), draft.tuning()));
     }
 
     void receive(Workbench.Receipt receipt) {

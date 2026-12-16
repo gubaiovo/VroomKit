@@ -3,6 +3,7 @@ package VroomKit.workshop;
 import VroomKit.Handbook.Mode;
 import VroomKit.VroomKitMod;
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -21,11 +22,14 @@ public record CarCard(UUID token, int page, int total, List<Row> rows, int index
     }
 
     public record Info(State state, String series, String source, boolean modified, boolean inHand,
-                       String author, String note, String paint, Shell body, Tires tires) {
+                       String author, String note, String paint, Assembly build) {
+        public Shell body() { return build.body(); }
+        public Tuning tuning() { return build.tuning(); }
+        public Tires tires() { return tuning().tires(); }
+
         private Info(RegistryFriendlyByteBuf in) {
             this(in.readEnum(State.class), in.readUtf(20), in.readUtf(60), in.readBoolean(), in.readBoolean(),
-                    in.readUtf(32), in.readUtf(96), in.readUtf(16), Shell.unpack(in.readVarIntArray(Shell.LIMIT)).checked(),
-                    Tires.decode(in.readVarInt()));
+                    in.readUtf(32), in.readUtf(96), in.readUtf(16), Assembly.read(in));
         }
 
         private void write(RegistryFriendlyByteBuf out) {
@@ -37,8 +41,7 @@ public record CarCard(UUID token, int page, int total, List<Row> rows, int index
             out.writeUtf(author, 32);
             out.writeUtf(note, 96);
             out.writeUtf(paint, 16);
-            out.writeVarIntArray(body.packed());
-            out.writeVarInt(tires.code);
+            build.write(out);
         }
     }
 

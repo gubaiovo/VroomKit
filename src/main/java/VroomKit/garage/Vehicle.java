@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.motion.Tires;
 import VroomKit.motion.Tuning;
+import VroomKit.workshop.Assembly;
 import VroomKit.workshop.Shell;
 import java.util.Objects;
 import java.util.Optional;
@@ -40,31 +41,30 @@ record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, 
         }
     }
 
-    record Spec(String model, Tires tires, Paint paint, Shell body) {
-        static final Spec FACTORY = new Spec("vroomkit:short", Tires.ROAD, Paint.AMBER, Shell.STOCK);
+    record Spec(Assembly build, Paint paint) {
+        static final Spec FACTORY = new Spec(Tuning.STOCK, Paint.AMBER, Shell.STOCK);
 
         Spec {
-            Objects.requireNonNull(tires);
-            if (!"vroomkit:short".equals(model)) {
-                throw new IllegalArgumentException("Unsupported vehicle parts");
-            }
+            Objects.requireNonNull(build);
             Objects.requireNonNull(paint);
-            body.checked();
         }
 
-        Tuning tuning() { return Tuning.standard(Tuning.Board.fromId(model), tires); }
+        Spec(Tuning tuning, Paint paint, Shell shell) { this(new Assembly(shell, tuning), paint); }
 
+        Spec(String model, Tires tires, Paint paint, Shell shell) {
+            this(Tuning.standard(Tuning.Board.fromId(model), tires), paint, shell);
+        }
+
+        Tuning tuning() { return build.tuning(); }
+        String model() { return tuning().board().id(); }
+        Shell body() { return build.body(); }
+        Tires tires() { return tuning().tires(); }
         String shell() {
-            return body.sameLayout(Shell.STOCK) ? "vroomkit:stock" : "vroomkit:custom";
+            return body().sameLayout(Shell.stock(tuning().board())) ? "vroomkit:stock" : "vroomkit:custom";
         }
 
-        Spec painted(Paint color) {
-            return new Spec(model, tires, color, body);
-        }
-
-        Spec assembled(Shell next, Tires set) {
-            return new Spec(model, set, paint, next);
-        }
+        Spec painted(Paint color) { return new Spec(build, color); }
+        Spec assembled(Assembly next) { return new Spec(next, paint); }
     }
 
     Vehicle {

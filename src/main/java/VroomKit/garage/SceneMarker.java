@@ -1,6 +1,6 @@
 package VroomKit.garage;
 
-import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Appearance;
 import VroomKit.workshop.Shell;
 import java.util.UUID;
@@ -102,7 +102,7 @@ public final class SceneMarker extends BlockEntity {
             image.putString("author", vehicle.plate().author());
             image.putString("code", vehicle.id().shortCode());
             image.putString("paint", GarageDialogs.colorId(spec.paint()));
-            image.putInt("tires", spec.tires().code);
+            image.putInt("tuning", spec.tuning().code());
             image.putIntArray("pieces", spec.body().packed());
             world.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         } catch (GarageData.Unavailable ignored) {
@@ -133,9 +133,9 @@ public final class SceneMarker extends BlockEntity {
         model = ItemStack.EMPTY;
         try {
             if (input.getIntArray("pieces").isPresent()) {
-                var body = Shell.unpack(input.getIntArray("pieces").orElseThrow()).checked();
-                var tires = Tires.decode(input.getIntOr("tires", 0));
-                var look = new Appearance(body, input.getStringOr("paint", "amber"), tires, 0);
+                var tuning = Tuning.decode(input.getIntOr("tuning", input.getIntOr("tires", 0)));
+                var body = Shell.unpack(input.getIntArray("pieces").orElseThrow(), tuning.board()).checked();
+                var look = new Appearance(body, input.getStringOr("paint", "amber"), tuning, 0);
                 model = look.model().create();
                 code = input.getStringOr("code", "");
                 title = input.getStringOr("title", "");

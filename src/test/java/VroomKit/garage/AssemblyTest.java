@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Draft;
 import VroomKit.workshop.Part;
 import VroomKit.workshop.Piece;
@@ -48,8 +49,45 @@ class AssemblyTest {
     }
 
     @Test
+    void aBoardChangeSavesThePriorAssemblyExactlyOnceAndItCanBeRestoredAfterReload() throws Exception {
+        var longSet = new Tuning(Tuning.Board.LONG, Tuning.Drive.DASH, Tires.TREAD, Tuning.Spring.HIGH);
+        var shell = new Shell(List.of(new Piece(Part.LIGHT, 7, 17, 0, 2)), longSet.board());
+        var request = new Workbench.Apply(view, shell, longSet);
+        assertTrue(view.previous().isEmpty());
+        assertEquals(MISSING, garage.assemble(owner, request, cost -> MISSING));
+        assertEquals(FULL, garage.assemble(owner, request, cost -> FULL));
+        assertTrue(garage.blueprints().isEmpty());
+        assertEquals(car, garage.owned(owner, car.id()));
+        var paid = new java.util.HashMap<String, Integer>();
+        assertEquals(OK, garage.assemble(owner, request, cost -> {
+            paid.putAll(cost);
+            assertEquals(1, cost.get("board_long"));
+            assertEquals(-1, cost.get("board_short"));
+            return OK;
+        }));
+        assertEquals(STALE, garage.assemble(owner, request, cost -> fail()));
+        var reloaded = GarageData.decode(GarageFormat.encode(garage.snapshot())).requireGarage();
+        var next = reloaded.owned(owner, car.id());
+        assertEquals(longSet, next.spec().tuning());
+        assertEquals(shell, next.spec().body());
+        assertEquals(1, reloaded.blueprints().size());
+        var restore = reloaded.begin(owner, car.id());
+        var backup = restore.previous().orElseThrow();
+        assertEquals(view.build(), backup);
+        var swap = new Workbench.Apply(restore, backup.body(), backup.tuning());
+        assertEquals(OK, reloaded.assemble(owner, swap, cost -> {
+            assertEquals(paid.keySet(), cost.keySet());
+            cost.forEach((item, count) -> assertEquals(-count, paid.get(item)));
+            return OK;
+        }));
+        assertEquals(car, reloaded.owned(owner, car.id()));
+        assertEquals(2, reloaded.blueprints().size());
+        assertEquals(next.spec().build(), reloaded.begin(owner, car.id()).previous().orElseThrow());
+    }
+
+    @Test
     void validatesTiresAndShellTogetherAndBillsOnlyOneSetAcrossRetries() throws Exception {
-        for (int code : new int[]{-1, 2, 256, Integer.MAX_VALUE}) {
+        for (int code : new int[]{-1, 12, 28, 32, 256, Integer.MAX_VALUE}) {
             var forged = new Workbench.Apply(view.token(), view.version(), apply.pieces(), code);
             assertEquals(CONFLICT, garage.assemble(owner, forged, cost -> fail()));
         }

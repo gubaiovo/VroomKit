@@ -15,6 +15,12 @@ record Blueprint(Key key, String title, Vehicle.Spec spec) {
             }
         }
 
+        // Private, per-car revision stream. A design never stores or exports a vehicle ID.
+        static String history(Vehicle.Id car) {
+            var id = UUID.nameUUIDFromBytes(("vroomkit:swaps/" + car.value()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return "work_" + id.toString().replace("-", "");
+        }
+
         static Key fresh() {
             return new Key("work_" + UUID.randomUUID().toString().replace("-", ""), 1);
         }

@@ -148,7 +148,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     static Appearance appearance(Vehicle.Spec spec) {
-        return new Appearance(spec.body(), colorId(spec.paint()), spec.tires(), 32);
+        return new Appearance(spec.body(), colorId(spec.paint()), spec.tuning(), 32);
     }
 
     private static Component label(String name, String code, Vehicle.Spec spec) {
