@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 
 /** Require continuous support for half a second. A pass, jump or overturned car cannot light the tray. */
 final class StopLight {
-    static final double TOP = 1.0 / 16;
+    static final double TOP = VroomKit.challenge.TrackShape.THICKNESS;
     private int held;
 
     boolean update(boolean parked) {

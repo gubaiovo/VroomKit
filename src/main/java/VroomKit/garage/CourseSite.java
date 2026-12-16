@@ -4,6 +4,8 @@ import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.Track.Layout;
+import VroomKit.challenge.TrackShape;
+import VroomKit.workshop.Appearance;
 import VroomKit.motion.Chassis.State;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -13,16 +15,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
 /** The origin is the lowest air cell at the northwest corner, not the floor clicked by the player. */
-record CourseSite(BlockPos origin, int turns) {
-    Layout layout() { return Official.C01.layout(turns); }
+record CourseSite(BlockPos origin, int turns, Official stage) {
+    CourseSite(BlockPos origin, int turns) { this(origin, turns, Official.C01); }
 
-    List<AABB> road() {
-        return layout().tiles().stream().map(t -> {
-            var cell = origin.offset(t.x(), 0, t.z());
-            return new AABB(cell.getX(), cell.getY(), cell.getZ(),
-                    cell.getX() + 1, cell.getY() + StopLight.TOP, cell.getZ() + 1);
-        }).toList();
-    }
+    Layout layout() { return stage.layout(turns); }
+    Appearance car() { return stage.manifest().vehicle().model; }
+
+    List<AABB> road() { return TrackShape.boxes(origin, layout().track()); }
 
     BlockPos finish() {
         var tray = layout().tiles().getLast();
@@ -38,7 +37,7 @@ record CourseSite(BlockPos origin, int turns) {
     State launch() {
         var plate = layout().tiles().getFirst();
         return State.parked(origin.getX() + plate.x() + .5, origin.getY() + StopLight.TOP,
-                origin.getZ() + plate.z() + .5, heading().toYRot() + 90.0);
+                origin.getZ() + plate.z() + .5, heading().toYRot() + 90.0, car().tuning());
     }
 
     boolean contains(State state) {

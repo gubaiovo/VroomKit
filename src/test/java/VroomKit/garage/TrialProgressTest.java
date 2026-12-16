@@ -109,6 +109,28 @@ class TrialProgressTest {
     }
 
     @Test
+    void bridgeApproachOnlyCountsAtDeckHeightAndInTheRightDirection() {
+        var stage = VroomKit.challenge.Official.find("vroomkit:c02", 1);
+        for (int turn = 0; turn < 4; turn++) {
+            var site = new CourseSite(BlockPos.ZERO, turn, stage);
+            var run = new TrialProgress(site);
+            var dir = site.heading();
+            int dx = dir.getStepX(), dz = dir.getStepZ();
+            var tile = site.layout().tiles().get(4);
+            double x = tile.x() + .5 - .5 * dx, z = tile.z() + .5 - .5 * dz;
+            var tuning = site.car().tuning();
+            for (double y : new double[]{StopLight.TOP, .25, 1.0625}) {
+                var before = State.parked(x - .05 * dx, y, z - .05 * dz, 0, tuning);
+                var after = State.parked(x + .05 * dx, y, z + .05 * dz, 0, tuning);
+                run.step(after, before, true);
+                assertEquals(0, run.status().passed());
+                run.step(before, after, true);
+                assertEquals(y == 1.0625 ? 1 : 0, run.status().passed());
+            }
+        }
+    }
+
+    @Test
     void theBoundaryUsesTheRotatedFootprintIncludingTheNose() {
         assertFalse(SITE.contains(car(7.8, .5)));
         assertTrue(SITE.contains(car(7.75, .5)));

@@ -422,7 +422,7 @@
   "vroomkit.rewards.empty": "奖励都已收好。",
   "vroomkit.rewards.home": "返回手册",
   "vroomkit.rewards.waiting": "还有 %s 批待领。潜行使用挑战册查看。",
-  "vroomkit.rewards.earned": "通关成功！已记下 9 件场地、豆芽号 %s 和星桥系列箱。",
+  "vroomkit.rewards.earned": "通关成功！已记下 %s 件场地、%s（%s）和星桥系列箱。",
   "vroomkit.rewards.left": "还剩 %s 件，腾出空间后潜行使用挑战册领取。",
   "vroomkit.rewards.source": "第 %s / %s 批   ·   %s",
   "vroomkit.rewards.done": "已全部领取。",

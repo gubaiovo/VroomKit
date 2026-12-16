@@ -1,6 +1,5 @@
 package VroomKit.garage;
 
-import VroomKit.challenge.Official;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.challenge.TrialStatus.Hint;
 import VroomKit.motion.Chassis;
@@ -10,7 +9,7 @@ import net.minecraft.core.BlockPos;
 
 /** One driver's adjacent server poses. Recovery and retry never submit a sweep. */
 final class TrialProgress {
-    private static final double MAX_LEG = Chassis.MAX_SPEED / Chassis.TICKS_PER_SECOND + 1e-6;
+    private final double maxLeg;
     private final List<Gate> gates;
     private final BlockPos tray;
     private int passed, held, notice;
@@ -18,19 +17,23 @@ final class TrialProgress {
 
     TrialProgress(CourseSite site) {
         var tiles = site.layout().tiles();
-        gates = Official.C01.manifest().checkpoints().stream().map(i -> {
+        maxLeg = site.car().tuning().drive().speed / Chassis.TICKS_PER_SECOND + 1e-6;
+        gates = site.stage().manifest().checkpoints().stream().map(i -> {
             var tile = tiles.get(i);
             var last = tiles.get(i - 1);
             int dx = tile.dx(last), dz = tile.dz(last);
             return new Gate(site.origin().getX() + tile.x() + .5 - dx * .5,
-                    site.origin().getZ() + tile.z() + .5 - dz * .5, dx, dz);
+                    site.origin().getZ() + tile.z() + .5 - dz * .5, dx, dz,
+                    site.origin().getY() + tile.low() + StopLight.TOP);
         }).toList();
         tray = site.finish();
     }
 
     /** Signed distance to the entrance, clipped to the one-block line at the tick's crossing time. */
-    private record Gate(double x, double z, int dx, int dz) {
+    private record Gate(double x, double z, int dx, int dz, double height) {
         int crossing(State a, State b) {
+            // A car passing underneath the bridge never crosses its checkpoint.
+            if (Math.abs(a.y() - height) > 1e-6 || Math.abs(b.y() - height) > 1e-6) return 0;
             double start = (a.x() - x) * dx + (a.z() - z) * dz;
             double end = (b.x() - x) * dx + (b.z() - z) * dz;
             if (!(start < 0 && end >= 0 || start > 0 && end <= 0)) return 0;
@@ -55,8 +58,8 @@ final class TrialProgress {
     void step(State before, State after, boolean driving) {
         if (finished()) return;
         if (notice > 0 && --notice == 0) hint = Hint.DRIVE;
-        if (!driving || !onRoad(before) || !onRoad(after)
-                || Math.hypot(after.x() - before.x(), after.z() - before.z()) > MAX_LEG) {
+        if (!driving || !before.grounded() || !after.grounded()
+                || Math.hypot(after.x() - before.x(), after.z() - before.z()) > maxLeg) {
             held = 0;
             return;
         }
@@ -77,9 +80,5 @@ final class TrialProgress {
             hint = Hint.DRIVE;
             held++;
         }
-    }
-
-    private boolean onRoad(State state) {
-        return state.grounded() && Math.abs(state.y() - tray.getY() - StopLight.TOP) < 1e-6;
     }
 }

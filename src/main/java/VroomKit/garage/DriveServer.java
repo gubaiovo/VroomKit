@@ -6,7 +6,6 @@ import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.SeriesResult;
 import VroomKit.challenge.Studio;
 import VroomKit.challenge.ToyLayout;
-import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
@@ -137,7 +136,7 @@ public final class DriveServer {
             player.sendOverlayMessage(CourseLoan.text("closed"));
             return;
         }
-        var display = new CarDisplay(level, Sprout.CAR, state);
+        var display = new CarDisplay(level, site.car(), state);
         CourseLoan loan;
         try {
             loan = new CourseLoan(player, site);

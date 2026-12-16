@@ -71,7 +71,8 @@ final class CourseJournal {
         write(run.settled());
         var delivered = inbox.claim(inbox.account().revision(), posted.id(), -1, Integer.MAX_VALUE);
         var result = delivered == null ? posted : delivered;
-        player.sendSystemMessage(RewardPage.text("earned", run.car().shortCode()));
+        player.sendSystemMessage(RewardPage.text("earned", run.manifest().count(),
+                RewardPage.text(run.manifest().vehicle().item), run.car().shortCode()));
         if (result.remaining() > 0) player.sendSystemMessage(RewardPage.text("left", result.remaining()));
     }
 

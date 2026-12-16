@@ -17,7 +17,7 @@ record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension
         Objects.requireNonNull(box);
         Objects.requireNonNull(phase);
         if (id.equals(box) || dimension.isBlank() || turns < 0 || turns > 3
-                || !Official.C01.manifest().equals(manifest)) {
+                || !Official.find(manifest.id(), manifest.version()).manifest().equals(manifest)) {
             throw new IllegalArgumentException("Unrecognized challenge snapshot");
         }
     }
@@ -25,7 +25,7 @@ record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension
     static CourseRun prepare(UUID owner, String dimension, CourseSite site, boolean rewarding) {
         var at = site.origin();
         return new CourseRun(UUID.randomUUID(), owner, Vehicle.Id.fresh(), UUID.randomUUID(),
-                dimension, at.getX(), at.getY(), at.getZ(), site.turns(), Official.C01.manifest(),
+                dimension, at.getX(), at.getY(), at.getZ(), site.turns(), site.stage().manifest(),
                 rewarding, Phase.PREPARING);
     }
 

@@ -422,7 +422,7 @@
   "vroomkit.rewards.empty": "All rewards collected.",
   "vroomkit.rewards.home": "Guide",
   "vroomkit.rewards.waiting": "%s deliveries pending. Sneak and use the guide.",
-  "vroomkit.rewards.earned": "Course clear! 9 pieces, Sprout %s and a Starbridge box earned.",
+  "vroomkit.rewards.earned": "Course complete! Saved %s pieces, %s (%s) and a Starbridge case.",
   "vroomkit.rewards.left": "%s left. Free space, then sneak and use the guide.",
   "vroomkit.rewards.source": "Batch %s / %s   ·   %s",
   "vroomkit.rewards.done": "All items collected.",

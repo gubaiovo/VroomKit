@@ -69,6 +69,19 @@ class CourseJournalTest {
         assertTrue(pending.settled().terminal());
     }
 
+    @Test void aLegacyFlatSnapshotStillResolvesToTheExactC01Manifest() {
+        var run = start(true).activate().confirm(finished);
+        var gson = new com.google.gson.Gson();
+        var legacy = gson.toJsonTree(run).getAsJsonObject();
+        var track = legacy.getAsJsonObject("manifest").getAsJsonObject("layout").getAsJsonObject("track");
+        track.remove("props");
+        track.getAsJsonArray("tiles").forEach(tile -> {
+            tile.getAsJsonObject().remove("fromHalf");
+            tile.getAsJsonObject().remove("toHalf");
+        });
+        assertEquals(run, gson.fromJson(legacy, CourseRun.class));
+    }
+
     @Test void practiceAndPrematureExitsCannotEarnAnAward() {
         var journal = new CourseJournal(file());
         journal.prepare(start(false));

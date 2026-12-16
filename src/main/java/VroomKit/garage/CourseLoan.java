@@ -1,7 +1,6 @@
 package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook;
-import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DrivingRange;
 import VroomKit.motion.Chassis.State;
@@ -29,7 +28,7 @@ final class CourseLoan implements DrivePermit {
         progress = new TrialProgress(site);
     }
 
-    @Override public String code() { return "C01"; }
+    @Override public String code() { return site.stage().key().toUpperCase(java.util.Locale.ROOT); }
     @Override public DrivingRange range() { return DrivingRange.DEFAULT; }
     @Override public boolean deployed() { return driving; }
 
@@ -40,7 +39,7 @@ final class CourseLoan implements DrivePermit {
     }
 
     @Override public boolean launch(ServerPlayer owner, DrivingSurface surface, CarDisplay display, State state) {
-        driving = display.appearance.equals(Sprout.CAR) && site.launch().equals(state)
+        driving = display.appearance.equals(site.car()) && site.launch().equals(state)
                 && site.inspect(owner, display, false).clear() && surface.safe(owner, state, display);
         if (!driving) owner.sendOverlayMessage(text("closed"));
         return driving;

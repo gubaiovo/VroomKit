@@ -1,10 +1,9 @@
 package VroomKit.garage;
 
 import VroomKit.challenge.SeriesCars;
-import VroomKit.challenge.Sprout;
+import VroomKit.challenge.Official;
 import VroomKit.challenge.Starbridge;
 import VroomKit.challenge.Track;
-import VroomKit.motion.Tires;
 import VroomKit.workshop.Materials;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -38,8 +37,7 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
             if (prize.count != lines.getFirst().due() || prize.car() != (car != null)) {
                 throw new IllegalArgumentException("Invalid series award");
             }
-        } else if (!source.equals("vroomkit:c01") || version != 1 || car == null || box == null
-                || !due(lines).equals(due(bill(VroomKit.challenge.Official.C01.manifest().parts())))) {
+        } else if (car == null || box == null || !due(lines).equals(bill(Official.find(source, version).manifest()))) {
             throw new IllegalArgumentException("Unknown award");
         }
     }
@@ -48,14 +46,19 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
         return source.stream().map(line -> new Line(line.item(), line.due(), 0)).toList();
     }
 
-    private static List<Line> bill(java.util.Map<Track.Part, Integer> parts) {
+    private static List<Line> bill(Official.Manifest manifest) {
         var result = new ArrayList<Line>();
-        for (var key : List.of(Track.Part.STRAIGHT, Track.Part.CORNER, Track.Part.LAUNCH, Track.Part.TRAY)) {
-            result.add(new Line(key.id.substring("vroomkit:".length()), parts.get(key), 0));
+        // Keep the first four lines in their original order for outstanding C01 receipts.
+        for (var key : List.of(Track.Part.STRAIGHT, Track.Part.CORNER, Track.Part.LAUNCH, Track.Part.TRAY,
+                Track.Part.SLOPE, Track.Part.BRIDGE, Track.Part.MEADOW, Track.Part.PLANTER, Track.Part.LAMP,
+                Track.Part.WALL, Track.Part.ROOF, Track.Part.RIDGE)) {
+            var count = manifest.parts().get(key);
+            if (count != null) result.add(new Line(key.item, count, 0));
         }
-        result.add(new Line(SPROUT, 1, 0));
-        result.add(new Line(CASE, 1, 0));
-        return result;
+        if (result.size() != manifest.parts().size()) throw new IllegalArgumentException("Unsupported course reward");
+        result.add(new Line(manifest.vehicle().item, 1, 0));
+        result.add(new Line(CASE, manifest.cases(), 0));
+        return List.copyOf(result);
     }
 
     static Parcel course(CourseRun run) {
@@ -63,7 +66,7 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
             throw new IllegalStateException("Challenge cannot pay");
         }
         var frozen = run.manifest();
-        return new Parcel(run.id(), run.owner(), frozen.id(), frozen.version(), run.car(), run.box(), bill(frozen.parts()));
+        return new Parcel(run.id(), run.owner(), frozen.id(), frozen.version(), run.car(), run.box(), bill(frozen));
     }
 
     static Parcel series(UUID owner, Album.Draw draw) {
@@ -98,7 +101,8 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
     }
 
     boolean isCar(String item) {
-        return car != null && (item.equals(SPROUT) || source.equals(Starbridge.POOL));
+        return car != null && (source.equals(Starbridge.POOL)
+                || item.equals(Official.find(source, version).manifest().vehicle().item));
     }
 
     Vehicle vehicle() {
@@ -111,9 +115,11 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
             return new Vehicle(car, owner, 2, Vehicle.State.BOXED, comet ? "彗尾号" : "纸月号", body, Optional.empty(),
                     Vehicle.Plate.EMPTY, comet ? Vehicle.Origin.COMET : Vehicle.Origin.PAPER_MOON);
         }
-        var spec = new Vehicle.Spec("vroomkit:short", Tires.ROAD, Vehicle.Paint.MINT, Sprout.MINT_BUG);
-        return new Vehicle(car, owner, 2, Vehicle.State.BOXED, "豆芽号", spec, Optional.empty(),
-                Vehicle.Plate.EMPTY, Vehicle.Origin.SPROUT);
+        var preset = Official.find(source, version).manifest().vehicle();
+        var paint = Vehicle.Paint.valueOf(preset.model.paint().toUpperCase(java.util.Locale.ROOT));
+        var spec = new Vehicle.Spec(preset.model.tuning(), paint, preset.model.body());
+        return new Vehicle(car, owner, 2, Vehicle.State.BOXED, preset.name, spec, Optional.empty(),
+                Vehicle.Plate.EMPTY, Vehicle.Origin.valueOf(preset.name()));
     }
 
     ItemStack stack(String item) {

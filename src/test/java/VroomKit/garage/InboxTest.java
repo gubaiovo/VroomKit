@@ -46,6 +46,31 @@ class InboxTest {
                 parcel.version(), parcel.car(), UUID.randomUUID(), parcel.lines())));
     }
 
+    @Test void everyBundledCourseGrantsItsOwnVerifiedPiecesAndUnmodifiedLoanExactlyOnce() {
+        for (var stage : VroomKit.challenge.Official.ALL) {
+            var site = new CourseSite(BlockPos.ZERO, 2, stage);
+            var run = CourseRun.prepare(player, "minecraft:overworld", site, true).activate();
+            var manifest = stage.manifest();
+            var status = new TrialStatus(manifest.checkpoints().size(), 20, TrialStatus.Hint.DRIVE);
+            var grant = Parcel.course(run.confirm(status).cleared());
+            assertEquals(manifest.count() + 2, grant.remaining());
+            assertEquals(site.car(), GarageDialogs.appearance(grant.vehicle().spec()));
+            assertEquals(run.car(), grant.vehicle().id());
+            assertEquals(run.box(), grant.box());
+            assertTrue(grant.isCar(manifest.vehicle().item));
+            manifest.parts().forEach((part, amount) -> assertEquals(amount, grant.line(part.item).due()));
+            var account = Inbox.Account.empty(player).grant(grant);
+            assertSame(account, account.grant(grant));
+            var file = new WorldFile<>(root.resolve(stage.key() + ".vk"), Inbox.Account.class);
+            file.put(null, account);
+            assertEquals(account, file.read());
+            if (stage != VroomKit.challenge.Official.C01) {
+                assertThrows(IllegalArgumentException.class, () -> new Parcel(grant.id(), player, "vroomkit:c01",
+                        1, grant.car(), grant.box(), grant.lines()));
+            }
+        }
+    }
+
     @Test void aPartialPaymentAndBothReceiptsRoundTripWithoutExtraItems() {
         var p = Parcel.course(finish(true));
         var file = new WorldFile<>(root.resolve("account.vk"), Inbox.Account.class);
