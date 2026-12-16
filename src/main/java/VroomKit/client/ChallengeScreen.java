@@ -3,6 +3,7 @@ package VroomKit.client;
 import VroomKit.challenge.CourseBook.*;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.CourseBook;
+import VroomKit.workshop.Materials;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import java.util.List;
@@ -75,12 +76,15 @@ final class ChallengeScreen extends Screen {
 
     private boolean over(int x, int w) { return mx >= x && mx < x + w && my >= 231 && my < 254; }
 
+    private boolean home() { return mx >= 10 && mx < 66 && my >= 3 && my < 24; }
+
     private boolean flip(int x) { return mx >= x && mx < x + 26 && my >= 3 && my < 24; }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, twice);
         point(event.x(), event.y());
-        if (flip(300)) send(Action.PREVIOUS);
+        if (home()) showHome();
+        else if (flip(300)) send(Action.PREVIOUS);
         else if (flip(386)) send(Action.NEXT);
         else if (!selected() && over(12, 212)) {
             send(Action.COPY);
@@ -88,12 +92,21 @@ final class ChallengeScreen extends Screen {
         } else if (selected() && over(344, 68)) onClose();
         else if (over(230, selected() ? 108 : 182)) {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
-            else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(large() ? "middle" : "aim"));
+            else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(!hasBook() ? "recipe" : large() ? "middle" : "aim"));
             onClose();
         } else if (selected() && over(12, 91)) turns = (turns + 1) & 3;
         else if (selected() && over(109, 115)) peek = true;
         else return super.mouseClicked(event, twice);
         return true;
+    }
+
+    private void showHome() {
+        onClose();
+        if (minecraft.player != null) minecraft.player.connection.sendCommand("vroomkit");
+    }
+
+    private boolean hasBook() {
+        return minecraft.player != null && Materials.available(minecraft.player.getInventory(), "guide") > 0;
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
@@ -103,7 +116,8 @@ final class ChallengeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
+        if (DriveKeys.HANDBOOK.matches(event)) showHome();
+        else if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
             if (!event.repeat()) send(event.key() == InputConstants.KEY_LEFT ? Action.PREVIOUS : Action.NEXT);
         } else if (selected() && event.key() == InputConstants.KEY_R) {
             if (!event.repeat()) turns = (turns + 1) & 3;
@@ -133,9 +147,10 @@ final class ChallengeScreen extends Screen {
         g.fill(0, 0, W, H, INK);
         g.outline(0, 0, W, H, 0xFF527384);
         g.fill(1, 1, W - 1, 27, CARD);
-        g.fill(12, 9, 16, 18, MINT);
+        g.fill(10, 4, 66, 23, home() ? WHITE : 0xFF30576B);
+        center(g, Results.text("home"), 38, 9, home() ? INK : MINT);
         var name = Component.translatableWithFallback("vroomkit.course.name." + stage.key(), stage.title());
-        fit(g, t("title", stage.code(), name), 22, 9, 272, WHITE);
+        fit(g, t("title", stage.code(), name), 72, 9, 222, WHITE);
         for (int x : new int[]{300, 386}) {
             g.fill(x, 4, x + 26, 23, flip(x) ? WHITE : 0xFF30576B);
             center(g, Component.literal(x == 300 ? "◀" : "▶"), x + 13, 9, flip(x) ? INK : MINT);
@@ -176,7 +191,7 @@ final class ChallengeScreen extends Screen {
         }
         fit(g, t(large() ? "stand" : "drop"), 231, 183, 180, MINT);
         g.fill(12, 199, 412, 224, blocked ? 0xFF50272B : CARD);
-        var message = !selected() ? t(large() ? "middle" : "pick") : blocked
+        var message = !selected() ? !hasBook() ? t("recipe") : t(large() ? "middle" : "pick") : blocked
                 ? t(check.problem().name().toLowerCase(Locale.ROOT), check.pos().toShortString())
                 : large() ? t(layout.width() >= layout.depth() ? "north_edge" : "west_edge", survey.origin().toShortString())
                 : t("clear", survey.corner(turns).toShortString());
@@ -187,7 +202,7 @@ final class ChallengeScreen extends Screen {
             button(g, 230, 108, blocked ? "recheck" : "place", true);
         } else {
             button(g, 12, 212, "copy", false);
-            button(g, 230, 182, "choose", true);
+            button(g, 230, 182, hasBook() ? "choose" : "craft_book", true);
         }
     }
 

@@ -87,8 +87,7 @@ final class RewardScreen extends PanelScreen {
         if (report.lines().isEmpty()) {
             explain(g);
         } else {
-            fit(g, text("delivered", report.due(Item.PART) - report.left(Item.PART),
-                    report.due(Item.PART)), split + rightWidth / 2, top + 42, rightWidth, GREY);
+            fit(g, text("where"), split + rightWidth / 2, top + 42, rightWidth, MINT);
             breakdown(g);
             destinations(g);
         }
@@ -105,7 +104,8 @@ final class RewardScreen extends PanelScreen {
         boolean practice = stage != null && !report.survival();
         fit(g, text(practice ? "no_backpay" : "qualify"), mid, y + unit * 2, w - 38, GOLD);
         fit(g, text("now", Results.mode(report.mode())), mid, y + unit * 3, w - 38, GREY);
-        fit(g, text(report.mode() == Mode.SURVIVAL ? "new_run" : "switch"), mid, y + unit * 4, w - 38, MINT);
+        String next = report.mode() != Mode.SURVIVAL ? "switch" : stage == null ? "start_hint" : "new_run";
+        fit(g, text(next), mid, y + unit * 4, w - 38, MINT);
     }
 
     private void breakdown(GuiGraphicsExtractor g) {
@@ -143,7 +143,7 @@ final class RewardScreen extends PanelScreen {
     private void destinations(GuiGraphicsExtractor g) {
         int rh = rowHeight();
         int mid = split + rightWidth / 2;
-        g.fill(split, y, split + rightWidth, foot - 28, CARD);
+        g.fill(split, y, split + rightWidth, foot - 28, WELL);
         if (report.due(Item.CAR) > 0) {
             var car = report.delivered(Item.CAR) ? text("in_garage", report.car().substring(4, 12)) : text("car_waiting");
             fit(g, car, mid, y + 12, rightWidth - 12, report.delivered(Item.CAR) ? MINT : GOLD);
@@ -153,8 +153,10 @@ final class RewardScreen extends PanelScreen {
         if (report.due(Item.BOX) > 0) {
             fit(g, Results.location(report), mid, y + rh + 28, rightWidth - 12, GOLD);
         }
-        fit(g, text("parts_sent", report.due(Item.PART) - report.left(Item.PART)),
-                mid, y + 3 * rh + 13, rightWidth - 12, WHITE);
+        if (report.due(Item.PART) > 0) {
+            fit(g, text("delivered", report.due(Item.PART) - report.left(Item.PART), report.due(Item.PART)),
+                    mid, y + 3 * rh + 12, rightWidth - 12, WHITE);
+        }
         String hint = switch (report.notice()) {
             case STALE -> "stale";
             case RECEIVED -> "done";

@@ -110,6 +110,7 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     private void open(String title, List<DialogBody> body, List<ActionButton> buttons) {
+        buttons.add(Pages.run(RewardPage.text("home"), ""));
         var done = new ActionButton(new CommonButtonData(Component.translatable("vroomkit.guide.close"), 150),
                 Optional.empty());
         player.openDialog(Holder.direct(new MultiActionDialog(page(title, body),

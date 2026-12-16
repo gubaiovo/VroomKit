@@ -58,7 +58,18 @@ public final class StudioPage {
         return literal("works").executes(ctx -> {
             open(ctx.getSource().getPlayerOrException(), null);
             return 1;
-        }).then(literal("course").then(argument("index", integer(0, Official.ALL.size() - 1)).executes(ctx -> {
+        }).then(literal("sites").executes(ctx -> {
+            var player = ctx.getSource().getPlayerOrException();
+            if (!Pages.ready(player)) return 0;
+            Placement.stop(player.level().getServer());
+            try {
+                new StudioPage(player).list(Tab.SITES, 0, "");
+                return 1;
+            } catch (WorldFile.Fault fault) {
+                CourseJournal.report(player, fault);
+                return 0;
+            }
+        })).then(literal("course").then(argument("index", integer(0, Official.ALL.size() - 1)).executes(ctx -> {
             var player = ctx.getSource().getPlayerOrException();
             if (!LocalRules.challenges(player)) return 0;
             example(player, Official.ALL.get(getInteger(ctx, "index")));

@@ -70,6 +70,7 @@ public final class SeriesPage {
                 body.add(line(text("cost")));
                 buttons.add(run(text("open").withColor(MINT), "album open " + batch.id()));
             }
+            buttons.add(run(RewardPage.text("home"), ""));
             Pages.open(player, text("box").withColor(MINT), body, buttons);
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);

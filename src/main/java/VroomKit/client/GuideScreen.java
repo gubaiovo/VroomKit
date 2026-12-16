@@ -1,95 +1,114 @@
 package VroomKit.client;
 
 import VroomKit.Handbook;
-import VroomKit.Handbook.Section;
-import VroomKit.challenge.Sprout;
-import VroomKit.motion.Tires;
+import VroomKit.challenge.RewardReport;
+import VroomKit.challenge.RewardReport.Item;
+import VroomKit.challenge.RewardReport.Kind;
 import VroomKit.workshop.Materials;
-import VroomKit.workshop.Shell;
-import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** Change a recipe section in place. Only the three main destinations and outstanding claims leave the guide. */
+/** U always starts at the latest attempt, including a practice run or an empty world. */
 final class GuideScreen extends PanelScreen {
-    private record Recipe(ItemStack icon, String product, String materials) {
-        static Recipe of(String key) {
-            String[] lines = t("recipe." + key).getString().split("\\n", 2);
-            return new Recipe(Materials.stack(key), lines[0], lines.length == 2 ? lines[1] : "");
-        }
-    }
-
     private final Handbook book;
-    private Section section = Section.START;
-    private List<Recipe> recipes;
-    private CarItemModel.Frame model;
-    private int content, foot, inner;
-    private boolean sent;
+    private final RewardReport recent;
+    private int columns, unit, row, grid;
 
     GuideScreen(Handbook book) {
         super(Component.literal("VroomKit"));
         this.book = book;
+        recent = book.report();
     }
 
     private static Component t(String key, Object... args) {
         return Component.translatable("vroomkit.guide." + key, args);
     }
 
-    private void open(String command) {
-        if (sent || minecraft.player == null) return;
-        sent = true;
-        onClose();
-        minecraft.player.connection.sendCommand("vroomkit " + command);
-    }
-
     @Override protected void init() {
-        size(474, 285);
-        inner = w - 20;
-        content = top + 59;
-        foot = bottom - 32;
-        button("done", Component.literal("×"), right - 31, top + 5, 23, 19, false, this::onClose);
-        if (book.waiting() > 0) button("rewards", t("waiting", book.waiting()), right - 122, top + 5, 88, 19,
-                true, () -> open("rewards"));
-        for (var group : Section.values()) {
-            if (group != Section.PRIZES || !book.mode().freePlay()) addRenderableWidget(new Tab(group));
+        size(466, 278);
+        button("done", Component.literal("×"), right - 30, top + 5, 22, 19, false, this::onClose);
+        boolean free = book.mode().freePlay();
+        columns = free ? 2 : 3;
+        unit = (w - 14) / columns;
+        grid = top + h * 48 / 100;
+        row = (bottom - grid - 5) / 2;
+        if (!free) {
+            addRenderableWidget(new Recent());
+            card(0, "challenge", "guide", () -> navigate("challenge"));
+            card(5, "album", "series_key", () -> navigate("album"));
         }
-        recipes = section.items.stream().map(Recipe::of).toList();
-        model = section == Section.PRIZES
-                ? CarItemModel.workshop(Sprout.CAR.body(), Sprout.CAR.paint(), Sprout.CAR.tires(), WorkshopPlan.AUTO)
-                : CarItemModel.workshop(Shell.STOCK, "amber", Tires.ROAD, WorkshopPlan.AUTO);
-        int unit = (inner + 4) / (book.mode().freePlay() ? 2 : 3);
-        destination(0, unit, "garage", "garage.title");
-        destination(1, unit, "works", "studio.title");
-        if (!book.mode().freePlay()) destination(2, unit, "album", "series.album");
+        card(free ? 0 : 1, "garage", "starter_box", () -> navigate("garage"));
+        card(free ? 1 : 2, "works", "straight", () -> navigate("works"));
+        card(free ? 2 : 3, "sites", "launch", () -> navigate("works sites"));
+        card(free ? 3 : 4, "recipes", "brick", () -> minecraft.gui.setScreen(new RecipeScreen(book, this)));
     }
 
-    private void destination(int index, int unit, String key, String title) {
-        button(key, Component.translatable("vroomkit." + title), left + 10 + index * unit, foot,
-                unit - 4, 22, index == 0, () -> open(key));
+    private void card(int i, String key, String item, Runnable run) {
+        addRenderableWidget(new Destination(i, key, item, run));
     }
 
-    private int columns() { return Section.values().length - (book.mode().freePlay() ? 1 : 0); }
+    private final class Destination extends Choice {
+        private final ItemStack icon;
+        private final Component hint;
 
-    private final class Tab extends Choice {
-        Tab(Section group) {
-            super(group.name(), t("tab." + group.name().toLowerCase(Locale.ROOT)),
-                    left + 10 + inner * group.ordinal() / columns(), top + 31,
-                    inner / columns(), 21, group == section, () -> {
-                        section = group;
-                        rebuildWidgets();
-                    });
-            active = !primary;
+        Destination(int index, String key, String item, Runnable run) {
+            super(key, t(key), left + 10 + index % columns * unit, grid + index / columns * row,
+                    unit - 6, row - 5, false, run);
+            icon = Materials.stack(item);
+            hint = t("go." + key);
         }
 
         @Override protected void extractContents(GuiGraphicsExtractor g) {
-            int x = getX(), y = getY(), width = getWidth(), height = getHeight();
-            if (isHighlighted()) g.fill(x, y, x + width, y + height, CARD);
-            if (primary || isFocused()) g.fill(x, y + height - 2, x + width, y + height, primary ? MINT : GOLD);
-            fit(g, label, x + width / 2, y + 9, width - 5, primary ? MINT : isHighlighted() ? WHITE : GREY);
+            int x = getX(), y = getY(), mid = y + getHeight() / 2;
+            int area = getWidth() - 12;
+            g.fill(x, y, x + getWidth(), y + getHeight(), isHighlighted() ? HOVER : CARD);
+            if (isFocused()) g.outline(x, y, getWidth(), getHeight(), MINT);
+            g.item(icon, x + 6, mid - 16);
+            fit(g, label, x + 25 + Math.min(area - 19, font.width(label)) / 2, mid - 8, area - 19, WHITE);
+            fit(g, hint, x + 6 + Math.min(area, font.width(hint)) / 2, mid + 10, area, GREY);
         }
+    }
+
+    private final class Recent extends Choice {
+        Recent() {
+            super("rewards", Results.text("history"), left + 10, top + 36, w - 20, grid - top - 42, false,
+                    () -> navigate("rewards history 0"));
+        }
+
+        @Override protected void extractContents(GuiGraphicsExtractor g) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            int action = Math.min(135, w / 3);
+            int body = w - action - 22;
+            g.fill(x, y, x + w, y + h, isHighlighted() ? 0xFF244C56 : WELL);
+            g.fill(x, y, x + 3, y + h, book.waiting() > 0 ? GOLD : MINT);
+            if (isFocused()) g.outline(x, y, w, h, MINT);
+            Component heading = recent.course() == null ? Results.status(recent) : t("recent", Results.title(recent));
+            line(g, heading, x + 10, y + h / 5 - 4, body, WHITE);
+            var summary = recent.course() == null ? Results.reason(recent) : Results.status(recent);
+            if (recent.kind() == Kind.PAID && recent.remaining() == 0) {
+                summary = t("destinations", Results.location(recent));
+            }
+            fit(g, summary, x + 10 + Math.min(body, font.width(summary)) / 2, y + h / 2, body,
+                    recent.remaining() > 0 || recent.kind() == Kind.PRACTICE ? GOLD : MINT);
+            var hint = next();
+            fit(g, hint, x + 10 + Math.min(body, font.width(hint)) / 2, y + h * 4 / 5, body, GREY);
+            int cy = y + h / 2;
+            g.fill(x + w - action, cy - 13, x + w - 8, cy + 13, isHighlighted() ? WHITE : MINT);
+            var actionText = book.waiting() > 0 ? t("records_waiting", book.waiting()) : t("records");
+            fit(g, actionText, x + w - action / 2 - 4, cy, action - 14, INK);
+        }
+    }
+
+    private Component next() {
+        if (recent.remaining() > 0) return Results.balance(recent);
+        if (recent.kind() == Kind.REVIEW) return Results.reason(recent);
+        if (recent.kind() == Kind.PRACTICE) return t(book.mode() == Handbook.Mode.SURVIVAL ? "rematch" : "practice_next");
+        if (recent.kind() == Kind.INCOMPLETE) return t("again", Results.reason(recent));
+        if (recent.delivered(Item.CAR)) return t("build_next");
+        if (Materials.available(minecraft.player.getInventory(), "guide") == 0) return t("get_book");
+        return t("first_run");
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
@@ -102,64 +121,15 @@ final class GuideScreen extends PanelScreen {
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
         frame(g);
-        line(g, title, left + 11, top + 10, 66, MINT);
-        line(g, Component.literal(book.version()), left + 76, top + 10, w - (book.waiting() > 0 ? 202 : 114), GREY);
-        int x = left + 10;
-        if (section == Section.START || section == Section.PRIZES) {
-            int unit = (inner + 4) / 2;
-            int tall = foot - content - 39;
-            g.fill(x, content, x + unit - 4, content + tall, WELL);
-            TurntableRenderer.extract(g, model, null, WorkshopCamera.HOME, x, content, x + unit - 4, content + tall);
-            int textX = x + unit, width = inner - unit;
-            if (section == Section.START) {
-                hint(g, textX, width, 0, tall, t("first_car"), GOLD);
-                hint(g, textX, width, 1, tall, t("drive", DriveKeys.CONNECT.getTranslatedKeyMessage(),
-                        DriveKeys.STORE.getTranslatedKeyMessage()), WHITE);
-                hint(g, textX, width, 2, tall, t("edit"), GREY);
-                if (book.mode().freePlay()) {
-                    hint(g, textX, width, 3, tall, t("collect"), MINT);
-                    hint(g, textX, width, 4, tall, t("collect_hint"), WHITE);
-                    recipe(g, recipes.getFirst(), x, foot - 35, inner, 28);
-                } else {
-                    hint(g, textX, width, 3, tall, t("first_course"), MINT);
-                    hint(g, textX, width, 4, tall, t("borrow"), WHITE);
-                    recipe(g, recipes.getFirst(), x, foot - 35, unit - 4, 28);
-                    recipe(g, recipes.getLast(), textX, foot - 35, width, 28);
-                }
-            } else {
-                hint(g, textX, width, 0, tall, t(book.mode() == Handbook.Mode.SURVIVAL ? "win" : "practice"), GOLD);
-                hint(g, textX, width, 1, tall, t("finish"), WHITE);
-                hint(g, textX, width, 2, tall, t("prize_car"), MINT);
-                hint(g, textX, width, 3, tall, t("prize_parts"), WHITE);
-                hint(g, textX, width, 4, tall, t("prize_box"), GREY);
-                recipe(g, recipes.getFirst(), x, foot - 35, unit - 4, 28);
-                fit(g, t("cycle"), textX + width / 2, foot - 21, width - 4, GREY);
-            }
-        } else {
-            int unit = (inner + 4) / 2;
-            int rows = Math.ceilDiv(recipes.size(), 2);
-            int step = (foot - content - 21) / rows;
-            for (int i = 0; i < recipes.size(); i++) {
-                recipe(g, recipes.get(i), x + (i % 2) * unit, content + (i / 2) * step, unit - 4, step - 2);
-            }
-            String key = section == Section.BOX && !book.mode().scenes() ? "plain" : section.name().toLowerCase(Locale.ROOT);
-            fit(g, t("tip." + key), left + w / 2, foot - 13, inner, GREY);
+        line(g, title, left + 11, top + 10, 64, MINT);
+        int modeWidth = Math.min(w / 2, 157);
+        var mode = Results.mode(book.mode());
+        fit(g, mode, right - 40 - Math.min(modeWidth, font.width(mode)) / 2, top + 14, modeWidth, GOLD);
+        if (w >= 340) line(g, Component.literal(book.version()), left + 78, top + 10, w - modeWidth - 132, GREY);
+        if (book.mode().freePlay()) {
+            fit(g, t("collect"), left + w / 2, top + h / 4, w - 24, MINT);
+            fit(g, t("collect_hint"), left + w / 2, top + h / 4 + 19, w - 24, WHITE);
         }
         super.extractRenderState(g);
-    }
-
-    private void hint(GuiGraphicsExtractor g, int x, int width, int i, int tall, Component message, int color) {
-        int size = Math.min(font.width(message), width - 2);
-        fit(g, message, x + size / 2, content + (2 * i + 1) * tall / 10, size, color);
-    }
-
-    private void recipe(GuiGraphicsExtractor g, Recipe row, int x, int y, int span, int h) {
-        g.fill(x, y, x + span, y + h, WELL);
-        int mid = y + h / 2;
-        g.item(row.icon(), x + 5, mid - 8);
-        int room = span - 30;
-        line(g, Component.literal(row.product()), x + 25, mid - 10, room, WHITE);
-        fit(g, Component.literal(row.materials()), x + 25 + Math.min(font.width(row.materials()), room) / 2,
-                mid + 6, room, GREY);
     }
 }

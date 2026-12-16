@@ -15,6 +15,8 @@ import net.minecraft.world.item.component.CustomData;
 
 /** Display the actual position of the sealed case, never the last slot used to deliver it. */
 final class Results {
+    private static final net.minecraft.world.item.Item CASE = Materials.stack("starbridge_case").getItem();
+
     private Results() {}
 
     static Component text(String key, Object... args) {
@@ -67,7 +69,7 @@ final class Results {
 
     static boolean matches(ItemStack stack, RewardReport report) {
         if (!report.delivered(Item.BOX) || report.opened() || stack.isEmpty()
-                || !stack.is(Materials.stack("starbridge_case").getItem())) return false;
+                || !stack.is(CASE)) return false;
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompoundOrEmpty("vroomkit");
         return report.box().toString().equals(tag.getStringOr("case", ""));
     }

@@ -83,8 +83,10 @@ final class StudioScreen extends PanelScreen {
                 .sorted(Comparator.comparing((String k) -> !view.missing().containsKey(k)).thenComparing(k -> k))
                 .forEach(k -> {
                     int count = costs.get(k);
+                    int have = Materials.available(Minecraft.getInstance().player.getInventory(), k);
+                    String amount = count <= 0 ? "+" + -count : design instanceof Road ? have + " / " + count : "×" + count;
                     bill.add(new Cost(k.equals("planks") ? t("wood") : Materials.stack(k).getHoverName(),
-                            (count > 0 ? "×" : "+") + Math.abs(count), view.missing().getOrDefault(k, 0)));
+                            amount, view.missing().getOrDefault(k, 0)));
                 });
     }
 
@@ -160,7 +162,8 @@ final class StudioScreen extends PanelScreen {
             route = null;
             change(Page.LIST);
         } else {
-            if (car == null) {
+            if (work.design() instanceof Road) layer(roadOnly);
+            else if (car == null) {
                 route = RouteDraft.of(work.design());
                 for (int i = 0; i < turns; i++) route = route.rotate();
             }
@@ -179,6 +182,7 @@ final class StudioScreen extends PanelScreen {
             return;
         }
         button("back", t("back"), left + 6, top + 5, 47, 19, false, this::back);
+        if (page != Page.EDIT) button("home", Results.text("home"), right - 63, top + 5, 55, 19, false, () -> navigate(""));
         if (page == Page.EXPORT) {
             json = font.split(Component.literal(view.document()), w - 37);
             footer(0, 2, raw ? "summary" : "source", () -> {
@@ -239,10 +243,11 @@ final class StudioScreen extends PanelScreen {
     }
 
     private void tabs() {
+        homeButton();
         button("done", Component.literal("×"), right - 30, top + 5, 22, 20, false, this::onClose);
-        int step = (w - 42) / 3;
+        int step = (w - 100) / 3;
         for (var tab : Tab.values()) {
-            var button = button(id(tab), t(id(tab)), left + 8 + step * tab.ordinal(), top + 5, step - 3, 20,
+            var button = button(id(tab), t(id(tab)), left + 68 + step * tab.ordinal(), top + 5, step - 3, 20,
                     view.tab() == tab, () -> list(tab, 0));
             button.active = view.tab() != tab;
         }
@@ -443,6 +448,10 @@ final class StudioScreen extends PanelScreen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (page != Page.EDIT && DriveKeys.HANDBOOK.matches(event)) {
+            navigate("");
+            return true;
+        }
         if (event.isEscape() && page != Page.LIST) {
             if (page == Page.EDIT && tools.cancel()) {
                 error = "";
@@ -485,7 +494,7 @@ final class StudioScreen extends PanelScreen {
                         : route.layers() == null ? "flat_route" : "scene_route");
                 default -> Component.literal(work.title());
             };
-            line(g, heading, left + 63, top + 10, page == Page.EDIT && canBuild() ? w / 2 - 64 : w - 75, WHITE);
+            line(g, heading, left + 63, top + 10, page == Page.EDIT ? canBuild() ? w / 2 - 64 : w - 75 : w - 132, WHITE);
             if (page == Page.EXPORT) export(g);
             else {
                 preview(g);
@@ -598,9 +607,10 @@ final class StudioScreen extends PanelScreen {
             int room = Math.max(1, (bottom - 53 - y - 14) / 13);
             maxScroll = Math.max(0, bill.size() - room);
             var note = view.full() ? t("full") : total > 0 ? t("shortage", total) : t("cost");
+            if (work.design() instanceof Road) note = t("stock", note);
             if (maxScroll > 0) note = note.copy().append("  " + (scroll + 1) + "–" + Math.min(scroll + room, bill.size())
                     + "/" + bill.size() + " ↕");
-            line(g, note, info, y, span, missing ? BAD : MINT);
+            fit(g, note, info + Math.min(span, font.width(note)) / 2, y + 4, span, missing ? BAD : MINT);
             for (int i = scroll; i < Math.min(scroll + room, bill.size()); i++) {
                 var cost = bill.get(i);
                 y += 13;

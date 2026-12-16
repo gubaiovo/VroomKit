@@ -52,6 +52,13 @@ final class RevealScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (DriveKeys.HANDBOOK.matches(event)) {
+            if (!event.repeat()) {
+                onClose();
+                minecraft.player.connection.sendCommand("vroomkit");
+            }
+            return true;
+        }
         if (event.key() == InputConstants.KEY_SPACE || event.key() == InputConstants.KEY_RETURN) {
             return event.repeat() || advance();
         }
