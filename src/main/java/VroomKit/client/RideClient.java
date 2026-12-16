@@ -72,8 +72,10 @@ final class RideClient {
         var p = previous.between(current.pose(), t);
         var pivot = current.kind().seat(p);
         if (onboard) {
-            var eye = current.kind() == RideKind.KART ? p.offset(0, 1.54, .17) : p.offset(0, .462, .085);
-            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, eye), (float) p.yaw(), 8 - (float) p.pitch());
+            boolean kart = current.kind() == RideKind.KART;
+            var eye = kart ? p.offset(0, 1.345, -.235) : p.offset(0, .462, .085);
+            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, eye), (float) p.yaw(),
+                    (kart ? 17 : 8) - (float) p.pitch());
         }
         if (current.kind() == RideKind.KART) {
             var target = RidePose.local(pivot, p.yaw(), .56, 2.05, -3.65);

@@ -11,12 +11,20 @@ final class RideMesh extends ToyMesh {
     private static final int AQUA = 0xff47dace, TEAL = 0xff087f98, RED = 0xffed4d3e;
     private static final int CREAM = 0xfffff6d7, AMBER = 0xffffaf24;
 
+    // ToyMesh slopes run along +X. The two deck heights here belong to the tail and nose (+Z).
+    private void deck(float left, float bottom, float back, float right, float rearHeight,
+                      float front, float noseHeight, int color, float rim) {
+        int first = mark();
+        prism(back, bottom, -right, front, rearHeight, -left, noseHeight, color, rim);
+        move(first, (float) (-Math.PI / 2), 0, 0, 0, 0);
+    }
+
     static RideMesh racer() {
         var m = new RideMesh();
         m.box(-.18f, .060f, -.30f, .18f, .135f, .32f, INK);
-        m.prism(-.17f, .115f, -.30f, .17f, .19f, .225f, .19f, AQUA, .017f);
-        m.prism(-.15f, .09f, .17f, .15f, .20f, .385f, .13f, RED, .018f);
-        m.prism(-.028f, .135f, .165f, .028f, .207f, .38f, .14f, CREAM);
+        m.deck(-.17f, .115f, -.30f, .17f, .19f, .225f, .19f, AQUA, .017f);
+        m.deck(-.15f, .09f, .17f, .15f, .20f, .385f, .13f, RED, .018f);
+        m.deck(-.028f, .135f, .165f, .028f, .207f, .38f, .14f, CREAM, 0);
         m.box(-.2f, .07f, .339f, .2f, .10f, .40f, TEAL);
         m.box(-.105f, .183f, -.17f, .105f, .2f, .11f, INK);
         m.box(-.119f, .193f, -.19f, .119f, .306f, -.128f, TEAL);
@@ -29,7 +37,7 @@ final class RideMesh extends ToyMesh {
             m.box(.1f * side - .029f, .117f, .374f, .1f * side + .029f, .146f, .393f, GLOW);
             for (float z : new float[]{-.221f, .227f}) m.wheel(.193f * side, .087f, z, .087f, .071f);
         }
-        m.prism(-.22f, .304f, -.355f, .22f, .362f, -.239f, .34f, RED, .01f);
+        m.deck(-.22f, .304f, -.355f, .22f, .362f, -.239f, .34f, RED, .01f);
         m.box(-.045f, .361f, -.355f, .045f, .365f, -.335f, CREAM);
         return m;
     }
@@ -62,21 +70,21 @@ final class RideMesh extends ToyMesh {
         m.box(-.38f, .12f, -.76f, .38f, .225f, .77f, INK);
         m.box(-.37f, .224f, -.38f, .37f, .33f, .45f, jade);
         m.box(-.288f, .318f, -.265f, .288f, .425f, .196f, TYRE);
-        m.prism(-.32f, .27f, -.397f, .32f, .935f, -.272f, .82f, jade, .042f);
+        m.deck(-.32f, .27f, -.397f, .32f, .935f, -.272f, .82f, jade, .042f);
         m.box(-.26f, .54f, -.28f, .26f, .83f, -.239f, INK);
-        m.prism(-.336f, .255f, -.72f, .336f, .398f, -.417f, .46f, green, .036f);
+        m.deck(-.336f, .255f, -.72f, .336f, .398f, -.417f, .46f, green, .036f);
         for (int i = 0; i < 5; i++) {
             float x = i * .096f - .192f;
             m.box(x - .029f, .397f, -.683f, x + .029f, .471f, -.46f, TYRE);
         }
-        m.prism(-.35f, .235f, .465f, .35f, .525f, .827f, .327f, yellow, .04f);
-        m.prism(-.105f, .323f, .477f, .105f, .536f, .791f, .363f, CREAM);
+        m.deck(-.35f, .235f, .465f, .35f, .525f, .827f, .327f, yellow, .04f);
+        m.deck(-.105f, .323f, .477f, .105f, .536f, .791f, .363f, CREAM, 0);
         m.box(-.034f, .313f, .38f, .034f, .704f, .444f, TYRE);
         m.box(-.175f, .68f, .358f, .175f, .727f, .42f, INK);
         for (int s : new int[]{-1, 1}) {
             float x = s * .449f;
             m.box(x - .1f, .182f, -.309f, x + .1f, .353f, .309f, jade);
-            m.prism(x - .099f, .35f, -.307f, x + .099f, .476f, .31f, .403f, green, .024f);
+            m.deck(x - .099f, .35f, -.307f, x + .099f, .476f, .31f, .403f, green, .024f);
             m.box(x - .11f, .251f, -.095f, x + .11f, .357f, .095f, CREAM);
             m.box(.154f * s - .026f, .614f, .356f, .154f * s + .026f, .778f, .428f, INK);
             m.box(.26f * s - .061f, .29f, -.754f, .26f * s + .061f, .388f, -.717f, RED);
@@ -87,15 +95,15 @@ final class RideMesh extends ToyMesh {
         }
         m.box(-.484f, .134f, .783f, .484f, .228f, .898f, jade);
         m.box(-.412f, .155f, -.839f, .412f, .248f, -.713f, INK);
-        m.prism(-.511f, .606f, -.789f, .511f, .703f, -.55f, .662f, yellow, .026f);
+        m.deck(-.511f, .606f, -.789f, .511f, .703f, -.55f, .662f, yellow, .026f);
         m.box(-.065f, .617f, -.798f, .065f, .692f, -.787f, CREAM);
         return m;
     }
 
     static RideMesh plane() {
         var m = new RideMesh();
-        m.prism(-.096f, .108f, -.445f, .096f, .227f, .45f, .243f, RED, .018f);
-        m.prism(-.074f, .136f, .434f, .074f, .247f, .583f, .218f, AMBER, .018f);
+        m.deck(-.096f, .108f, -.445f, .096f, .227f, .45f, .243f, RED, .018f);
+        m.deck(-.074f, .136f, .434f, .074f, .247f, .583f, .218f, AMBER, .018f);
         m.box(-.083f, .218f, -.146f, .083f, .239f, .095f, TEAL);
         m.box(-.082f, .228f, -.172f, .082f, .298f, -.115f, INK);
         m.box(-.103f, .245f, .139f, .103f, .317f, .167f, AQUA);
@@ -142,21 +150,21 @@ final class RideMesh extends ToyMesh {
     static RideMesh boat() {
         var m = new RideMesh();
         int marine = 0xff1278b6;
-        m.prism(-.218f, -.105f, -.362f, .218f, .105f, .266f, .165f, marine, .02f);
+        m.deck(-.218f, -.105f, -.362f, .218f, .105f, .266f, .165f, marine, .02f);
         m.box(-.2f, .101f, -.32f, .2f, .14f, .23f, CREAM);
-        m.prism(-.177f, -.047f, .254f, .177f, .157f, .372f, .194f, marine, .02f);
-        m.prism(-.096f, .06f, .362f, .096f, .18f, .469f, .223f, AQUA, .015f);
+        m.deck(-.177f, -.047f, .254f, .177f, .157f, .372f, .194f, marine, .02f);
+        m.deck(-.096f, .06f, .362f, .096f, .18f, .469f, .223f, AQUA, .015f);
         m.box(-.121f, .143f, -.165f, .121f, .231f, .024f, AMBER);
         m.box(-.128f, .183f, -.212f, .128f, .317f, -.147f, RED);
         m.box(-.105f, .118f, -.443f, .105f, .248f, -.33f, INK);
         m.box(-.111f, .242f, -.452f, .111f, .273f, -.32f, RED);
         m.box(-.148f, .177f, .123f, .148f, .281f, .166f, TEAL);
         m.box(-.174f, .274f, .122f, .174f, .294f, .17f, AQUA);
-        m.prism(-.06f, .156f, .182f, .06f, .205f, .392f, .217f, CREAM);
+        m.deck(-.06f, .156f, .182f, .06f, .205f, .392f, .217f, CREAM, 0);
         for (int side : new int[]{-1, 1}) {
             float x = .215f * side;
-            m.prism(x - .041f, .018f, -.39f, x + .041f, .172f, .26f, .222f, CREAM, .022f);
-            m.prism(x - .045f, .045f, -.394f, x + .045f, .096f, .23f, .127f, RED, .009f);
+            m.deck(x - .041f, .018f, -.39f, x + .041f, .172f, .26f, .222f, CREAM, .022f);
+            m.deck(x - .045f, .045f, -.394f, x + .045f, .096f, .23f, .127f, RED, .009f);
             m.box(x - .022f, .153f, -.296f, x + .022f, .197f, -.191f, AMBER);
             m.box(x - .031f, .155f, .198f, x + .031f, .238f, .244f, GLOW);
         }
