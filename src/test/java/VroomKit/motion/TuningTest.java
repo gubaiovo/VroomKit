@@ -79,6 +79,20 @@ class TuningTest {
     }
 
     @Test
+    void aCrestBetweenTwoServerSamplesStillContactsTheSkidPlate() {
+        var narrow = List.of(FLOOR.getFirst(), new AABB(-.172, 0, -1, .172, .0625, 1));
+        var setup = STOCK.withBoard(Board.LONG).withDrive(Drive.DASH);
+        var before = new State(-.12, .0625, 0, 0, FASTEST, 0, true, setup);
+        var frame = advance(before, FULL, narrow);
+        assertTrue(support(before, narrow).clearance() > 0);
+        assertTrue(support(frame.state(), narrow).clearance() > 0);
+        assertTrue(frame.contacts().contains(Contact.BOTTOM));
+        assertEquals(.036 - .0625, frame.minClearance(), 1e-9);
+        assertEquals(4, frame.maxLiftedWheels());
+        assertTrue(frame.state().speed() < FASTEST);
+    }
+
+    @Test
     void highTravelClearsTheCrestButTipsEarlier() {
         var crest = List.of(FLOOR.getFirst(), new AABB(-.18, 0, -1, .18, .0625, 1));
         var low = STOCK.withBoard(Board.LONG);

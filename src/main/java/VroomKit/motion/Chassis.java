@@ -92,7 +92,8 @@ public final class Chassis {
         }
     }
 
-    public record Frame(State state, Set<Contact> contacts, double distance, double lateralSlip, double rise) {}
+    public record Frame(State state, Set<Contact> contacts, double distance, double lateralSlip, double rise,
+                        double minClearance, int maxLiftedWheels) {}
 
     /** Conservative level-ground stopping distance for the same brake used by drive(). */
     public static double stoppingDistance(double speed) {
@@ -112,19 +113,22 @@ public final class Chassis {
 
     /** Measure breakover at the centre between axles. Missing ground is a gap, never a raised crest. */
     public static Support support(State s, List<AABB> blocks) {
-        var set = s.tuning;
-        var body = Footprint.at(s.yaw, set.board());
+        return support(s.x, s.y, s.z, s.tuning, Footprint.at(s.yaw, s.tuning.board()), blocks);
+    }
+
+    private static Support support(double cx, double bottom, double cz, Tuning set,
+                                   Footprint body, List<AABB> blocks) {
         double front = Double.NEGATIVE_INFINITY, rear = front;
         int lifted = 0;
         boolean level = true;
         for (int i = 0; i < 4; i++) {
             double along = ((i & 1) == 0 ? -1 : 1) * set.board().wheelbase / 2;
             double across = (i & 2) == 0 ? -HALF_TRACK : HALF_TRACK;
-            double x = s.x + along * body.cos() - across * body.sin();
-            double z = s.z + along * body.sin() + across * body.cos();
-            double floor = under(x, z, s.y, blocks);
-            if (s.y - floor > EPS) level = false;
-            if (s.y - floor > set.clearance() + EPS) lifted++;
+            double x = cx + along * body.cos() - across * body.sin();
+            double z = cz + along * body.sin() + across * body.cos();
+            double floor = under(x, z, bottom, blocks);
+            if (bottom - floor > EPS) level = false;
+            if (bottom - floor > set.clearance() + EPS) lifted++;
             if (along > 0) front = Math.max(front, floor);
             else rear = Math.max(rear, floor);
         }
@@ -132,7 +136,7 @@ public final class Chassis {
         // A slope steeper than 1:2 between the axles is a drop, not two loaded axles.
         if (Math.abs(front - rear) <= set.board().wheelbase / 2 + EPS) {
             // On a crest both axles sit below the centre.
-            crown = Math.max(0, under(s.x, s.z, s.y, blocks) - Math.max(front, rear));
+            crown = Math.max(0, under(cx, cz, bottom, blocks) - Math.max(front, rear));
         }
         return new Support(set.clearance() - crown, lifted, level);
     }
@@ -184,7 +188,8 @@ public final class Chassis {
         final double height;
         final EnumSet<Contact> contacts = EnumSet.noneOf(Contact.class);
         double x, y, z, yaw, speed, vy;
-        double distance, slip, rise;
+        double distance, slip, rise, minClearance;
+        int maxLiftedWheels;
         boolean grounded;
         Footprint body;
 
@@ -200,18 +205,19 @@ public final class Chassis {
             vy = start.verticalSpeed;
             body = Footprint.at(yaw, tuning.board());
             grounded = start.grounded && floor() >= y - EPS;
-            if (grounded) {
-                var load = support(start, blocks);
-                if (load.liftedWheels > 0) contacts.add(Contact.LIFT);
-                if (load.clearance < -EPS) contacts.add(Contact.BOTTOM);
-            }
+            minClearance = tuning.clearance();
         }
 
         void move(Input input, Tires.Grip grip, Lip lip) {
             double direction = yaw;
             if (grounded) {
+                var load = support(x, y, z, tuning, body, blocks);
+                minClearance = Math.min(minClearance, load.clearance);
+                maxLiftedWheels = Math.max(maxLiftedWheels, load.liftedWheels);
+                if (load.liftedWheels > 0) contacts.add(Contact.LIFT);
                 speed = drive(speed, input, grip, tuning.drive());
-                if (contacts.contains(Contact.BOTTOM)) {
+                if (load.clearance < -EPS) {
+                    contacts.add(Contact.BOTTOM);
                     // The skid plate shares the load. Keep enough traction to reverse off the crest.
                     speed *= 1 - 6 * DT;
                 }
@@ -340,7 +346,7 @@ public final class Chassis {
 
         Frame finish() {
             var state = new State(x, y, z, Math.IEEEremainder(yaw, 2 * Math.PI), speed, vy, grounded, tuning);
-            return new Frame(state, Set.copyOf(contacts), distance, slip, rise);
+            return new Frame(state, Set.copyOf(contacts), distance, slip, rise, minClearance, maxLiftedWheels);
         }
     }
 }
