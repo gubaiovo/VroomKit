@@ -24,16 +24,22 @@ final class TrialProgress {
             int dx = tile.dx(last), dz = tile.dz(last);
             return new Gate(site.origin().getX() + tile.x() + .5 - dx * .5,
                     site.origin().getZ() + tile.z() + .5 - dz * .5, dx, dz,
-                    site.origin().getY() + tile.low() + StopLight.TOP);
+                    site.origin().getY() + tile.low() + StopLight.TOP, last.fromHalf() > last.toHalf());
         }).toList();
         tray = site.finish();
     }
 
     /** Signed distance to the entrance, clipped to the one-block line at the tick's crossing time. */
-    private record Gate(double x, double z, int dx, int dz, double height) {
+    private record Gate(double x, double z, int dx, int dz, double height, boolean downhill) {
+        private boolean supported(State state) {
+            // On a downhill exit the rear axle can still be riding the approach ramp.
+            double above = state.y() - height;
+            return above >= -1e-6 && above <= (downhill ? .5 : 0) + 1e-6;
+        }
+
         int crossing(State a, State b) {
             // A car passing underneath the bridge never crosses its checkpoint.
-            if (Math.abs(a.y() - height) > 1e-6 || Math.abs(b.y() - height) > 1e-6) return 0;
+            if (!supported(a) || !supported(b)) return 0;
             double start = (a.x() - x) * dx + (a.z() - z) * dz;
             double end = (b.x() - x) * dx + (b.z() - z) * dz;
             if (!(start < 0 && end >= 0 || start > 0 && end <= 0)) return 0;
