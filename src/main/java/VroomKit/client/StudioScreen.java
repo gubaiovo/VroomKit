@@ -428,7 +428,7 @@ final class StudioScreen extends PanelScreen {
             line(g, t("direction", t(spec), turns * 90), info, y, span, MINT);
         } else {
             var body = (Body) work.design();
-            line(g, t("board", Materials.stack(body.tires().item).getHoverName()), info, y, span, MINT);
+            line(g, VroomKit.workshop.Appearance.summary(body.tuning()), info, y, span, MINT);
         }
         line(g, t("by", work.credit().isEmpty() ? t("anonymous") : work.credit()), info, y += 14, span, WHITE);
         line(g, Component.literal(work.key().code() + "  r" + work.key().revision()), info, y += 13, span, GREY);

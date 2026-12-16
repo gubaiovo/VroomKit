@@ -1,5 +1,6 @@
 package VroomKit.client;
 
+import VroomKit.workshop.Appearance;
 import VroomKit.workshop.Draft;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Part;
@@ -29,7 +30,7 @@ final class WorkshopScreen extends Screen {
     private static final int PANEL = 0xFF1D3647, WELL = 0xFF0A1824, RIM = 0xFF395769;
     private static final Part[] PARTS = Part.values();
     private static final String[] DIRECTIONS = {"right", "down", "left", "up"};
-    private static final Shell CAT = Draft.cat();
+    private static final String[] SLOTS = {"board", "drive", "rubber", "spring"};
 
     private record Control(String key, int x, int y, int width, int height, Runnable run) {
         boolean hit(int mx, int my) {
@@ -40,6 +41,7 @@ final class WorkshopScreen extends Screen {
     private final Workbench.View view;
     private final Runnable returnToCar;
     private final Draft draft;
+    private final WorkshopSetup setup;
     private final List<Control> controls;
     private enum Tool { BUILD, REMOVE, SETUP }
 
@@ -60,6 +62,7 @@ final class WorkshopScreen extends Screen {
     private CarMesh ghost;
     private Map<String, Integer> bill;
     private Piece placed;
+    private Component billHover;
     private int flash;
 
     WorkshopScreen(Workbench.View view, Runnable returnToCar) {
@@ -67,6 +70,7 @@ final class WorkshopScreen extends Screen {
         this.view = view;
         this.returnToCar = returnToCar;
         draft = new Draft(view.body(), view.tuning());
+        setup = new WorkshopSetup(draft);
         controls = List.of(
                 new Control("undo", 393, 5, 52, 19, draft::undo),
                 new Control("redo", 450, 5, 52, 19, draft::redo),
@@ -74,11 +78,13 @@ final class WorkshopScreen extends Screen {
                         ? WorkshopCamera.HOME : WorkshopCamera.PLAN),
                 new Control("build", 10, 196, 58, 24, () -> tool(Tool.BUILD)),
                 new Control("remove", 70, 196, 68, 24, () -> tool(Tool.REMOVE)),
-                new Control("setup", 143, 196, 75, 24, () -> tool(tool == Tool.SETUP ? Tool.BUILD : Tool.SETUP)),
-                new Control("stock", 10, 227, 64, 39, () -> preset(Shell.STOCK)),
-                new Control("cat", 77, 227, 66, 39, () -> preset(CAT)),
-                new Control("bare", 146, 227, 66, 39, () -> preset(Shell.EMPTY)),
-                new Control("tires", 215, 227, 107, 39, draft::swapTires),
+                new Control("setup", 143, 196, 75, 24, () -> tool(Tool.SETUP)),
+                new Control("stock", 10, 227, 64, 39, () -> preset(Shell.stock(draft.current().board()))),
+                new Control("cat", 77, 227, 66, 39, () -> preset(Draft.cat(draft.current().board()))),
+                new Control("bare", 146, 227, 66, 39, () -> preset(new Shell(List.of(), draft.current().board()))),
+                new Control("previous", 215, 227, 107, 39, () -> setup.restore(view.previous().orElseThrow())),
+                new Control("cancel_swap", 10, 285, 76, 21, () -> setup.decide(false)),
+                new Control("use_swap", 405, 285, 97, 21, () -> setup.decide(true)),
                 new Control("auto", RAIL, 35, 50, 17, () -> selectLayer(AUTO)),
                 new Control("close", 10, 285, 76, 21, this::onClose),
                 new Control("save", 405, 285, 97, 21, this::save));
@@ -130,18 +136,22 @@ final class WorkshopScreen extends Screen {
 
     private void refresh() {
         plan = new WorkshopPlan(draft.current());
-        bill = Materials.delta(view.body(), draft.current(), view.tuning(), draft.tuning());
+        bill = Materials.delta(view.body(), setup.body(), view.tuning(), setup.tuning());
         refreshCar();
     }
 
     private void refreshCar() {
-        preview = CarItemModel.workshop(draft.current(), view.paint(), draft.tuning(), layer);
+        preview = CarItemModel.workshop(setup.body(), view.paint(), setup.tuning(), layer);
+        highlighted = null;
+        lastTarget = null;
+        ghost = null;
         placed = null;
         note = null;
     }
 
     private void tool(Tool next) {
         tool = next;
+        if (next == Tool.SETUP) selectLayer(AUTO);
         highlighted = null;
         ghost = null;
         lastTarget = null;
@@ -259,7 +269,7 @@ final class WorkshopScreen extends Screen {
     }
 
     private void save() {
-        if (pending || status() != Workbench.Result.OK) return;
+        if (pending || setup.comparing() || status() != Workbench.Result.OK) return;
         pending = true;
         ClientPacketDistributor.sendToServer(new Workbench.Apply(view, draft.current(), draft.tuning()));
     }
@@ -268,19 +278,24 @@ final class WorkshopScreen extends Screen {
         if (!receipt.token().equals(view.token())) return;
         pending = false;
         if (receipt.result() == Workbench.Result.OK) {
-            if (minecraft.player != null) minecraft.player.sendOverlayMessage(t("saved", view.code()));
+            if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(draft.current().board() != view.body().board()
+                    ? "saved_swap" : "saved", view.code()));
             onClose();
         } else note = t(key(receipt.result()));
     }
 
     private static boolean setupChoice(Control c) {
         return switch (c.key) {
-            case "stock", "cat", "bare", "tires" -> true;
+            case "stock", "cat", "bare", "previous" -> true;
             default -> false;
         };
     }
 
     private boolean visible(Control control) {
+        boolean decision = control.key.equals("cancel_swap") || control.key.equals("use_swap");
+        if (decision || setup.comparing()) return decision;
+        if (control.key.equals("previous") && view.previous().isEmpty()) return false;
+        if (control.key.equals("auto")) return tool != Tool.SETUP;
         if (setupChoice(control)) return tool == Tool.SETUP;
         return switch (control.key) {
             case "undo" -> draft.canUndo() || draft.canRedo();
@@ -313,7 +328,10 @@ final class WorkshopScreen extends Screen {
             dragging = true;
             return true;
         }
-        if (rail()) selectLayer(railLayer());
+        if (tool == Tool.SETUP && setup.at(mx, my) != null) {
+            setup.select(setup.at(mx, my));
+            refresh();
+        } else if (rail()) selectLayer(railLayer());
         else if (facingButton() >= 0) face(facingButton());
         else if (card() != null) {
             part = card();
@@ -324,10 +342,11 @@ final class WorkshopScreen extends Screen {
                 if (!visible(c) || !c.hit(mx, my)) continue;
                 if (!enabled(c, status())) return true;
                 var body = draft.current();
-                var tires = draft.tires();
+                var tuning = draft.tuning();
+                var review = setup.review();
                 c.run.run();
-                if (setupChoice(c)) tool(Tool.BUILD);
-                if (draft.current() != body || draft.tires() != tires) refresh();
+                if (setupChoice(c) && !setup.comparing()) tool(Tool.BUILD);
+                if (draft.current() != body || draft.tuning() != tuning || review != setup.review()) refresh();
                 sound(1);
                 return true;
             }
@@ -376,6 +395,13 @@ final class WorkshopScreen extends Screen {
     @Override public boolean keyPressed(KeyEvent event) {
         if (pending) return true;
         int code = event.key();
+        if (setup.comparing()) {
+            if (code == InputConstants.KEY_ESCAPE) {
+                setup.decide(false);
+                refresh();
+            }
+            return true;
+        }
         if (event.hasControlDown() && code == InputConstants.KEY_Z) {
             if (event.hasShiftDown()) draft.redo();
             else draft.undo();
@@ -392,7 +418,8 @@ final class WorkshopScreen extends Screen {
                 face(WorkshopPlan.rotate(turn, event.hasShiftDown() ? -1 : 1));
                 sound(1.12f);
             }
-        } else if (code == InputConstants.KEY_MINUS || code == InputConstants.KEY_PAGEDOWN) step(-1);
+        } else if (tool == Tool.SETUP && code != InputConstants.KEY_HOME) return super.keyPressed(event);
+        else if (code == InputConstants.KEY_MINUS || code == InputConstants.KEY_PAGEDOWN) step(-1);
         else if (code == InputConstants.KEY_EQUALS || code == InputConstants.KEY_ADD || code == InputConstants.KEY_PAGEUP) step(1);
         else if (code == InputConstants.KEY_0 || code == InputConstants.KEY_NUMPAD0) selectLayer(AUTO);
         else if (code >= InputConstants.KEY_1 && code <= InputConstants.KEY_6) selectLayer(code - InputConstants.KEY_1);
@@ -420,7 +447,7 @@ final class WorkshopScreen extends Screen {
         g.fill(20, 8, 24, 11, GOLD);
         label(g, t("title"), 33, 10, PAPER);
         label(g, Component.literal("#" + view.code()), 224, 10, MUTED);
-        right(g, Component.translatable("item.vroomkit." + draft.tires().item), 381, 10, MUTED);
+        fit(g, Appearance.summary(setup.tuning()), 287, 10, 99, MUTED);
         int nameX = 43 + font.width(t("title"));
         if (nameX < 208) label(g, Component.literal(font.plainSubstrByWidth(view.name(), 208 - nameX)), nameX, 10, MINT);
 
@@ -435,9 +462,13 @@ final class WorkshopScreen extends Screen {
                     : target == null ? null : CarMesh.preview(target.piece(), target.allowed(), draft.tuning());
         }
         drawTurntable(g);
-        drawPlan(g, target);
-        drawFacing(g);
-        if (tool != Tool.SETUP) drawPalette(g);
+        if (setup.comparing()) drawComparison(g);
+        else {
+            if (tool == Tool.SETUP) drawSetup(g);
+            else drawPlan(g, target);
+            drawFacing(g);
+            if (tool != Tool.SETUP) drawPalette(g);
+        }
         drawBill(g);
         var status = status();
         Control hover = null;
@@ -451,18 +482,20 @@ final class WorkshopScreen extends Screen {
             else if (dragging || table()) g.requestCursor(CursorTypes.RESIZE_ALL);
             else if (grid()) g.requestCursor(CursorTypes.CROSSHAIR);
             else if (hover != null && !enabled(hover, status)) g.requestCursor(CursorTypes.NOT_ALLOWED);
-            else if (hover != null || card() != null || facingButton() >= 0 || rail()) {
+            else if (hover != null || card() != null || facingButton() >= 0 || rail()
+                    || tool == Tool.SETUP && setup.at(mx, my) != null) {
                 g.requestCursor(CursorTypes.POINTING_HAND);
             }
         }
         fit(g, help(hover), 11, 273, 490, MUTED);
-        drawFeedback(g, status);
+        if (setup.comparing()) fit(g, t("review_hint"), 97, 291, 298, MINT);
+        else drawFeedback(g, status);
         g.pose().popMatrix();
     }
 
     private void drawTurntable(GuiGraphicsExtractor g) {
         g.fill(10, 33, 218, 190, PANEL);
-        label(g, layer == AUTO ? t("preview") : t("slice", layer + 1), 16, 39, PAPER);
+        label(g, setup.comparing() ? t("after") : layer == AUTO ? t("preview") : t("slice", layer + 1), 16, 39, PAPER);
         right(g, Component.literal(Math.round(camera.zoom() * 100) + "%"), 117, 39, MINT);
         g.fillGradient(10, 53, 218, 173, 0xFF284657, 0xFF45677A);
         for (int i = 0; i < 13; i++) g.fill(18 + i * 16, 53, 19 + i * 16, 173, 0x146FC8D6);
@@ -476,6 +509,44 @@ final class WorkshopScreen extends Screen {
         }
         TurntableRenderer.extract(g, preview, ghost, camera, 10, 53, 218, 173);
         center(g, t(tool == Tool.REMOVE ? "remove_drag" : "drag"), 114, 177, MUTED);
+    }
+
+    private void drawSetup(GuiGraphicsExtractor g) {
+        g.fill(224, 33, 502, 190, WELL);
+        for (int i = 0; i < SLOTS.length; i++) {
+            int top = 42 + i * 37;
+            fit(g, t(SLOTS[i]), 232, top + 8, 62, MUTED);
+            if (i > 0) g.fill(232, top - 7, 494, top - 6, PANEL);
+        }
+        for (var choice : setup.options()) {
+            boolean selected = choice.tuning().equals(draft.tuning());
+            boolean hover = choice.hit(mx, my);
+            int tint = selected ? MINT : hover ? PAPER : PANEL;
+            button(g, choice.left(), choice.top(), choice.width(), 24, tint);
+            var caption = t(choice.item());
+            center(g, caption, choice.left() + choice.width() / 2, choice.top() + 8, hover || selected ? DARK : PAPER);
+        }
+    }
+
+    private void drawComparison(GuiGraphicsExtractor g) {
+        var review = setup.review();
+        var grid = plan.grid;
+        g.fill(224, 33, 502, 190, WELL);
+        label(g, t("before"), GX, 39, PAPER);
+        right(g, t("front"), RIGHT - 17, 39, GOLD);
+        arrow(g, RIGHT - 7, 43, 0, GOLD);
+        WorkshopDiagram.plan(g, draft, grid, AUTO, null);
+        for (var i : review.removed().keySet()) {
+            WorkshopDiagram.highlight(g, grid, draft.current().pieces().get(i), true);
+        }
+        int count = review.removed().size();
+        int color = count > 0 ? BAD : MINT;
+        label(g, t(review.restoring() ? "previous" : "change_board"), 12, 204, GOLD);
+        fit(g, Appearance.summary(setup.tuning()), 12, 222, 208, PAPER);
+        fit(g, t("swap_counts", draft.current().pieces().size(), setup.body().pieces().size()), 12, 242, 208, MUTED);
+        fit(g, t(review.restoring() ? "replace" : count == 0 ? "all_fit" : "blocked_count", count),
+                230, 204, 265, color);
+        fit(g, t("retain"), 230, 216, 266, MUTED);
     }
 
     private void drawPlan(GuiGraphicsExtractor g, WorkshopPlan.Placement target) {
@@ -506,8 +577,6 @@ final class WorkshopScreen extends Screen {
             fit(g, feedback, GX, 177, 266, highlighted == null ? MUTED : BAD);
         } else if (highlighted != null) {
             fit(g, t("pick_hint", t(highlighted.part().key()), span(highlighted)), GX, 177, 266, MINT);
-        } else if (tool == Tool.SETUP) {
-            fit(g, t("setup_hint"), GX, 177, 266, GOLD);
         } else if (target != null) {
             var p = target.piece();
             var state = target.allowed() ? t("valid") : problem(target);
@@ -582,28 +651,40 @@ final class WorkshopScreen extends Screen {
     }
 
     private void drawBill(GuiGraphicsExtractor g) {
+        billHover = null;
         g.fill(328, 227, 502, 266, WELL);
         boolean free = minecraft.player != null && minecraft.player.isCreative();
-        label(g, t(free ? "creative" : "bill"), 334, 231, MUTED);
+        boolean compact = bill.size() > 8;
+        if (!compact) label(g, t(free ? "creative" : "bill"), 334, 230, MUTED);
         if (bill.isEmpty()) {
             label(g, t("same"), 334, 248, MINT);
             return;
         }
-        int x = 333;
+        int index = 0;
         for (var entry : bill.entrySet()) {
             int amount = entry.getValue();
-            boolean missing = !free && minecraft.player != null && amount > Materials.available(
-                    minecraft.player.getInventory(), entry.getKey());
-            g.fakeItem(Materials.stack(entry.getKey()), x, 240);
-            String value = (amount < 0 ? "+" : "-") + Math.abs(amount);
-            int spacing = Math.min(26, 164 / bill.size());
+            int available = minecraft.player == null ? 0 : Materials.available(minecraft.player.getInventory(), entry.getKey());
+            boolean missing = !free && amount > available;
+            var item = Materials.stack(entry.getKey());
+            int x = 331 + index % 8 * 21, y = compact ? 228 + index / 8 * 19 : 240;
             int color = missing ? BAD : amount > 0 ? GOLD : MINT;
-            float ratio = Math.min(1f, (spacing - 1f) / font.width(value));
+            if (inside(mx, my, x, y, 21, compact ? 19 : 26)) {
+                g.fill(x, y, x + 20, y + (compact ? 18 : 25), RIM);
+                billHover = t(free ? "preview_item" : amount < 0 ? "return_item" : "use_item",
+                        item.getHoverName(), Math.abs(amount), available);
+            }
             g.pose().pushMatrix();
-            g.pose().translate(x + 8, 256).scale(ratio);
+            g.pose().translate(x + 10, y);
+            if (compact) g.pose().scale(.72f);
+            g.fakeItem(item, -8, 0);
+            g.pose().popMatrix();
+            String value = (amount < 0 ? "+" : "-") + Math.abs(amount);
+            float ratio = Math.min(compact ? .75f : 1f, 20f / font.width(value));
+            g.pose().pushMatrix();
+            g.pose().translate(x + 10, y + (compact ? 12 : 16)).scale(ratio);
             center(g, Component.literal(value), 0, 0, color);
             g.pose().popMatrix();
-            x += spacing;
+            index++;
         }
     }
 
@@ -614,18 +695,17 @@ final class WorkshopScreen extends Screen {
             case "setup" -> tool == Tool.SETUP;
             case "auto" -> layer == AUTO;
             case "align" -> camera.equals(WorkshopCamera.PLAN);
-            case "stock" -> draft.current().sameLayout(Shell.STOCK);
-            case "cat" -> draft.current().sameLayout(CAT);
+            case "stock" -> draft.current().sameLayout(Shell.stock(draft.current().board()));
+            case "cat" -> draft.current().sameLayout(Draft.cat(draft.current().board()));
             case "bare" -> draft.current().pieces().isEmpty();
             default -> false;
         };
         boolean hover = c.hit(mx, my);
-        int color = !enabled ? 0xFF1A303F : hover ? PAPER : c.key.equals("save") ? GOLD : active ? MINT : RIM;
+        int color = !enabled ? 0xFF1A303F : hover ? PAPER : c.key.equals("save") || c.key.equals("use_swap") ? GOLD : active ? MINT : RIM;
         if (c.key.equals("remove") && active) color = BAD;
         int ink = !enabled ? 0xFF7994A2 : color == RIM ? PAPER : DARK;
         button(g, c.x, c.y, c.width, c.height, color);
         var caption = switch (c.key) {
-            case "tires" -> t(draft.tires().item);
             case "align" -> t(active ? "reset" : "align");
             default -> t(c.key);
         };
@@ -639,6 +719,9 @@ final class WorkshopScreen extends Screen {
     }
 
     private Component help(Control hover) {
+        if (billHover != null) return billHover;
+        if (setup.comparing()) return t(setup.review().restoring() ? "previous_hint" : "swap_hint");
+        if (tool == Tool.SETUP && setup.at(mx, my) != null) return t(setup.at(mx, my).item() + "_hint");
         if (tool == Tool.REMOVE && (table() || grid())) return t("remove_hint");
         if (dragging || table()) return t("drag_hint");
         if (rail()) return t("rail_hint", railLayer() + 1);
@@ -656,13 +739,12 @@ final class WorkshopScreen extends Screen {
         if (hover != null) {
             return switch (hover.key) {
                 case "align" -> t(camera.equals(WorkshopCamera.PLAN) ? "reset_hint" : "align_hint");
-                case "tires" -> t(draft.tires().item + "_hint");
                 case "stock", "cat", "bare" -> t("preset_hint");
                 default -> t(hover.key + "_hint");
             };
         }
         if (tool == Tool.REMOVE) return t("remove_hint");
-        if (tool == Tool.SETUP) return t("preset_hint");
+        if (tool == Tool.SETUP) return t("setup_hint");
         if (grid()) {
             int i = plan.pick(row(), column(), layer);
             if (i >= 0) {

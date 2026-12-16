@@ -6,6 +6,7 @@ import VroomKit.motion.Tuning;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -21,6 +22,15 @@ public record Appearance(Shell body, String paint, Tuning tuning, int angle) {
     public Tires tires() { return tuning.tires(); }
 
     private static final Identifier MODEL = Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "assembled");
+
+    public static Component summary(Tuning tuning) {
+        var text = Component.empty();
+        for (var id : new String[]{tuning.board().item(), tuning.drive().item, tuning.tires().item, tuning.spring().item}) {
+            if (!text.getSiblings().isEmpty()) text.append(" · ");
+            text.append(Component.translatable("vroomkit.workshop." + id));
+        }
+        return text;
+    }
 
     public ItemStackTemplate model() {
         var data = new CompoundTag();

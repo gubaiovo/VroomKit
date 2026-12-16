@@ -165,8 +165,8 @@ record GarageDialogs(ServerPlayer player, Garage garage, boolean editable) {
     }
 
     private static ItemBody item(Vehicle.Spec spec, Component name) {
-        var wheels = Component.translatable("item.vroomkit." + spec.tires().item);
-        var caption = Component.empty().append(name).append("\n").append(text("short", colorName(spec.paint()), wheels));
+        var caption = Component.empty().append(name).append(" · ").append(colorName(spec.paint())).append("\n")
+                .append(Appearance.summary(spec.tuning()));
         return new ItemBody(model(spec), Optional.of(new PlainMessage(caption, 215)), false, false, 20, 16);
     }
 

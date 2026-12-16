@@ -258,8 +258,8 @@ final class GarageScreen extends PanelScreen {
         int sw = Math.min(area / 3, font.width(badge) + 8);
         line(g, source, x + 1, y, area - sw - 3, GOLD);
         fit(g, badge, x + area - sw / 2, y + 4, sw, car.modified() ? GOLD : MINT);
-        var tiles = Component.translatable("item.vroomkit." + car.tires().item);
-        line(g, t("short", t("color." + car.paint()), tiles), x + 1, y += 13, area - 2, GREY);
+        var spec = t("color." + car.paint()).copy().append(" · ").append(VroomKit.workshop.Appearance.summary(car.tuning()));
+        line(g, spec, x + 1, y += 13, area - 2, GREY);
         if (!car.author().isEmpty()) line(g, t("by", car.author()), x + 1, y += 13, area - 2, MINT);
         if (!car.note().isEmpty()) line(g, Component.literal(car.note()), x + 1, y += 13, area - 2, WHITE);
         if (car.author().isEmpty() && car.note().isEmpty()) {
