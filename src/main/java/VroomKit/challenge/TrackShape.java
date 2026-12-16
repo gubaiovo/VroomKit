@@ -22,11 +22,17 @@ public final class TrackShape {
     }
 
     public static List<AABB> boxes(BlockPos origin, Track road) {
+        return boxes(origin, road, null);
+    }
+
+    public static List<AABB> boxes(BlockPos origin, Track road, SiteParts fitted) {
         var result = new ArrayList<AABB>();
-        Tile last = null;
-        for (var t : road.tiles()) {
+        for (int index = 0; index < road.tiles().size(); index++) {
+            if (fitted != null && !fitted.has(index)) continue;
+            var t = road.tiles().get(index);
             var cell = origin.offset(t.x(), 0, t.z());
             if (t.part() == Part.SLOPE) {
+                var last = road.tiles().get(index - 1);
                 int dx = t.dx(last), dz = t.dz(last);
                 double halfX = dx == 0 ? .5 : .5 / STEPS, halfZ = dz == 0 ? .5 : .5 / STEPS;
                 for (int i = 0; i < STEPS; i++) {
@@ -38,9 +44,10 @@ public final class TrackShape {
             } else {
                 result.add(new AABB(0, t.low(), 0, 1, t.low() + THICKNESS, 1).move(cell));
             }
-            last = t;
         }
-        for (var prop : road.props()) result.add(prop(prop).move(origin));
+        for (int i = 0; i < road.props().size(); i++) {
+            if (fitted == null || fitted.has(i + road.tiles().size())) result.add(prop(road.props().get(i)).move(origin));
+        }
         return List.copyOf(result);
     }
 

@@ -104,7 +104,8 @@ final class ToySites {
         void progress(ServerPlayer player, State car) {
             if (!visible || layout.end() != null) return;
             if (layout.track() != null) {
-                boolean next = light.update(car != null && StopLight.contains(layout.tray(), car));
+                boolean next = light.update(car != null && layout.present(layout.track().tiles().size() - 1)
+                        && StopLight.contains(layout.tray(), car));
                 if (lit != next) {
                     lit = next;
                     sync(player);
@@ -152,8 +153,9 @@ final class ToySites {
     }
 
     static ToyLayout layout(Build build, WorkShelf shelf) {
-        return build.end() != null ? ToyLayout.bridge(build.span())
-                : ToyLayout.at(build.anchor().pos(), build.rotated(shelf));
+        if (build.end() != null) return ToyLayout.bridge(build.span());
+        var plan = ToyLayout.at(build.anchor().pos(), build.rotated(shelf));
+        return build.fitted() == null ? plan : new ToyLayout(plan.origin(), plan.track(), null, null, build.fitted());
     }
 
     static Component reason(Check issue) {

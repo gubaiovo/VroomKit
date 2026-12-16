@@ -48,7 +48,7 @@ final class ToyRenderer {
     }
 
     private static Frame frame(ToyLayout layout, int passed, boolean lit, Check preview) {
-        var mesh = layout.track() != null ? new CourseMesh(layout.track(), 0, lit, List.of()) : new ToyMesh();
+        var mesh = layout.track() != null ? new CourseMesh(layout, lit) : new ToyMesh();
         if (layout.end() != null) bridge(mesh, layout);
         if (layout.pins() != null) {
             var points = layout.pins().points();

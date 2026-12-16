@@ -15,12 +15,31 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
 /** A toy-only surface. Installation never replaces a world block or creates a loot-bearing entity. */
-public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
+public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end, SiteParts fitted) {
+    public ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
+        this(origin, track, pins, end, null);
+    }
+
     public ToyLayout {
         origin = origin.immutable();
         if ((track != null ? 1 : 0) + (pins != null ? 1 : 0) + (end != null ? 1 : 0) != 1) {
             throw new IllegalArgumentException("Expected one layout");
         }
+        if (fitted != null) {
+            if (track == null || fitted.empty()) throw new IllegalArgumentException("No installed road pieces");
+            track = fitted.resolve(track);
+        }
+    }
+
+    public boolean present(int index) { return fitted == null || fitted.has(index); }
+
+    public List<Track.Prop> scenery() {
+        if (fitted == null) return track.props();
+        var props = new ArrayList<Track.Prop>();
+        for (int i = 0; i < track.props().size(); i++) {
+            if (present(i + track.tiles().size())) props.add(track.props().get(i));
+        }
+        return List.copyOf(props);
     }
 
     public static ToyLayout at(BlockPos origin, LocalWork.Design design) {
@@ -39,10 +58,12 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
         if (end != null) return List.of(origin, end);
         if (track != null) {
             var base = new LinkedHashSet<BlockPos>();
-            for (var t : track.tiles()) {
+            for (int i = 0; i < track.tiles().size(); i++) {
+                if (!present(i)) continue;
+                var t = track.tiles().get(i);
                 if (t.part() != Track.Part.BRIDGE || t.low() == 0) base.add(origin.offset(t.x(), 0, t.z()));
             }
-            for (var p : track.props()) if (p.y() == 0) base.add(origin.offset(p.x(), 0, p.z()));
+            for (var p : scenery()) if (p.y() == 0) base.add(origin.offset(p.x(), 0, p.z()));
             return List.copyOf(base);
         }
         return pins.points().stream().map(p -> origin.offset(p.x(), p.y(), p.z())).toList();
@@ -53,10 +74,12 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
         if (end != null) return span().clearance().stream().sorted().toList();
         if (track == null || !track.layered()) return supports();
         var cells = new LinkedHashSet<>(supports());
-        for (var t : track.tiles()) {
+        for (int i = 0; i < track.tiles().size(); i++) {
+            if (!present(i)) continue;
+            var t = track.tiles().get(i);
             for (int y = (int) t.low(); y < t.high() + 1; y++) cells.add(origin.offset(t.x(), y, t.z()));
         }
-        for (var p : track.props()) {
+        for (var p : scenery()) {
             for (int y = p.y(); y < p.y() + p.part().height; y++) cells.add(origin.offset(p.x(), y, p.z()));
         }
         return List.copyOf(cells);
@@ -70,7 +93,7 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
     public List<AABB> deck() {
         if (end != null) return span().deck();
         if (track == null) return List.of();
-        return TrackShape.boxes(origin, track);
+        return TrackShape.boxes(origin, track, fitted);
     }
 
     public static ToyLayout read(RegistryFriendlyByteBuf in) {
@@ -79,19 +102,20 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
         if (kind == 2) return bridge(new Span(anchor, in.readBlockPos()));
         int count = in.readVarInt();
         if (count < 2 || count > Track.LIMIT) throw new IllegalArgumentException("Invalid layout length");
-        if (kind == 0 || kind == 3) {
+        if (kind == 0 || kind == 3 || kind == 4) {
             var tiles = new ArrayList<Track.Tile>();
             for (int i = 0; i < count; i++) {
                 tiles.add(new Track.Tile(in.readByte(), in.readByte(), in.readEnum(Track.Part.class),
-                        kind == 3 ? in.readUnsignedByte() : 0, kind == 3 ? in.readUnsignedByte() : 0));
+                        kind != 0 ? in.readUnsignedByte() : 0, kind != 0 ? in.readUnsignedByte() : 0));
             }
-            int scenery = kind == 3 ? in.readVarInt() : 0;
+            int scenery = kind != 0 ? in.readVarInt() : 0;
             if (scenery < 0 || scenery > Track.PROP_LIMIT) throw new IllegalArgumentException("Invalid scenery count");
             var props = new ArrayList<Track.Prop>();
             for (int i = 0; i < scenery; i++) {
                 props.add(new Track.Prop(in.readByte(), in.readUnsignedByte(), in.readByte(), in.readEnum(Track.Part.class)));
             }
             var track = new Track(tiles, props);
+            if (kind == 4) return new ToyLayout(anchor, new LocalWork.Road(track).track(), null, null, SiteParts.read(in));
             if (track.layered() != (kind == 3)) throw new IllegalArgumentException("Wrong layout version");
             return at(anchor, new LocalWork.Road(track));
         }
@@ -107,8 +131,8 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
             out.writeByte(2);
             out.writeBlockPos(end);
         } else if (track != null) {
-            boolean layered = track.layered();
-            out.writeByte(layered ? 3 : 0);
+            boolean layered = fitted != null || track.layered();
+            out.writeByte(fitted != null ? 4 : layered ? 3 : 0);
             out.writeVarInt(track.tiles().size());
             for (var tile : track.tiles()) {
                 out.writeByte(tile.x());
@@ -128,6 +152,7 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
                     out.writeEnum(p.part());
                 }
             }
+            if (fitted != null) fitted.write(out);
         } else {
             out.writeByte(1);
             out.writeVarInt(pins.points().size());

@@ -4,6 +4,8 @@ import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.LocalWork.Road;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.RouteDraft;
+import VroomKit.challenge.SiteParts;
+import VroomKit.challenge.SiteParts.Group;
 import VroomKit.challenge.Track.Part;
 import VroomKit.garage.Projects.Build;
 import VroomKit.garage.Projects.Order;
@@ -40,6 +42,135 @@ class SceneBuildTest {
 
     private Projects apply(Projects world, Order order) {
         return world.prepare(order).finish(order.batch().id().toString());
+    }
+
+    @Test void startingWithOnePieceFillingReplacingAndUndoingConservesStock() {
+        var world = empty.save(empty.shelf().accept(original));
+        var shelf = world.shelf();
+        var site = at(original);
+        var plan = scene.track();
+        var one = SiteParts.EMPTY.set(plan, 1, Part.STRAIGHT);
+        var road = one.fill(plan, Group.ROAD, 0);
+        var all = road.fill(plan, Group.SCENERY, 0);
+        var less = all.set(plan, 115, null);
+        var swap = all.set(plan, 120, Part.LAMP);
+        assertEquals(site.switchLayer(shelf), site.withPieces(shelf, road));
+        assertEquals(site, site.withPieces(shelf, all));
+        assertEquals(61, count(road.bill()));
+        assertEquals(137, count(all.bill()));
+        var balance = new java.util.HashMap<String, Integer>();
+        for (var next : List.of(one, road, all, less, all, swap, all, one, SiteParts.EMPTY)) {
+            boolean remove = next.empty();
+            var build = remove ? world.builds().getFirst() : site.withPieces(shelf, next);
+            var change = order(world, build, remove);
+            if (next == one) {
+                assertNull(build.switchLayer(shelf));
+                assertEquals(1, ToySites.layout(build, shelf).deck().size());
+            }
+            if (next == less) assertEquals(Map.of("meadow", -1), change.charged());
+            if (next == swap) {
+                assertEquals(Map.of("planter", -1, "lamp", 1), change.charged());
+                assertEquals(Part.LAMP, ToySites.layout(build, shelf).track().part(120));
+            }
+            change.charged().forEach((part, n) -> balance.merge(part, n, Integer::sum));
+            balance.values().removeIf(n -> n == 0);
+            world = apply(world, change);
+            assertEquals(next.bill(), balance);
+            assertEquals(remove ? List.of() : List.of(build), world.builds());
+        }
+        assertTrue(balance.isEmpty());
+    }
+
+    @Test void bridgeAndMeadowOccupyIndependentHeightsAcrossAllRotations() {
+        var shelf = empty.shelf().accept(original);
+        var plan = scene.track();
+        for (int turn = 0; turn < 4; turn++) for (int i = 0; i < 5; i++) {
+            assertEquals(Part.MEADOW, plan.part(115 + i));
+            assertEquals(Part.BRIDGE, plan.part(6 + i));
+            var seed = Build.make(original, "minecraft:overworld", origin, turn);
+            var both = SiteParts.EMPTY.set(plan, 6 + i, Part.BRIDGE).set(plan, 115 + i, Part.MEADOW);
+            var pair = ToySites.layout(seed.withPieces(shelf, both), shelf);
+            var tile = pair.track().tiles().get(6 + i);
+            var at = origin.offset(tile.x(), 0, tile.z());
+            assertEquals(2, pair.deck().size());
+            assertTrue(pair.clearance().containsAll(List.of(at, at.above())));
+            var bridge = ToySites.layout(seed.withPieces(shelf, both.set(plan, 115 + i, null)), shelf);
+            assertEquals(List.of(at.above()), bridge.clearance());
+            assertTrue(bridge.supports().isEmpty());
+            assertEquals(1, bridge.deck().size());
+            var grass = ToySites.layout(seed.withPieces(shelf, both.set(plan, 6 + i, null)), shelf);
+            assertEquals(List.of(at), grass.clearance());
+            assertEquals(List.of(at), grass.supports());
+        }
+    }
+
+    @Test void groundAndUpperLayersAndForkPreserveTheSourcePlan() {
+        var shelf = empty.shelf().accept(original);
+        var plan = scene.track();
+        var ground = SiteParts.EMPTY.fill(plan, Group.LEVEL, 0);
+        assertTrue(ground.has(115));
+        assertFalse(ground.has(6));
+        assertTrue(ground.fill(plan, Group.LEVEL, 1).has(6));
+        var edit = at(original).installed(shelf).set(plan, 115, null).set(plan, 120, Part.LAMP);
+        var copy = original.fork("Copy", "", new Road(edit.blueprint(plan)));
+        var stored = shelf.create(copy);
+        assertNotEquals(original.key(), copy.key());
+        assertEquals(original.key(), copy.parent().key());
+        assertEquals(original, stored.find(original.key()).work());
+        assertEquals(edit.bill(), copy.design().bill());
+        assertEquals(Part.PLANTER, plan.part(120));
+        assertEquals(137, plan.size());
+    }
+
+    @Test void incompatibleSlotsFloatingRoofsAndRedirectedEditsAreRejected() {
+        var world = empty.save(empty.shelf().accept(original));
+        var site = at(original);
+        var plan = scene.track();
+        var full = site.installed(world.shelf());
+        assertThrows(IllegalArgumentException.class, () -> full.set(plan, 0, Part.STRAIGHT));
+        assertThrows(IllegalArgumentException.class, () -> full.set(plan, 6, Part.STRAIGHT));
+        assertThrows(IllegalArgumentException.class, () -> full.set(plan, 115, Part.WALL));
+        assertThrows(IllegalArgumentException.class, () -> full.set(plan, plan.size(), Part.WALL));
+        assertThrows(IllegalArgumentException.class, () -> SiteParts.EMPTY.set(plan, 62, Part.ROOF));
+        assertThrows(IllegalArgumentException.class, () -> site.withPieces(world.shelf(), SiteParts.EMPTY));
+        var complete = apply(world, order(world, site, false));
+        var less = full.set(plan, 115, null);
+        var moved = new Build(site.id(), site.key(), null, site.dimension(), new Projects.Point(BlockPos.ZERO),
+                site.turns(), null, false, less);
+        assertThrows(WorldFile.Fault.class, () -> complete.charge(moved, false));
+        assertThrows(WorldFile.Fault.class, () -> complete.charge(site.withPieces(world.shelf(), less), true));
+        assertThrows(IllegalArgumentException.class, () -> new SiteParts(Map.of(449, Part.MEADOW)));
+    }
+
+    @Test void aPartialReceiptSurvivesRestartAndRejectsReapplication() {
+        var world = empty.save(empty.shelf().accept(original));
+        var site = at(original);
+        var complete = apply(world, order(world, site, false));
+        var less = site.withPieces(world.shelf(), site.installed(world.shelf()).set(scene.track(), 115, null));
+        var edit = order(complete, less, false);
+        var file = new WorldFile<>(folder.resolve("pieces.vk"), Projects.class);
+        file.put(null, complete.prepare(edit));
+        var pending = file.read();
+        assertEquals(edit, pending.pending());
+        assertThrows(WorldFile.Fault.class, () -> pending.finish(complete.receipt()));
+        var committed = pending.finish(edit.batch().id().toString());
+        file.put(pending, committed);
+        assertEquals(committed, file.read());
+        assertEquals(-136, count(committed.charge(less, true)));
+        assertThrows(WorldFile.Fault.class, () -> committed.prepare(edit));
+    }
+
+    @Test void legacyJournalWithoutASlotListKeepsFullAndRoadOnlyCosts() {
+        var shelf = empty.shelf().accept(original);
+        var site = at(original);
+        var gson = new com.google.gson.Gson();
+        for (var old : List.of(site, site.switchLayer(shelf))) {
+            var json = gson.toJson(old);
+            assertFalse(json.contains("fitted"));
+            var restored = gson.fromJson(json, Build.class);
+            assertEquals(old, restored);
+            assertEquals(old.bill(shelf, false), restored.installed(shelf).bill());
+        }
     }
 
     @Test void layerChangesCostOnlyTheirOwnPartsAndAreRecoverableAfterRestart() {

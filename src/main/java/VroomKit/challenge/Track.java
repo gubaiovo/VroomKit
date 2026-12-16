@@ -117,6 +117,17 @@ public record Track(List<Tile> tiles, List<Prop> props) {
         return before.x == after.x || before.z == after.z ? Part.STRAIGHT : Part.CORNER;
     }
 
+    /** Stable piece numbers survive all rotations. Road cells precede scenery, including overlapping X/Z. */
+    public int size() { return tiles.size() + props.size(); }
+
+    public Part part(int index) {
+        return index < tiles.size() ? tiles.get(index).part() : props.get(index - tiles.size()).part();
+    }
+
+    public int layer(int index) {
+        return index < tiles.size() ? (int) tiles.get(index).low() : props.get(index - tiles.size()).y();
+    }
+
     public boolean layered() {
         return !props.isEmpty() || tiles.stream().anyMatch(t -> t.part == Part.SLOPE || t.part == Part.BRIDGE);
     }

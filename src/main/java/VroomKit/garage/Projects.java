@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.SiteParts;
 import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.LocalWork.Body;
 import VroomKit.challenge.LocalWork.Key;
@@ -26,7 +27,12 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
     }
 
     record Build(UUID id, Key key, Vehicle.Id car, String dimension, Point anchor, int turns, Point end,
-                 boolean roadOnly) {
+                 boolean roadOnly, SiteParts fitted) {
+        // A missing fitted field in an older journal still means the whole purchased layer.
+        Build(UUID id, Key key, Vehicle.Id car, String dimension, Point anchor, int turns, Point end, boolean roadOnly) {
+            this(id, key, car, dimension, anchor, turns, end, roadOnly, null);
+        }
+
         Build(UUID id, Key key, Vehicle.Id car, String dimension, Point anchor, int turns, Point end) {
             this(id, key, car, dimension, anchor, turns, end, false);
         }
@@ -34,6 +40,7 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         Build {
             Objects.requireNonNull(id);
             if (turns < 0 || turns > 3 || (key == null) != (end != null) || roadOnly && (key == null || car != null)
+                    || fitted != null && (fitted.empty() || key == null || car != null || roadOnly)
                     || car != null && (anchor != null || end != null || dimension != null || turns != 0)
                     || car == null && (anchor == null || dimension == null || dimension.isBlank())
                     || end != null && (turns != 0 || new Span(anchor.pos(), end.pos()).problem() != Span.Problem.NONE)) {
@@ -67,9 +74,36 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
             return road.roadOnly();
         }
 
-        /** Only the scene layer can change in place. A detached route still owns its track pieces. */
+        Road plan(WorkShelf shelf) {
+            if (!(work(shelf).design() instanceof Road road)) throw new WorldFile.Fault("Missing road plan");
+            return road;
+        }
+
+        SiteParts installed(WorkShelf shelf) {
+            if (fitted != null) return fitted;
+            var layer = roadOnly ? SiteParts.Group.ROAD : SiteParts.Group.ALL;
+            return SiteParts.EMPTY.fill(plan(shelf).track(), layer, 0);
+        }
+
+        /** Empty sites are removed. An exact whole layer returns to the original compact representation. */
+        Build withPieces(WorkShelf shelf, SiteParts pieces) {
+            var plan = plan(shelf).track();
+            if (pieces.empty()) throw new IllegalArgumentException("Remove the last piece instead");
+            pieces.resolve(plan);
+            boolean whole = pieces.original(plan, false);
+            boolean road = !whole && pieces.original(plan, true);
+            return new Build(id, key, null, dimension, anchor, turns, null, road, whole || road ? null : pieces);
+        }
+
+        boolean edits(Build old, WorkShelf shelf) {
+            return !equals(old) && (fitted != null || old.fitted != null) && key != null && key.equals(old.key)
+                    && car == null && old.car == null && dimension.equals(old.dimension) && anchor.equals(old.anchor)
+                    && turns == old.turns && work(shelf).design() instanceof Road;
+        }
+
+        /** Partial sets use the editor. A layer toggle never buys or discards unrelated pieces. */
         Build switchLayer(WorkShelf shelf) {
-            if (key == null || car != null) return null;
+            if (key == null || car != null || fitted != null) return null;
             var source = work(shelf);
             var full = shelf.sceneFor(source);
             if (full == null) return null;
@@ -107,7 +141,8 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
             if (design instanceof Body != (car != null) || car != null && removing) {
                 throw new IllegalArgumentException("Vehicle identity mismatch");
             }
-            var items = new HashMap<>(design.bill());
+            if (fitted != null) fitted.resolve(plan(shelf).track());
+            var items = new HashMap<>(fitted == null ? design.bill() : fitted.bill());
             if (car != null) items.put(KIT, -1);
             if (removing) items.replaceAll((key, amount) -> -amount);
             return Map.copyOf(items);
@@ -130,6 +165,7 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         var ids = new HashSet<UUID>();
         var cars = new HashSet<Vehicle.Id>();
         for (var b : builds) {
+            if (b.fitted != null) b.fitted.resolve(b.plan(shelf).track());
             if (!ids.add(b.id) || b.car != null && !cars.add(b.car) || b.key != null && shelf.find(b.key) == null) {
                 throw new WorldFile.Fault("Duplicate or missing build reference");
             }
@@ -173,7 +209,9 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
             return order.bill(shelf, true);
         }
         if (previous == null) return order.bill(shelf, false);
-        if (!order.equals(previous.switchLayer(shelf))) throw new WorldFile.Fault("Stale scene request");
+        if (!order.edits(previous, shelf) && !order.equals(previous.switchLayer(shelf))) {
+            throw new WorldFile.Fault("Stale scene request");
+        }
         var items = new HashMap<>(order.bill(shelf, false));
         previous.bill(shelf, true).forEach((key, amount) -> items.merge(key, amount, Integer::sum));
         items.values().removeIf(n -> n == 0);

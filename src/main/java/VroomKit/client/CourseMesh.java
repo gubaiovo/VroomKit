@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.challenge.Track;
+import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.Track.Part;
 import VroomKit.challenge.TrackShape;
 import java.util.List;
@@ -13,8 +14,17 @@ final class CourseMesh extends ToyMesh {
     private static final float TOP = (float) TrackShape.THICKNESS;
 
     CourseMesh(Track track, int passed, boolean finished, List<Integer> checkpoints) {
+        this(track, passed, finished, checkpoints, null);
+    }
+
+    CourseMesh(ToyLayout layout, boolean finished) {
+        this(layout.track(), 0, finished, List.of(), layout);
+    }
+
+    private CourseMesh(Track track, int passed, boolean finished, List<Integer> checkpoints, ToyLayout layout) {
         var tiles = track.tiles();
         for (int i = 0; i < tiles.size(); i++) {
+            if (layout != null && !layout.present(i)) continue;
             var tile = tiles.get(i);
             var next = tiles.get(Math.min(i + 1, tiles.size() - 1));
             var last = tiles.get(Math.max(i - 1, 0));
@@ -42,7 +52,7 @@ final class CourseMesh extends ToyMesh {
             float rise = tile.part() == Part.SLOPE ? 0 : (float) tile.low();
             move(first, (float) -Math.atan2(dz, dx), tile.x() + .5f, rise, tile.z() + .5f, 0);
         }
-        SceneryMesh.add(this, track.props());
+        SceneryMesh.add(this, layout == null ? track.props() : layout.scenery());
     }
 
     private void straight(Part part, int stripe) {

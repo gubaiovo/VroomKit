@@ -79,6 +79,23 @@ class CourseBookTest {
         assertTrue(grass.clearance().contains(base.east(5)));
     }
 
+    @Test void partialSitePacketsKeepOnlyInstalledGeometryAndRejectDuplicateSlots() {
+        var plan = Official.find("vroomkit:c03", 1).layout(1).track().relativeToStart();
+        var pieces = SiteParts.EMPTY.set(plan, 6, Track.Part.BRIDGE).set(plan, 115, Track.Part.MEADOW);
+        var site = new ToyLayout(BlockPos.ZERO, plan, null, null, pieces);
+        site.write(buffer);
+        var read = ToyLayout.read(buffer);
+        assertEquals(site, read);
+        assertEquals(2, read.deck().size());
+        assertFalse(buffer.isReadable());
+        buffer.writeVarInt(2);
+        for (int i = 0; i < 2; i++) {
+            buffer.writeVarInt(6);
+            buffer.writeEnum(Track.Part.BRIDGE);
+        }
+        assertThrows(IllegalArgumentException.class, () -> SiteParts.read(buffer));
+    }
+
     @Test void placementPacketDistinguishesFullRecoveryFromChangingOneLayer() {
         var stage = LocalWork.example(Official.find("vroomkit:c03", 1));
         var site = ToyLayout.at(new BlockPos(33, 45, -120), stage.design());
