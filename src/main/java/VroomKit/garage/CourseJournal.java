@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.Handbook;
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.TrialStatus;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -75,12 +76,21 @@ final class CourseJournal {
                 || !DriveServer.allowed(player) || !run.owner().equals(player.getUUID())) return;
         var inbox = new Inbox(player);
         var posted = inbox.grant(Parcel.course(run));
+        // Persist both entitlements before retiring the recoverable confirmation. Claim the normal award first.
+        var bonus = inbox.account().bonus(run);
+        if (bonus != null) inbox.grant(bonus);
         write(run.settled());
         var delivered = inbox.claim(inbox.account().revision(), posted.id(), -1, Integer.MAX_VALUE);
         var result = delivered == null ? posted : delivered;
         player.sendSystemMessage(RewardPage.text("earned", run.manifest().count(),
                 RewardPage.text(run.manifest().vehicle().item), run.car().shortCode()));
         if (result.remaining() > 0) player.sendSystemMessage(RewardPage.text("left", result.remaining()));
+        if (bonus != null) {
+            var gift = inbox.claim(inbox.account().revision(), bonus.id(), -1, 1);
+            var name = Component.translatable("item.vroomkit." + run.discovery().ride.id);
+            player.sendSystemMessage(RewardPage.text(gift != null && gift.remaining() == 0
+                    ? "find_sent" : "find_waiting", name));
+        }
     }
 
     CourseRun current() { return run; }
@@ -93,8 +103,10 @@ final class CourseJournal {
 
     void activate() { write(run.activate()); }
 
-    void confirm(TrialStatus status) {
-        write(run.confirm(status));
+    void confirm(TrialStatus status) { confirm(status, null); }
+
+    void confirm(TrialStatus status, Discovery found) {
+        write(run.confirm(status, found));
     }
 
     void clear() { write(run.cleared()); }

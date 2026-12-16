@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.SeriesCars;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.Starbridge;
@@ -31,11 +32,17 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
         lines = List.copyOf(lines);
         var names = new HashSet<String>();
         for (var line : lines) if (!names.add(line.item())) throw new IllegalArgumentException("Duplicate award");
+        var prizeRide = Discovery.forSource(source);
         if (source.equals(Starbridge.POOL)) {
             if (version != 1 || box != null || lines.size() != 1) throw new IllegalArgumentException("Invalid draw");
             var prize = Starbridge.from(lines.getFirst().item());
             if (prize.count != lines.getFirst().due() || prize.car() != (car != null)) {
                 throw new IllegalArgumentException("Invalid series award");
+            }
+        } else if (prizeRide != null) {
+            if (version != 1 || car != null || box != null
+                    || !due(lines).equals(List.of(new Line(prizeRide.ride.id, 1, 0)))) {
+                throw new IllegalArgumentException("Invalid discovery receipt");
             }
         } else if (car == null || box == null || !due(lines).equals(bill(Official.find(source, version).manifest()))) {
             throw new IllegalArgumentException("Unknown award");
@@ -67,6 +74,15 @@ record Parcel(UUID id, UUID owner, String source, int version, Vehicle.Id car, U
         }
         var frozen = run.manifest();
         return new Parcel(run.id(), run.owner(), frozen.id(), frozen.version(), run.car(), run.box(), bill(frozen));
+    }
+
+    static Parcel discovery(CourseRun run) {
+        var d = run.discovery();
+        if (d == null || !run.rewarding() || run.phase() != CourseRun.Phase.CLEARED) {
+            throw new IllegalStateException("No discovery to post");
+        }
+        return new Parcel(d.receipt(run.id()), run.owner(), d.source(), 1, null, null,
+                List.of(new Line(d.ride.id, 1, 0)));
     }
 
     static Parcel series(UUID owner, Album.Draw draw) {

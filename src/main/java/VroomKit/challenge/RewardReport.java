@@ -14,11 +14,11 @@ import net.minecraft.resources.Identifier;
 /** One read-only page. Navigation never submits a balance or creates an entitlement. */
 public record RewardReport(Mode mode, Kind kind, End end, boolean survival, String stage, int turns,
                            UUID id, UUID revision, int index, int total, int waiting, String car, UUID box,
-                           boolean opened, List<Line> lines, Notice notice) implements CustomPacketPayload {
+                           boolean opened, List<Line> lines, Notice notice, UUID related) implements CustomPacketPayload {
     public static final UUID NONE = new UUID(0, 0);
-    public enum Kind { EMPTY, PRACTICE, INCOMPLETE, PAID, DRAW, REVIEW }
+    public enum Kind { EMPTY, PRACTICE, INCOMPLETE, PAID, DRAW, REVIEW, DISCOVERY }
     public enum Notice { NONE, FINISH, STALE, SPACE, RECEIVED }
-    public enum Item { PART, CAR, BOX }
+    public enum Item { PART, CAR, BOX, RIDE }
 
     public record Line(Item type, String item, int due, int received) {
         public Line {
@@ -35,7 +35,7 @@ public record RewardReport(Mode mode, Kind kind, End end, boolean survival, Stri
 
     public static RewardReport empty(Mode mode, Kind kind) {
         return new RewardReport(mode, kind, End.UNKNOWN, false, "", 0, NONE, NONE, 0, 0, 0, "", NONE, false,
-                List.of(), Notice.NONE);
+                List.of(), Notice.NONE, NONE);
     }
 
     public Official course() { return stage.isEmpty() ? null : Official.find(stage, 1); }
@@ -60,7 +60,7 @@ public record RewardReport(Mode mode, Kind kind, End end, boolean survival, Stri
     private RewardReport(RegistryFriendlyByteBuf in) {
         this(in.readEnum(Mode.class), in.readEnum(Kind.class), in.readEnum(End.class), in.readBoolean(),
                 in.readUtf(40), in.readUnsignedByte(), in.readUUID(), in.readUUID(), in.readVarInt(), in.readVarInt(),
-                in.readVarInt(), in.readUtf(36), in.readUUID(), in.readBoolean(), readLines(in), in.readEnum(Notice.class));
+                in.readVarInt(), in.readUtf(36), in.readUUID(), in.readBoolean(), readLines(in), in.readEnum(Notice.class), in.readUUID());
     }
 
     private static List<Line> readLines(RegistryFriendlyByteBuf in) {
@@ -96,6 +96,7 @@ public record RewardReport(Mode mode, Kind kind, End end, boolean survival, Stri
             out.writeVarInt(line.received);
         }
         out.writeEnum(notice);
+        out.writeUUID(related);
     }
 
     @Override public Type<RewardReport> type() { return TYPE; }

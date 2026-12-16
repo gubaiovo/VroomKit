@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.TrialStatus;
 import java.util.Objects;
@@ -8,7 +9,7 @@ import java.util.UUID;
 
 /** Frozen before adding the single unsaved display. The road is a projection owned by this run. */
 record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension, int x, int y, int z,
-                 int turns, Official.Manifest manifest, boolean rewarding, Phase phase, End end) {
+                 int turns, Official.Manifest manifest, boolean rewarding, Phase phase, End end, Discovery discovery) {
     enum Phase { PREPARING, ACTIVE, CONFIRMED, CLEARED, SETTLED, CANCELLED }
 
     CourseRun {
@@ -22,6 +23,10 @@ record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension
                 || end != End.UNKNOWN && end != End.PRACTICED && phase != Phase.CANCELLED) {
             throw new IllegalArgumentException("Invalid challenge outcome");
         }
+        if (discovery != null && (!rewarding || !manifest.id().equals(discovery.stage)
+                || phase != Phase.CONFIRMED && phase != Phase.CLEARED && phase != Phase.SETTLED)) {
+            throw new IllegalArgumentException("Discovery without an eligible finish");
+        }
         if (id.equals(box) || dimension.isBlank() || turns < 0 || turns > 3
                 || !Official.find(manifest.id(), manifest.version()).manifest().equals(manifest)) {
             throw new IllegalArgumentException("Unrecognized challenge snapshot");
@@ -32,7 +37,7 @@ record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension
         var at = site.origin();
         return new CourseRun(UUID.randomUUID(), owner, Vehicle.Id.fresh(), UUID.randomUUID(),
                 dimension, at.getX(), at.getY(), at.getZ(), site.turns(), site.stage().manifest(),
-                rewarding, Phase.PREPARING, End.UNKNOWN);
+                rewarding, Phase.PREPARING, End.UNKNOWN, null);
     }
 
     private CourseRun at(Phase next) {
@@ -40,7 +45,7 @@ record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension
     }
 
     private CourseRun at(Phase next, End result) {
-        return new CourseRun(id, owner, car, box, dimension, x, y, z, turns, manifest, rewarding, next, result);
+        return new CourseRun(id, owner, car, box, dimension, x, y, z, turns, manifest, rewarding, next, result, discovery);
     }
 
     CourseRun activate() {
@@ -48,12 +53,16 @@ record CourseRun(UUID id, UUID owner, Vehicle.Id car, UUID box, String dimension
         return at(Phase.ACTIVE);
     }
 
-    CourseRun confirm(TrialStatus status) {
+    CourseRun confirm(TrialStatus status) { return confirm(status, null); }
+
+    CourseRun confirm(TrialStatus status, Discovery found) {
         if (phase == Phase.CONFIRMED) return this;
         if (phase != Phase.ACTIVE || !status.finished() || status.passed() != manifest.checkpoints().size()) {
             throw new IllegalStateException("No verified finish");
         }
-        return rewarding ? at(Phase.CONFIRMED) : at(Phase.ACTIVE, End.PRACTICED);
+        if (!rewarding) return at(Phase.ACTIVE, End.PRACTICED);
+        return new CourseRun(id, owner, car, box, dimension, x, y, z, turns, manifest, true,
+                Phase.CONFIRMED, End.UNKNOWN, found);
     }
 
     // After a restart there can be neither a saved display nor a projected road. In particular

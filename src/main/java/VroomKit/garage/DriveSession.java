@@ -249,7 +249,7 @@ final class DriveSession {
                             end(true, End.MODE);
                             return;
                         }
-                        loan.journal.confirm(loan.progress.status());
+                        loan.journal.confirm(loan.progress.status(), loan.progress.found());
                     } catch (WorldFile.Fault fault) {
                         end(true);
                         CourseJournal.report(owner, fault);

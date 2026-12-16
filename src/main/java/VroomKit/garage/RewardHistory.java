@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.Handbook.Mode;
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.*;
 import java.util.ArrayList;
@@ -57,20 +58,32 @@ final class RewardHistory {
             boolean practice = !latest.rewarding() && (latest.end() == End.PRACTICED || latest.end() == End.UNKNOWN);
             return new RewardReport(mode, practice ? Kind.PRACTICE : Kind.INCOMPLETE, latest.end(),
                     latest.rewarding(), latest.manifest().id(), turns, id, account.revision(), index, pages.size(),
-                    waiting, "", RewardReport.NONE, false, List.of(), notice);
+                    waiting, "", RewardReport.NONE, false, List.of(), notice, RewardReport.NONE);
         }
         if (grant == null || recent && (!latest.rewarding() || !latest.box().equals(grant.box())
                 || !latest.car().equals(grant.car()) || !latest.manifest().id().equals(grant.source()))) {
             return RewardReport.empty(mode, Kind.REVIEW);
         }
         boolean course = grant.box() != null;
+        var prize = Discovery.forSource(grant.source());
+        var related = RewardReport.NONE;
+        if (prize != null) {
+            related = account.parcels().stream().filter(p -> p.source().equals(prize.stage)
+                    && prize.receipt(p.id()).equals(id)).findFirst().orElseThrow().id();
+        } else if (course) {
+            var possible = Discovery.forStage(grant.source());
+            var find = possible == null ? null : account.discovered(possible);
+            if (find != null && possible.receipt(grant.id()).equals(find.id())) related = find.id();
+        }
         var items = grant.lines().stream().map(line -> {
-            var type = grant.isCar(line.item()) ? Item.CAR : line.item().equals(Parcel.CASE) ? Item.BOX : Item.PART;
+            var type = prize != null ? Item.RIDE : grant.isCar(line.item()) ? Item.CAR
+                    : line.item().equals(Parcel.CASE) ? Item.BOX : Item.PART;
             return new Line(type, line.item(), line.due(), line.received());
         }).toList();
-        return new RewardReport(mode, course ? Kind.PAID : Kind.DRAW, End.UNKNOWN, course,
-                course ? grant.source() : "", turns, id, account.revision(), index, pages.size(), waiting,
+        var kind = prize != null ? Kind.DISCOVERY : course ? Kind.PAID : Kind.DRAW;
+        return new RewardReport(mode, kind, End.UNKNOWN, course || prize != null,
+                prize != null ? prize.stage : course ? grant.source() : "", turns, id, account.revision(), index, pages.size(), waiting,
                 grant.car() == null ? "" : grant.car().value(), course ? grant.box() : RewardReport.NONE,
-                course && album.used(grant.box()), items, notice);
+                course && album.used(grant.box()), items, notice, related);
     }
 }

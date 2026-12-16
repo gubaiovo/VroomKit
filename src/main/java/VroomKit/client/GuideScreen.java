@@ -151,6 +151,9 @@ final class GuideScreen extends PanelScreen {
             } else {
                 fact = t("sent", recent.course().code(), Results.model(recent), recent.due(Item.PART));
                 detail = Results.location(recent);
+                if (!recent.related().equals(RewardReport.NONE)) {
+                    detail = Component.empty().append(Results.find(recent)).append("  ·  ").append(detail);
+                }
             }
         } else if (recent.kind() == Kind.EMPTY) {
             detail = t(Materials.available(minecraft.player.getInventory(), "guide") == 0 ? "get_book" : "first_run");

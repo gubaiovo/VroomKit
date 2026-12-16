@@ -2,6 +2,7 @@ package VroomKit.client;
 
 import VroomKit.Handbook.Mode;
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.RewardReport;
 import VroomKit.challenge.RewardReport.*;
@@ -24,7 +25,13 @@ final class Results {
         return Component.translatable("vroomkit.rewards." + key, args);
     }
 
+    static Component find(RewardReport report) {
+        var prize = Discovery.forStage(report.stage());
+        return text("discovery", Component.translatable("item.vroomkit." + prize.ride.id));
+    }
+
     static Component title(RewardReport report) {
+        if (report.kind() == Kind.DISCOVERY) return find(report);
         var stage = report.course();
         if (stage == null) return text(report.kind() == Kind.DRAW ? "draw" : "history");
         return courseTitle(stage);
@@ -45,7 +52,7 @@ final class Results {
             case INCOMPLETE -> report.end() == End.UNKNOWN ? "unpaid" : report.survival() ? "aborted" : "aborted_practice";
             case EMPTY -> "empty";
             case REVIEW -> "check";
-            case PAID, DRAW -> report.remaining() == 0 ? "received" : "pending";
+            case PAID, DRAW, DISCOVERY -> report.remaining() == 0 ? "received" : "pending";
         });
     }
 
@@ -56,11 +63,13 @@ final class Results {
             case EMPTY -> text("first");
             case REVIEW -> Component.translatable("vroomkit.course.review");
             case PAID -> report.remaining() > 0 ? balance(report) : text("all_sent");
+            case DISCOVERY -> report.remaining() > 0 ? balance(report) : text(caseSlot(report) < 0 ? "ride_moved" : "ride_sent");
             case DRAW -> report.remaining() > 0 ? balance(report) : text("saved");
         };
     }
 
     static Component balance(RewardReport report) {
+        if (report.kind() == Kind.DISCOVERY) return text("find_waiting", name(report.lines().getFirst()));
         return text("balance", report.left(Item.PART), report.left(Item.CAR), report.left(Item.BOX));
     }
 
@@ -89,6 +98,7 @@ final class Results {
     }
 
     static boolean matches(ItemStack stack, RewardReport report) {
+        if (report.delivered(Item.RIDE)) return stack.is(Materials.stack(report.lines().getFirst().item()).getItem());
         if (!report.delivered(Item.BOX) || report.opened() || stack.isEmpty()
                 || !stack.is(CASE)) return false;
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompoundOrEmpty("vroomkit");

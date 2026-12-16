@@ -1121,5 +1121,15 @@
   "vroomkit.ride.state.edge": "Edge reached · Stopped. %3$s to return.",
   "vroomkit.ride.state.blocked": "Path blocked · Stopped. %3$s to return.",
 
-  "key.vroomkit.horn": "Sound horn"
+  "key.vroomkit.horn": "Sound horn",
+
+  "vroomkit.rewards.discovery": "First discovery · %s",
+  "vroomkit.rewards.ordinary": "View %s rewards",
+  "vroomkit.rewards.ride_bag": "Open inventory",
+  "vroomkit.rewards.find_sent": "%s is in your inventory. One gift per world. Rebuild it from the handbook.",
+  "vroomkit.rewards.find_waiting": "%s × 1 to collect",
+  "vroomkit.rewards.ride_sent": "Your ride was delivered to your inventory.",
+  "vroomkit.rewards.ride_moved": "Delivered. No matching ride in your inventory.",
+  "vroomkit.rewards.ride_highlight": "Matching rides are outlined in gold.",
+  "vroomkit.rewards.remake_path": "Rebuild via Handbook → Recipes → Rides"
 }

@@ -3,6 +3,7 @@ package VroomKit.garage;
 import VroomKit.Handbook;
 import VroomKit.Handbook.Mode;
 import VroomKit.challenge.CourseBook.End;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.SiteParts;
@@ -49,6 +50,40 @@ class RewardHistoryTest {
             buf.release();
         }
         return view;
+    }
+
+    @Test void theFirstDiscoveryGetsItsOwnLinkedPageAndBalanceAndDoesNotChangeTheOrdinaryBill() {
+        for (var d : Discovery.values()) {
+            var stage = Official.find(d.stage, 1);
+            var complete = new TrialStatus(stage.manifest().checkpoints().size(), 20, TrialStatus.Hint.DRIVE);
+            var run = run(stage, true).confirm(complete, d).cleared();
+            var plain = Parcel.course(run);
+            var extra = Parcel.discovery(run);
+            var account = empty.grant(plain).grant(extra);
+            var history = new RewardHistory(account, run.settled(), Mode.SURVIVAL, album);
+            var result = check(history.page(0, Notice.FINISH));
+            assertEquals(Kind.PAID, result.kind());
+            assertEquals(extra.id(), result.related());
+            assertEquals(stage.manifest().count(), result.due(Item.PART));
+            assertEquals(1, result.due(Item.CAR));
+            assertEquals(1, result.due(Item.BOX));
+            assertEquals(0, result.due(Item.RIDE));
+            var first = check(history.select(extra.id(), Notice.NONE));
+            assertEquals(Kind.DISCOVERY, first.kind());
+            assertEquals(plain.id(), first.related());
+            assertEquals(1, first.left(Item.RIDE));
+            assertEquals(0, first.due(Item.PART));
+            assertEquals(2, first.waiting());
+            var payment = new InventoryCommit(UUID.randomUUID(), List.of(new Slot(3, d.ride.id, 0, 1)));
+            var paid = account.prepare(account.revision(), extra.id(), payment).finish(payment.id());
+            var replay = run(stage, true).confirm(complete, d).cleared();
+            var next = paid.grant(Parcel.course(replay));
+            assertNull(next.bonus(replay));
+            var again = new RewardHistory(next, replay.settled(), Mode.SURVIVAL, album);
+            assertEquals(RewardReport.NONE, check(again.page(0, Notice.FINISH)).related());
+            assertTrue(check(again.select(extra.id(), Notice.NONE)).delivered(Item.RIDE));
+            assertEquals(extra.id(), check(again.select(plain.id(), Notice.NONE)).related());
+        }
     }
 
     @Test void homePreservesTheSelectedRoadTicketAndRemainingPiecesAlongsideTheLastAttempt() {

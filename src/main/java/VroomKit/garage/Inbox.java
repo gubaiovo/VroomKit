@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.Discovery;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -21,10 +22,16 @@ final class Inbox {
             var ids = new HashSet<UUID>();
             var boxes = new HashSet<UUID>();
             var cars = new HashSet<Vehicle.Id>();
+            var discoveries = new HashSet<Discovery>();
             for (var p : parcels) {
                 if (!owner.equals(p.owner()) || !ids.add(p.id()) || p.box() != null && !boxes.add(p.box())
                         || p.car() != null && !cars.add(p.car())) {
                     throw new WorldFile.Fault("Conflicting ownership in delivery account");
+                }
+                var prize = Discovery.forSource(p.source());
+                if (prize != null && (!discoveries.add(prize) || parcels.stream().noneMatch(parent ->
+                        parent.source().equals(prize.stage) && prize.receipt(parent.id()).equals(p.id())))) {
+                    throw new WorldFile.Fault("Missing or repeated discovery source");
                 }
             }
             if (pending != null) {
@@ -41,6 +48,18 @@ final class Inbox {
         }
 
         Parcel get(UUID id) { return find(parcels, id); }
+
+        Parcel discovered(Discovery discovery) {
+            return parcels.stream().filter(p -> p.source().equals(discovery.source())).findFirst().orElse(null);
+        }
+
+        // A resumed withdrawal may already have posted either receipt. A later win only pays its normal bill.
+        Parcel bonus(CourseRun run) {
+            var d = run.discovery();
+            if (d == null) return null;
+            var prior = discovered(d);
+            return prior == null || prior.id().equals(d.receipt(run.id())) ? Parcel.discovery(run) : null;
+        }
 
         boolean issued(UUID box) {
             return parcels.stream().anyMatch(p -> box.equals(p.box()) && p.line(Parcel.CASE).remaining() == 0);

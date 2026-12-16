@@ -51,6 +51,9 @@ final class RewardInventory extends InventoryScreen {
             g.outline(x - 1, y - 1, 18, 18, 0xFFFFB000);
         }
         var label = report.delivered(RewardReport.Item.BOX) ? Results.location(report) : Results.text("space");
+        if (report.delivered(RewardReport.Item.RIDE)) {
+            label = Results.text(Results.caseSlot(report) < 0 ? "ride_moved" : "ride_highlight");
+        }
         int half = Math.min(width / 2, font.width(label) / 2 + 6);
         int y = Math.max(1, topPos - 20);
         g.fill(width / 2 - half, y, width / 2 + half, y + 16, PanelScreen.INK);

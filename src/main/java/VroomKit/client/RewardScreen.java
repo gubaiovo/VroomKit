@@ -52,6 +52,9 @@ final class RewardScreen extends PanelScreen {
         } else if (report.kind() == Kind.PAID) {
             button("blueprint", text("blueprint"), split, foot, rightWidth, 22, true,
                     () -> minecraft.player.connection.sendCommand("vroomkit works course " + report.course().page()));
+        } else if (report.kind() == Kind.DISCOVERY) {
+            button("inventory", text("ride_bag"), split, foot, rightWidth, 22, false,
+                    () -> minecraft.gui.setScreen(new RewardInventory(minecraft.player, report)));
         } else if (report.kind() == Kind.DRAW) {
             button("album", text("collection"), split, foot, rightWidth, 22, false, () -> navigate("album"));
         } else {
@@ -62,7 +65,11 @@ final class RewardScreen extends PanelScreen {
             button("retry", Results.retryLabel(report), split, foot, rightWidth, 22, true,
                     () -> navigate(Results.retry(report)));
         }
-        if (report.course() != null && (take || report.waiting() > 0 || report.kind() == Kind.PAID)) {
+        if (!report.related().equals(RewardReport.NONE)) {
+            boolean gift = report.kind() == Kind.DISCOVERY;
+            button("related", gift ? text("ordinary", report.course().code()) : Results.find(report),
+                    x, foot, span, 22, !gift, () -> navigate("rewards record " + report.related()));
+        } else if (report.course() != null && (take || report.waiting() > 0 || report.kind() == Kind.PAID)) {
             button("retry", Results.retryLabel(report), x, foot, span, 22, false, () -> navigate(Results.retry(report)));
         }
     }
@@ -142,6 +149,14 @@ final class RewardScreen extends PanelScreen {
         int rh = rowHeight();
         int mid = split + rightWidth / 2;
         g.fill(split, y, split + rightWidth, foot - 28, WELL);
+        if (report.kind() == Kind.DISCOVERY) {
+            boolean delivered = report.delivered(Item.RIDE);
+            fit(g, Results.reason(report), mid, y + 13, rightWidth - 12, delivered ? MINT : GOLD);
+            fit(g, Component.translatable("vroomkit.ride." + report.lines().getFirst().item() + ".use"),
+                    mid, y + rh + 25, rightWidth - 12, WHITE);
+            fit(g, text(delivered ? "remake_path" : "space"), mid, foot - 14, rightWidth, delivered ? GREY : GOLD);
+            return;
+        }
         if (report.due(Item.CAR) > 0) {
             var car = report.delivered(Item.CAR) ? text("in_garage", report.car().substring(4, 12)) : text("car_waiting");
             fit(g, car, mid, y + 12, rightWidth - 12, report.delivered(Item.CAR) ? MINT : GOLD);

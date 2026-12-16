@@ -2,13 +2,85 @@ package VroomKit.garage;
 
 import VroomKit.challenge.Discovery;
 import VroomKit.challenge.Official;
+import VroomKit.challenge.TrialStatus;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
 import VroomKit.motion.Chassis.State;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DiscoveryTest {
+    @TempDir Path root;
+    private final UUID player = UUID.randomUUID();
+
+    private CourseRun run(Discovery prize, boolean pay) {
+        return CourseRun.prepare(player, "minecraft:overworld", site(prize, 2), pay).activate();
+    }
+
+    private static TrialStatus complete(Discovery prize) {
+        return new TrialStatus(Official.find(prize.stage, 1).manifest().checkpoints().size(), 20, TrialStatus.Hint.DRIVE);
+    }
+
+    @Test void confirmationSurvivesRestartAndEachEntitlementAndPaymentIsIdempotent() {
+        for (var d : Discovery.values()) {
+            var f = new WorldFile<>(root.resolve(d.ride.id + ".vk"), CourseRun.class);
+            var status = complete(d);
+            var checked = run(d, true).confirm(status, d);
+            f.put(null, checked);
+            var cleared = f.read().cleared();
+            assertEquals(d, cleared.discovery());
+            var ordinary = Parcel.course(cleared);
+            var gift = Parcel.discovery(cleared);
+            var empty = Inbox.Account.empty(player);
+            assertThrows(WorldFile.Fault.class, () -> empty.grant(gift));
+            var first = empty.grant(ordinary);
+            assertEquals(gift, first.bonus(cleared));
+            var posted = first.grant(gift);
+            assertSame(posted, posted.grant(ordinary).grant(posted.bonus(cleared)));
+            var batch = new InventoryCommit(UUID.randomUUID(), List.of(new InventoryCommit.Slot(5, d.ride.id, 0, 1)));
+            var pending = posted.prepare(posted.revision(), gift.id(), batch);
+            var file = new WorldFile<>(root.resolve(d.ride.id + "-account.vk"), Inbox.Account.class);
+            file.put(null, pending);
+            var received = file.read().finish(batch.id());
+            assertSame(received, received.finish(batch.id()));
+            assertEquals(0, received.discovered(d).remaining());
+            assertEquals(ordinary.remaining(), received.get(ordinary.id()).remaining());
+            var replay = run(d, true).confirm(status, d).cleared();
+            var again = received.grant(Parcel.course(replay));
+            assertEquals(3, again.parcels().size());
+            assertNull(again.bonus(replay));
+            assertThrows(WorldFile.Fault.class, () -> again.grant(Parcel.discovery(replay)));
+            assertNull(empty.discovered(d));
+            assertNull(Inbox.Account.empty(UUID.randomUUID()).discovered(d));
+        }
+    }
+
+    @Test void practiceExitMissingConditionAndLegacySavesDoNotCreateAnEntitlement() {
+        for (var prize : Discovery.values()) {
+            var status = complete(prize);
+            var active = run(prize, true);
+            var legacy = active.confirm(status);
+            var gson = new com.google.gson.GsonBuilder().serializeNulls().create();
+            var data = gson.toJsonTree(legacy).getAsJsonObject();
+            data.remove("discovery");
+            assertEquals(legacy, gson.fromJson(data, CourseRun.class));
+            assertThrows(IllegalStateException.class, () -> Parcel.discovery(legacy.cleared()));
+            assertThrows(IllegalStateException.class, () -> Parcel.discovery(active.cleared()));
+            var practice = run(prize, false).confirm(status, prize).cleared();
+            assertNull(practice.discovery());
+            assertThrows(IllegalStateException.class, () -> Parcel.discovery(practice));
+            assertThrows(IllegalArgumentException.class, () -> active.confirm(status,
+                    prize == Discovery.RIPPLE ? Discovery.VANE : Discovery.RIPPLE));
+            var account = Inbox.Account.empty(player).grant(Parcel.course(legacy.cleared()));
+            var eligible = run(prize, true).confirm(status, prize).cleared();
+            assertNotNull(account.grant(Parcel.course(eligible)).bonus(eligible));
+        }
+    }
+
     private static CourseSite site(Discovery prize, int turns) {
         return new CourseSite(new BlockPos(-271, 67, 183), turns, Official.find(prize.stage, 1));
     }

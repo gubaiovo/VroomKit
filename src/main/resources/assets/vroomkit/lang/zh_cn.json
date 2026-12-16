@@ -1121,5 +1121,15 @@
   "vroomkit.ride.state.edge": "抵达活动边界，已停住 · 按 %3$s 回起点",
   "vroomkit.ride.state.blocked": "前方受阻，已停住 · 按 %3$s 回起点",
 
-  "key.vroomkit.horn": "按响喇叭"
+  "key.vroomkit.horn": "按响喇叭",
+
+  "vroomkit.rewards.discovery": "首次发现 · %s",
+  "vroomkit.rewards.ordinary": "查看 %s 通关所得",
+  "vroomkit.rewards.ride_bag": "查看背包",
+  "vroomkit.rewards.find_sent": "首次发现的 %s 已放入背包。转赠后不会再发，可在手册再造。",
+  "vroomkit.rewards.find_waiting": "%s × 1 待领取",
+  "vroomkit.rewards.ride_sent": "首次赠送的载具已放入背包。",
+  "vroomkit.rewards.ride_moved": "已领取，背包里没有这款载具。",
+  "vroomkit.rewards.ride_highlight": "金框标出背包里的同款载具。",
+  "vroomkit.rewards.remake_path": "再造请打开手册 → 配方 → 乘坐"
 }
