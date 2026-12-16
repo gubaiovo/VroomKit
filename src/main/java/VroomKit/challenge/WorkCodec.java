@@ -91,6 +91,7 @@ public final class WorkCodec {
             Track.Part type;
             try {
                 type = Track.Part.fromId(part);
+                require(!type.scenery() && type != Track.Part.SLOPE && type != Track.Part.BRIDGE);
             } catch (IllegalArgumentException bad) {
                 throw new Invalid(Issue.PART);
             }
