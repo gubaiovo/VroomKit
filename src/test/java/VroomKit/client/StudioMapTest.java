@@ -5,6 +5,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StudioMapTest {
+    @Test void fitIncludesTheGardenBeyondTheLastTrackCell() {
+        var path = RouteDraft.start(false).click(7, 0, false)
+                .decorate(-20, 31, VroomKit.challenge.Track.Part.WALL, false);
+        var map = StudioMap.fit(path, 11, 36, 130, 115);
+        assertTrue(map.inside(map.x(-20), map.y(31)));
+        assertTrue(map.inside(map.x(7), map.y(0)));
+    }
+
     @Test void fitPanAndZoomKeepAPointUnderThePointer() {
         var route = RouteDraft.start(false).click(-4, 0, false).click(-4, 6, false);
         for (int width : new int[]{140, 225}) {

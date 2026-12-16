@@ -2,6 +2,7 @@ package VroomKit.client;
 
 import VroomKit.challenge.LocalWork.Pin;
 import VroomKit.challenge.RouteDraft;
+import VroomKit.challenge.Track.Part;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -10,6 +11,10 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
     static StudioMap fit(RouteDraft route, int x, int y, int w, int h) {
         var xs = route.path().stream().mapToInt(Pin::x).summaryStatistics();
         var zs = route.path().stream().mapToInt(Pin::z).summaryStatistics();
+        for (var prop : route.props()) {
+            xs.accept(prop.x());
+            zs.accept(prop.z());
+        }
         double step = Math.min(24, Math.min((double) w / Math.max(9, xs.getMax() - xs.getMin() + 5),
                 (double) h / Math.max(7, zs.getMax() - zs.getMin() + 5)));
         return new StudioMap(x, y, w, h, x + (w - (xs.getMax() + xs.getMin()) * step) / 2,
@@ -31,7 +36,33 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
     int x(double column) { return (int) Math.round(ox + column * step); }
     int y(double row) { return (int) Math.round(oy + row * step); }
 
-    void draw(GuiGraphicsExtractor g, Font font, RouteDraft route, boolean edit) {
+    private void cell(GuiGraphicsExtractor g, int x, int z, int tint, double inset) {
+        int r = (int) Math.max(1, step * (.5 - inset));
+        g.fill(x(x) - r, y(z) - r, x(x) + r, y(z) + r, tint);
+    }
+
+    private void decor(GuiGraphicsExtractor g, RouteDraft route, boolean onTop) {
+        for (var p : route.props()) {
+            int color = switch (p.part()) {
+                case WALL -> 0xFFE3BA84;
+                case ROOF -> 0xFFBC6B54;
+                case LAMP -> 0xFFFFE894;
+                case PLANTER -> 0xFFDA7182;
+                case RIDGE -> 0xFF577359;
+                default -> 0xFF77B46B;
+            };
+            cell(g, p.x(), p.z(), color, p.part() == Part.LAMP ? .23 : .04);
+            if (step >= 10 && (onTop || p.y() > 0)) {
+                int x = x(p.x()), y = y(p.z());
+                int n = Math.min((int) (step * .35), 1 + p.y());
+                g.fill(x - n, y - 1, x + n, y + 1, 0xCCFFFFFF);
+            }
+        }
+    }
+
+    void draw(GuiGraphicsExtractor g, Font font, RouteDraft route, RouteTools tools) {
+        boolean edit = tools != null;
+        boolean scenery = edit && tools.tool() == RouteTools.Tool.SCENERY;
         g.fill(left, top, left + w, top + h, 0xFF102733);
         g.enableScissor(left, top, left + w, top + h);
         if (step >= 5) {
@@ -47,15 +78,14 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
         int mx = column(g.mouseX()), mz = row(g.mouseY());
         boolean hover = inside(g.mouseX(), g.mouseY());
         int r = (int) Math.max(1, step * .32);
-        if (edit && hover) {
+        if (!scenery) decor(g, route, false);
+        if (edit && hover && tools.tool() == RouteTools.Tool.ROAD) {
             var last = route.path().getLast();
             boolean aligned = last.x() == mx || last.z() == mz;
             if (!route.markers() && aligned) {
                 int a = x(mx), b = y(mz), u = x(last.x()), v = y(last.z());
                 g.fill(Math.min(a, u) - r, Math.min(b, v) - r, Math.max(a, u) + r, Math.max(b, v) + r, 0xFF28675F);
             }
-            int color = route.markers() || aligned || route.corner(route.index(mx, mz)) ? 0xFF8DF8D6 : 0xFFFF9983;
-            g.outline(x(mx - .5), y(mz - .5), Math.max(1, (int) step), Math.max(1, (int) step), color);
         }
         for (int i = 1; i < route.path().size(); i++) {
             var a = route.path().get(i - 1);
@@ -76,13 +106,20 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
                 }
             }
         }
+        if (route.layers() != null) {
+            for (var p : route.layers().tiles()) {
+                if (p.part() == Part.SLOPE) cell(g, p.x(), p.z(), 0xFF37A48D, .12);
+                else if (p.part() == Part.BRIDGE) cell(g, p.x(), p.z(), 0xFF5CC8E9, .15);
+            }
+        }
+        if (scenery) decor(g, route, true);
         for (int i = 0; i < route.path().size(); i++) {
             var p = route.path().get(i);
             boolean end = i == 0 || i == route.path().size() - 1;
             if (!end && !route.markers() && !route.corner(i)) continue;
             int x = x(p.x()), y = y(p.z());
-            int radius = (int) Math.max(1, step * .43);
-            boolean over = edit && hover && mx == p.x() && mz == p.z();
+            int radius = (int) Math.max(end ? 4 : 1, Math.round(step * .43));
+            boolean over = edit && tools.tool() == RouteTools.Tool.ROAD && hover && mx == p.x() && mz == p.z();
             int color = end ? 0xFF82E4C2 : route.markers() ? 0xFFCCDFE5 : 0xFFFFC764;
             g.fill(x - radius, y - radius, x + radius, y + radius, over ? 0xFFFFFFFF : color);
             if (route.corner(i)) {
@@ -98,10 +135,30 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
             }
             String label = i == 0 ? "S" : end ? "F" : Integer.toString(i);
             int size = font.width(label);
-            if (radius >= 5 && size < 2 * radius) {
-                g.text(font, label, x - size / 2, y - 4, 0xFF122734, false);
+            if (radius >= 4 && size < 2 * radius) {
+                float scale = Math.min(1, (radius * 2 - 1) / 9f);
+                g.pose().pushMatrix();
+                g.pose().translate(x, y).scale(scale);
+                g.text(font, label, -size / 2, -4, 0xFF122734, false);
+                g.pose().popMatrix();
                 if (p.y() != 0) g.text(font, (p.y() > 0 ? "+" : "") + p.y(), x, y - radius - 9, 0xFFFFFFFF);
             }
+        }
+        if (edit && tools.start() >= 0) {
+            var pin = route.path().get(tools.start());
+            cell(g, pin.x(), pin.z(), 0xFFFFD77B, .08);
+        }
+        if (edit && hover) {
+            var candidate = tools.preview(route, mx, mz);
+            if (candidate != null && tools.tool() == RouteTools.Tool.BRIDGE) {
+                int end = route.index(mx, mz), first = tools.start() < 0 ? end : tools.start();
+                for (int i = Math.min(first, end) - 2; i <= Math.max(first, end) + 2; i++) {
+                    var p = candidate.layers().tiles().get(i);
+                    cell(g, p.x(), p.z(), p.part() == Part.BRIDGE ? 0xBC9EEBFF : 0xBC77FFC1, .1);
+                }
+            }
+            int color = candidate == null ? 0xFFFF9983 : 0xFF8DF8D6;
+            g.outline(x(mx - .5), y(mz - .5), Math.max(2, (int) step), Math.max(2, (int) step), color);
         }
         g.disableScissor();
         g.outline(left, top, w, h, 0xFF355765);

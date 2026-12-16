@@ -5,6 +5,8 @@ import VroomKit.challenge.LocalWork.*;
 import VroomKit.challenge.RouteDraft;
 import VroomKit.challenge.Studio;
 import VroomKit.challenge.Studio.*;
+import VroomKit.challenge.Track.Part;
+import VroomKit.client.RouteTools.Tool;
 import VroomKit.challenge.WorkCodec;
 import VroomKit.challenge.WorkFiles;
 import VroomKit.workshop.Materials;
@@ -37,6 +39,7 @@ final class StudioScreen extends PanelScreen {
     private Page page;
     private RouteDraft route;
     private StudioMap map;
+    private RouteTools tools = new RouteTools();
     private EditBox name, credit;
     private CarItemModel.Frame car;
     private WorkshopCamera camera = WorkshopCamera.HOME;
@@ -109,6 +112,7 @@ final class StudioScreen extends PanelScreen {
 
     private void change(Page next) {
         page = next;
+        tools = new RouteTools();
         raw = false;
         name = credit = null;
         scroll = maxScroll = 0;
@@ -232,9 +236,21 @@ final class StudioScreen extends PanelScreen {
                 rebuildWidgets();
             });
         }
+        if (canBuild()) {
+            int width = span / Tool.values().length;
+            for (var tool : Tool.values()) {
+                var key = "tool." + id(tool);
+                button(key, t(key), info + width * tool.ordinal(), top + 5, width - 2, 19, tools.tool() == tool, () -> {
+                    tools.select(tool);
+                    error = "";
+                    rebuildWidgets();
+                }).active = tool != tools.tool();
+            }
+            if (tools.tool() == Tool.SCENERY) palette();
+        }
         if (route != null && route.markers()) {
             button("goal", t(route.stop() ? "stop" : "pass"), info, bottom - 72, span, 19, false, () -> {
-                route = new RouteDraft(route.path(), true, !route.stop());
+                route = tools.change(route, new RouteDraft(route.path(), true, !route.stop()));
                 rebuildWidgets();
             });
         }
@@ -242,6 +258,32 @@ final class StudioScreen extends PanelScreen {
                 : view.revisable() ? Action.REVISE : Action.FORK;
         if (view.revisable()) footer(0, 2, "copy", () -> save(Action.FORK));
         footer(view.revisable() ? 1 : 0, view.revisable() ? 2 : 1, action == Action.REVISE ? "revise" : "save", () -> save(action));
+    }
+
+    private boolean canBuild() {
+        return route != null && !route.markers() && route.path().size() > 1;
+    }
+
+    private void palette() {
+        int unit = span / RouteTools.PALETTE.size();
+        int offset = info + (span - unit * RouteTools.PALETTE.size()) / 2;
+        for (int i = 0; i < RouteTools.PALETTE.size(); i++) {
+            var part = RouteTools.PALETTE.get(i);
+            var stack = Materials.stack(part.item);
+            addRenderableWidget(new Choice("part." + part.item, stack.getHoverName(), offset + i * unit,
+                    top + 111, unit - 1, 22, false, () -> {
+                tools.material(part);
+                error = "";
+            }) {
+                @Override protected void extractContents(GuiGraphicsExtractor g) {
+                    int x = getX(), y = getY();
+                    g.fill(x, y, x + getWidth(), y + 22, isHighlighted() ? HOVER : CARD);
+                    if (tools.material() == part) g.outline(x, y, getWidth(), 22, MINT);
+                    g.fakeItem(stack, x + getWidth() / 2 - 8, y + 3);
+                    if (isHovered()) g.setTooltipForNextFrame(label, g.mouseX(), g.mouseY());
+                }
+            });
+        }
     }
 
     private void save(Action action) {
@@ -261,7 +303,7 @@ final class StudioScreen extends PanelScreen {
     private void rotate() {
         if (route == null) return;
         if (page == Page.DETAIL) turns = (turns + 1) & 3;
-        route = route.rotate();
+        route = page == Page.EDIT ? tools.change(route, route.rotate()) : route.rotate();
         refit();
     }
 
@@ -273,14 +315,18 @@ final class StudioScreen extends PanelScreen {
     private void drawAt(double x, double y, boolean remove) {
         try {
             boolean single = route.path().size() == 1;
-            var next = route.click(map.column(x), map.row(y), remove);
+            var next = tools.click(route, map.column(x), map.row(y), remove);
+            error = "";
             if (next.equals(route)) return;
             route = next;
-            error = "";
-            if (work == null && single != (route.path().size() == 1)) rebuildWidgets();
+            if (single != (route.path().size() == 1)) rebuildWidgets();
             else if (route.path().stream().anyMatch(p -> !map.inside(map.x(p.x()), map.y(p.z())))) refit();
         } catch (IllegalArgumentException invalid) {
-            error = "invalid";
+            error = switch (tools.tool()) {
+                case ROAD -> route.layers() == null ? "invalid" : "invalid_layer";
+                case BRIDGE -> remove ? "occupied_bridge" : "invalid_bridge";
+                case SCENERY -> remove ? "support" : "invalid_decor";
+            };
         }
     }
 
@@ -326,7 +372,7 @@ final class StudioScreen extends PanelScreen {
             int i = route.index(map.column(x), map.row(y));
             if (page == Page.EDIT && route.markers() && i > 0) {
                 try {
-                    route = route.elevation(i, dy > 0 ? 1 : -1);
+                    route = tools.change(route, route.elevation(i, dy > 0 ? 1 : -1));
                     error = "";
                 } catch (IllegalArgumentException bad) {
                     error = "invalid";
@@ -343,10 +389,21 @@ final class StudioScreen extends PanelScreen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (event.isEscape() && page != Page.LIST) {
+            if (page == Page.EDIT && tools.cancel()) {
+                error = "";
+                return true;
+            }
             back();
             return true;
         }
         if (!(getFocused() instanceof EditBox) && map != null && page != Page.EXPORT) {
+            if (page == Page.EDIT && event.hasControlDown()
+                    && (event.key() == InputConstants.KEY_Z || event.key() == InputConstants.KEY_Y)) {
+                route = tools.history(route, event.key() == InputConstants.KEY_Y || event.hasShiftDown());
+                error = "";
+                rebuildWidgets();
+                return true;
+            }
             if (event.key() == InputConstants.KEY_R) {
                 if (!event.repeat()) rotate();
                 return true;
@@ -369,10 +426,11 @@ final class StudioScreen extends PanelScreen {
         } else {
             var heading = switch (page) {
                 case EXPORT -> t("preview");
-                case EDIT -> t(car != null ? "car_shell" : route.markers() ? "route_markers" : "flat_route");
+                case EDIT -> t(car != null ? "car_shell" : route.markers() ? "route_markers"
+                        : route.layers() == null ? "flat_route" : "scene_route");
                 default -> Component.literal(work.title());
             };
-            line(g, heading, left + 63, top + 10, w - 75, WHITE);
+            line(g, heading, left + 63, top + 10, page == Page.EDIT && canBuild() ? w / 2 - 64 : w - 75, WHITE);
             if (page == Page.EXPORT) export(g);
             else {
                 preview(g);
@@ -401,7 +459,7 @@ final class StudioScreen extends PanelScreen {
             g.fill(left + 10, top + 37, divider - 2, bottom - 53, WELL);
             TurntableRenderer.extract(g, car, null, camera, left + 10, y, divider - 2, y + size);
         } else {
-            map.draw(g, font, route, page == Page.EDIT);
+            map.draw(g, font, route, page == Page.EDIT ? tools : null);
             if (map.inside(g.mouseX(), g.mouseY())) {
                 g.requestCursor(page == Page.EDIT && !drag ? CursorTypes.CROSSHAIR : CursorTypes.RESIZE_ALL);
             }
@@ -411,13 +469,30 @@ final class StudioScreen extends PanelScreen {
     private void editor(GuiGraphicsExtractor g) {
         line(g, t("name"), info, top + 37, span, GREY);
         line(g, t("alias"), info, top + 74, span, GREY);
-        boolean newStart = work == null && route.path().size() == 1;
-        if (!newStart) {
-            var caption = car == null ? t("count", route.path().size()) : t("private");
-            fit(g, caption, info + span / 2, top + 121, span, MINT);
+        int center = info + span / 2;
+        if (tools.tool() == Tool.SCENERY) {
+            var part = tools.material();
+            var selected = Materials.stack(part.item).getHoverName();
+            boolean over = map.inside(g.mouseX(), g.mouseY());
+            int x = map.column(g.mouseX()), z = map.row(g.mouseY());
+            var topPiece = over ? route.top(x, z) : null;
+            var next = over ? t("height", selected, route.base(x, z, part)) : selected;
+            fit(g, next, center, top + 144, span, MINT);
+            if (topPiece != null) {
+                var old = Materials.stack(topPiece.part().item).getHoverName();
+                fit(g, t("remove", old, topPiece.y()), center, bottom - 62, span, GOLD);
+            } else fit(g, t("layers", route.path().size(), route.props().size()), center, bottom - 62, span, GREY);
+        } else if (work != null || route.path().size() != 1) {
+            var caption = car != null ? t("private") : route.props().isEmpty() ? t("count", route.path().size())
+                    : t("layers", route.path().size(), route.props().size());
+            fit(g, caption, center, top + 121, span, MINT);
+            if (route != null && h >= 266) fit(g, t("pan"), center, top + 143, span, GREY);
+            if (canBuild()) fit(g, t(tools.tool() == Tool.BRIDGE ? "approach" : "undo"), center, bottom - 62, span, GREY);
         }
-        if (h >= 266 && route != null) fit(g, t("pan"), info + span / 2, top + 143, span - 2, GREY);
-        status(g, t(car != null ? "anonymous_help" : route.markers() ? "pins_help" : "road_help"));
+        String hint = tools.tool() == Tool.SCENERY ? "decor_help"
+                : tools.tool() == Tool.BRIDGE ? tools.start() < 0 ? "bridge_help" : "bridge_end"
+                : car != null ? "anonymous_help" : route.markers() ? "pins_help" : "road_help";
+        status(g, t(hint));
     }
 
     private void detail(GuiGraphicsExtractor g) {
@@ -473,7 +548,7 @@ final class StudioScreen extends PanelScreen {
             var parent = work.parent();
             int count = switch (work.design()) {
                 case Body body -> body.shell().pieces().size();
-                case Road road -> road.track().tiles().size();
+                case Road road -> road.track().tiles().size() + road.track().props().size();
                 case Pins pins -> pins.points().size();
             };
             line(g, Component.literal(work.title()), x, y, width, WHITE);
