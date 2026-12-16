@@ -127,7 +127,7 @@ record DrivingSurface(ServerLevel level, List<AABB> road) {
         double dz = Math.abs(Math.cos(s.yaw())) * (span - WIDTH) / 2;
         var sweep = bounds(s).inflate(dx, 0, dz).expandTowards(0, span - s.tuning().height(), 0);
         return level.getWorldBorder().isWithinBounds(sweep) && level.noCollision(car, sweep)
-                && !level.containsAnyLiquid(sweep);
+                && !level.containsAnyLiquid(sweep) && nearby(s).stream().noneMatch(sweep::intersects);
     }
 
     private static AABB bounds(State s) {

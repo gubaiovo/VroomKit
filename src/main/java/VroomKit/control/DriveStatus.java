@@ -34,7 +34,7 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
             StreamCodec.ofMember(DriveStatus::write, DriveStatus::new);
 
     private DriveStatus(RegistryFriendlyByteBuf in) {
-        this(in.readUUID(), in.readVarInt(), MODE.decode(in), in.readUtf(8), in.readUtf(5),
+        this(in.readUUID(), in.readVarInt(), MODE.decode(in), in.readUtf(24), in.readUtf(5),
                 in.readFloat(), in.readFloat(), in.readBoolean(), in.readVarInt(), SIGNAL.decode(in),
                 CONDITION.decode(in), in.readBoolean() ? in.readBlockPos() : null, NOTICE.decode(in));
     }
@@ -43,7 +43,7 @@ public record DriveStatus(UUID token, int display, Mode mode, String code, Strin
         out.writeUUID(token);
         out.writeVarInt(display);
         MODE.encode(out, mode);
-        out.writeUtf(code, 8);
+        out.writeUtf(code, 24);
         out.writeUtf(heading, 5);
         out.writeFloat(speed);
         out.writeFloat(distance);

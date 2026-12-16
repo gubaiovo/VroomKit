@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -28,7 +30,7 @@ final class ToyRenderer {
             Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "toys"));
     private static final Map<UUID, Frame> installed = new LinkedHashMap<>();
     private static Frame ghost;
-    private record Frame(ToyLayout layout, ToyMesh mesh, Check issue) {}
+    private record Frame(ToyLayout layout, ToyMesh mesh, Check issue, List<AABB> obstacles) {}
     private static final int DARK = 0xFF1C3543, WHITE = 0xFFFFF0BC, MINT = 0xFF4AD9BC, GOLD = 0xFFFFAD32;
 
     private ToyRenderer() {}
@@ -78,7 +80,16 @@ final class ToyRenderer {
                         p.getY() + 1.01f, p.getZ() + 1.01f, 0xADFE464E);
             }
         }
-        return new Frame(layout, mesh, preview);
+        return new Frame(layout, mesh, preview, preview == null ? layout.deck() : List.of());
+    }
+
+    static double cameraDistance(Vec3 pivot, Vec3 target, double max) {
+        var area = new AABB(pivot, target).inflate(.075);
+        max = DriveCamera.beforeObstacles(pivot, target, area, CourseRenderer.obstacles(), max);
+        for (var site : installed.values()) {
+            max = DriveCamera.beforeObstacles(pivot, target, area, site.obstacles, max);
+        }
+        return max;
     }
 
     private static void bridge(ToyMesh mesh, ToyLayout layout) {

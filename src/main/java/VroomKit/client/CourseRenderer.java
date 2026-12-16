@@ -4,6 +4,9 @@ import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Site;
 import VroomKit.challenge.TrialStatus;
+import VroomKit.challenge.TrackShape;
+import java.util.List;
+import net.minecraft.world.phys.AABB;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -21,6 +24,7 @@ final class CourseRenderer {
             Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "course"));
     private record Frame(Site site, Check preview, int passed, boolean finished, CourseMesh mesh) {}
     private static Site active;
+    private static List<AABB> obstacles = List.of();
     private static Frame cached;
     private static TrialStatus progress;
 
@@ -28,6 +32,7 @@ final class CourseRenderer {
 
     static void receive(Site site) {
         active = site.origin() == null ? null : site;
+        obstacles = active == null ? List.of() : TrackShape.boxes(site.origin(), site.stage().layout(site.turns()).track());
         progress = null;
     }
 
@@ -42,10 +47,12 @@ final class CourseRenderer {
     }
 
     static Site active() { return active; }
+    static List<AABB> obstacles() { return obstacles; }
     static TrialStatus progress() { return progress; }
 
     static void clear() {
         active = null;
+        obstacles = List.of();
         progress = null;
         cached = null;
     }

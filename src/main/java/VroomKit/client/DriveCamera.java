@@ -3,6 +3,8 @@ package VroomKit.client;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.level.ClipContext;
+import java.util.List;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -56,7 +58,7 @@ public final class DriveCamera {
     private static Vec3 clipped(LocalPlayer player, Vec3 pivot, Vec3 target) {
         var offset = target.subtract(pivot);
         double length = offset.length();
-        double max = length;
+        double max = ToyRenderer.cameraDistance(pivot, target, length);
         // Sweep the near-plane corners as well as the line of sight through doors and under shelves.
         for (int i = 0; i <= 8; i++) {
             var from = i == 8 ? pivot : pivot.add(corner(i, 1), corner(i, 2), corner(i, 4));
@@ -65,6 +67,18 @@ public final class DriveCamera {
             if (hit.getType() != HitResult.Type.MISS) max = Math.min(max, from.distanceTo(hit.getLocation()) - 0.03);
         }
         return pivot.add(offset.scale(Math.max(0, max) / length));
+    }
+
+    /** A projected gatehouse or bridge has no vanilla collision shape for Level.clip to see. */
+    static double beforeObstacles(Vec3 pivot, Vec3 target, AABB area, List<AABB> boxes, double max) {
+        for (var box : boxes) {
+            if (!box.intersects(area)) continue;
+            var expanded = box.inflate(.07);
+            if (expanded.contains(pivot)) return 0;
+            var point = expanded.clip(pivot, target);
+            if (point.isPresent()) max = Math.min(max, Math.max(0, pivot.distanceTo(point.get()) - .03));
+        }
+        return max;
     }
 
     private static double corner(int index, int bit) {
