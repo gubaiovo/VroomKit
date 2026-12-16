@@ -4,6 +4,7 @@ import VroomKit.VroomKitMod;
 import VroomKit.challenge.LocalWork.Pin;
 import VroomKit.challenge.LocalWork.Pins;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -36,15 +37,40 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
 
     public List<BlockPos> supports() {
         if (end != null) return List.of(origin, end);
-        if (track != null) return track.tiles().stream().map(t -> origin.offset(t.x(), 0, t.z())).toList();
+        if (track != null) {
+            var base = new LinkedHashSet<BlockPos>();
+            for (var t : track.tiles()) {
+                if (t.part() != Track.Part.BRIDGE || t.low() == 0) base.add(origin.offset(t.x(), 0, t.z()));
+            }
+            for (var p : track.props()) if (p.y() == 0) base.add(origin.offset(p.x(), 0, p.z()));
+            return List.copyOf(base);
+        }
         return pins.points().stream().map(p -> origin.offset(p.x(), p.y(), p.z())).toList();
+    }
+
+    /** Check every occupied voxel including headroom and the upper half of a wall or lamp. */
+    public List<BlockPos> clearance() {
+        if (end != null) return span().clearance().stream().sorted().toList();
+        if (track == null || !track.layered()) return supports();
+        var cells = new LinkedHashSet<>(supports());
+        for (var t : track.tiles()) {
+            for (int y = (int) t.low(); y < t.high() + 1; y++) cells.add(origin.offset(t.x(), y, t.z()));
+        }
+        for (var p : track.props()) {
+            for (int y = p.y(); y < p.y() + p.part().height; y++) cells.add(origin.offset(p.x(), y, p.z()));
+        }
+        return List.copyOf(cells);
+    }
+
+    public BlockPos tray() {
+        var end = track.tiles().getLast();
+        return origin.offset(end.x(), 0, end.z());
     }
 
     public List<AABB> deck() {
         if (end != null) return span().deck();
         if (track == null) return List.of();
-        return supports().stream().map(p -> new AABB(p.getX(), p.getY(), p.getZ(),
-                p.getX() + 1, p.getY() + Span.THICKNESS, p.getZ() + 1)).toList();
+        return TrackShape.boxes(origin, track);
     }
 
     public static ToyLayout read(RegistryFriendlyByteBuf in) {
@@ -53,10 +79,21 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
         if (kind == 2) return bridge(new Span(anchor, in.readBlockPos()));
         int count = in.readVarInt();
         if (count < 2 || count > Track.LIMIT) throw new IllegalArgumentException("Invalid layout length");
-        if (kind == 0) {
+        if (kind == 0 || kind == 3) {
             var tiles = new ArrayList<Track.Tile>();
-            for (int i = 0; i < count; i++) tiles.add(new Track.Tile(in.readByte(), in.readByte(), in.readEnum(Track.Part.class)));
-            return new ToyLayout(anchor, new Track(tiles), null, null);
+            for (int i = 0; i < count; i++) {
+                tiles.add(new Track.Tile(in.readByte(), in.readByte(), in.readEnum(Track.Part.class),
+                        kind == 3 ? in.readUnsignedByte() : 0, kind == 3 ? in.readUnsignedByte() : 0));
+            }
+            int scenery = kind == 3 ? in.readVarInt() : 0;
+            if (scenery < 0 || scenery > Track.PROP_LIMIT) throw new IllegalArgumentException("Invalid scenery count");
+            var props = new ArrayList<Track.Prop>();
+            for (int i = 0; i < scenery; i++) {
+                props.add(new Track.Prop(in.readByte(), in.readUnsignedByte(), in.readByte(), in.readEnum(Track.Part.class)));
+            }
+            var track = new Track(tiles, props);
+            if (track.layered() != (kind == 3)) throw new IllegalArgumentException("Wrong layout version");
+            return at(anchor, new LocalWork.Road(track));
         }
         if (kind != 1 || count > Pins.LIMIT) throw new IllegalArgumentException("Invalid marker count");
         var points = new ArrayList<Pin>();
@@ -70,12 +107,26 @@ public record ToyLayout(BlockPos origin, Track track, Pins pins, BlockPos end) {
             out.writeByte(2);
             out.writeBlockPos(end);
         } else if (track != null) {
-            out.writeByte(0);
+            boolean layered = track.layered();
+            out.writeByte(layered ? 3 : 0);
             out.writeVarInt(track.tiles().size());
             for (var tile : track.tiles()) {
                 out.writeByte(tile.x());
                 out.writeByte(tile.z());
                 out.writeEnum(tile.part());
+                if (layered) {
+                    out.writeByte(tile.fromHalf());
+                    out.writeByte(tile.toHalf());
+                }
+            }
+            if (layered) {
+                out.writeVarInt(track.props().size());
+                for (var p : track.props()) {
+                    out.writeByte(p.x());
+                    out.writeByte(p.y());
+                    out.writeByte(p.z());
+                    out.writeEnum(p.part());
+                }
             }
         } else {
             out.writeByte(1);

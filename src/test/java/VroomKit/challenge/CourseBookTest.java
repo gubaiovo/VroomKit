@@ -36,6 +36,40 @@ class CourseBookTest {
         }
     }
 
+    @Test void installedScenesShareCollisionAndHeightWithTheLoanAndHaveTheCorrectTray() {
+        var base = new BlockPos(-3, 70, 129);
+        for (var stage : Official.ALL) for (int turn = 0; turn < 4; turn++) {
+            var track = stage.layout(turn).track().relativeToStart();
+            var layout = ToyLayout.at(base, new LocalWork.Road(track));
+            var message = new ToyLayout.Update(token, layout, 0, false);
+            ToyLayout.Update.CODEC.encode(buffer, message);
+            assertEquals(message, ToyLayout.Update.CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+            assertEquals(TrackShape.boxes(base, track), layout.deck());
+            var tray = track.tiles().getLast();
+            assertEquals(base.offset(tray.x(), 0, tray.z()), layout.tray());
+            var space = layout.clearance();
+            assertTrue(space.containsAll(layout.supports()));
+            for (var p : track.props()) {
+                assertTrue(space.contains(base.offset(p.x(), (int) Math.ceil(p.y() + p.part().height) - 1, p.z())));
+            }
+            for (var t : track.tiles()) {
+                assertTrue(space.contains(base.offset(t.x(), (int) Math.ceil(t.high()), t.z())));
+            }
+        }
+    }
+
+    @Test void anElevatedBridgeDoesNotNeedDirtOrDeleteExistingTerrainBeneathIt() {
+        var track = RouteDraft.start(false).click(10, 0, false).bridge(4, 6);
+        var base = new BlockPos(50, 12, -2);
+        var empty = ToyLayout.at(base, track.design());
+        assertFalse(empty.clearance().contains(base.east(5)));
+        assertTrue(empty.clearance().contains(base.east(5).above()));
+        var grass = ToyLayout.at(base, track.decorate(5, 0, Track.Part.MEADOW, false).design());
+        assertTrue(grass.supports().contains(base.east(5)));
+        assertTrue(grass.clearance().contains(base.east(5)));
+    }
+
     @Test
     void trialUpdatesPreserveGateStopAndFeedback() {
         for (var hint : TrialStatus.Hint.values()) {

@@ -43,7 +43,7 @@ final class ToySites {
             this.id = id;
             this.layout = layout;
             supports = layout.supports();
-            cells = layout.end() == null ? supports : layout.span().clearance().stream().sorted().toList();
+            cells = layout.clearance();
             deck = layout.deck();
         }
 
@@ -101,7 +101,7 @@ final class ToySites {
         void progress(ServerPlayer player, State car) {
             if (!visible || layout.end() != null) return;
             if (layout.track() != null) {
-                boolean next = light.update(car != null && StopLight.contains(supports.getLast(), car));
+                boolean next = light.update(car != null && StopLight.contains(layout.tray(), car));
                 if (lit != next) {
                     lit = next;
                     sync(player);
