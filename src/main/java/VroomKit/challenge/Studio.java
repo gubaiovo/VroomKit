@@ -17,7 +17,7 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
                      String notice) implements CustomPacketPayload {
     public static final UUID DROP = new UUID(0, 0);
     public static final int PAGE = 5;
-    private static final int DOCUMENT = 24 * 1024;
+    static final int DOCUMENT = 24 * 1024;
     public enum Tab { SHELF, FILES, SITES }
     public enum Mode { LIST, DETAIL, IMPORT, CONFLICT, SHELL }
     public enum Action { SHELF, FILES, SITES, PICK, DROP, ACCEPT, CREATE, REVISE, FORK, BUILD, EXPORT, CLOSE }

@@ -36,21 +36,37 @@ public final class WorkFiles {
     }
 
     public LocalWork read(String name) throws IOException {
+        return LocalWork.read(content(selected(name)));
+    }
+
+    public WorkCodec.Preview preview(String name) throws IOException {
+        return WorkCodec.preview(content(selected(name)));
+    }
+
+    private Path selected(String name) throws IOException {
         verify();
         Path selected = root.resolve(name);
         if (!root.equals(selected.getParent()) || !name.equals(selected.getFileName().toString())) {
             throw new IOException("Expected a file in the blueprints folder");
         }
-        return dropped(selected);
+        return selected;
     }
 
     /** Only for a single file the player just dropped into the game window. */
     public static LocalWork dropped(Path file) throws IOException {
+        return LocalWork.read(content(file));
+    }
+
+    public static WorkCodec.Preview preview(Path file) throws IOException {
+        return WorkCodec.preview(content(file));
+    }
+
+    private static String content(Path file) throws IOException {
         if (!json(file)) throw new IOException("Select one local JSON file");
         try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             var data = input.readNBytes(LocalWork.MAX_BYTES + 1);
             if (data.length > LocalWork.MAX_BYTES) throw new IOException("Blueprint too large");
-            return LocalWork.read(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString());
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString();
         }
     }
 

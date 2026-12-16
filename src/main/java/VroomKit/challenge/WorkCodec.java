@@ -10,7 +10,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 import static VroomKit.challenge.RouteJson.*;
 
@@ -29,7 +32,28 @@ public final class WorkCodec {
         }
     }
 
+    /** Optional decor can only be substituted in a preview. No external identifier reaches the registry. */
+    public record Preview(LocalWork work, String document, Map<String, Track.Part> replacements) {
+        public Preview { replacements = Map.copyOf(replacements); }
+    }
+
+    private static final Pattern EXTERNAL = Pattern.compile("[a-z0-9_]{1,16}:[a-z_][a-z0-9_]{0,23}");
+
     static LocalWork read(String json) {
+        return decode(json, null);
+    }
+
+    public static Preview preview(String json) {
+        var replacements = new LinkedHashMap<String, Track.Part>();
+        var work = decode(json, replacements);
+        String document = replacements.isEmpty() ? work.json() : parse(json).toString();
+        if (document.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > Studio.DOCUMENT) {
+            throw new Invalid(Issue.BOUNDS);
+        }
+        return new Preview(work, document, replacements);
+    }
+
+    private static LocalWork decode(String json, Map<String, Track.Part> replacements) {
         try {
             var root = parse(json);
             if (!root.has("schema")) throw new Invalid(Issue.VERSION);
@@ -38,6 +62,7 @@ public final class WorkCodec {
             if (schema != 1 && !(schema == 2 && kind.equals("car_shell"))) throw new Invalid(Issue.VERSION);
             switch (kind) {
                 case "flat_route" -> checkFields(root, "parts");
+                case "scene_route" -> checkFields(root, "parts", "props");
                 case "route_markers" -> checkFields(root, "points", "goal");
                 case "car_shell" -> {
                     if (schema == 1) checkFields(root, "board", "paint", "tires", "pieces");
@@ -51,6 +76,7 @@ public final class WorkCodec {
             }
             var design = switch (kind) {
                 case "flat_route" -> road(root);
+                case "scene_route" -> scene(root, replacements);
                 case "route_markers" -> pins(root);
                 case "car_shell" -> body(root, schema);
                 default -> throw new Invalid(Issue.VERSION);
@@ -107,6 +133,84 @@ public final class WorkCodec {
         } catch (IllegalArgumentException bad) {
             throw new Invalid(Issue.PATH);
         }
+    }
+
+    private static Track.Part part(String id, boolean decor) {
+        try {
+            var type = Track.Part.fromId(id);
+            require(type.scenery() == decor);
+            return type;
+        } catch (IllegalArgumentException bad) {
+            throw new Invalid(Issue.PART);
+        }
+    }
+
+    // Fixed-size tuples keep the longest allowed design inside a single request.
+    private static Road scene(JsonObject root, Map<String, Track.Part> replacements) {
+        var tiles = new ArrayList<Track.Tile>();
+        var props = new ArrayList<Track.Prop>();
+        try {
+            for (var entry : array(root, "parts", -1)) {
+                require(entry.isJsonArray() && entry.getAsJsonArray().size() == 5);
+                var row = entry.getAsJsonArray();
+                tiles.add(new Track.Tile(number(row.get(0)), number(row.get(1)), part(text(row.get(4)), false),
+                        number(row.get(2)), number(row.get(3))));
+            }
+            for (var entry : array(root, "props", -1)) {
+                require(entry.isJsonArray());
+                var row = entry.getAsJsonArray();
+                require(row.size() == 4 || row.size() == 5);
+                var id = text(row.get(3));
+                Track.Part material;
+                if (row.size() == 4) {
+                    material = part(id, true);
+                } else {
+                    if (replacements == null || !EXTERNAL.matcher(id).matches() || id.startsWith("vroomkit:")
+                            || id.startsWith("minecraft:")) throw new Invalid(Issue.DEPENDENCY);
+                    material = part(text(row.get(4)), true);
+                    var prior = replacements.putIfAbsent(id, material);
+                    if (prior != null && prior != material || replacements.size() > Studio.PAGE) {
+                        throw new Invalid(Issue.DEPENDENCY);
+                    }
+                }
+                props.add(new Track.Prop(number(row.get(0)), number(row.get(1)), number(row.get(2)), material));
+            }
+        } catch (Invalid rejected) {
+            throw rejected;
+        } catch (IllegalArgumentException malformed) {
+            throw new Invalid(Issue.BOUNDS);
+        }
+        try {
+            var track = new Track(tiles, props);
+            require(track.layered());
+            return new Road(track);
+        } catch (IllegalArgumentException bad) {
+            throw new Invalid(Issue.PATH);
+        }
+    }
+
+    private static void writeScene(JsonObject root, Track track) {
+        var tiles = new JsonArray();
+        for (var t : track.tiles()) {
+            var row = new JsonArray();
+            row.add(t.x());
+            row.add(t.z());
+            row.add(t.fromHalf());
+            row.add(t.toHalf());
+            row.add(t.part().id);
+            tiles.add(row);
+        }
+        root.add("parts", tiles);
+        var props = new JsonArray();
+        for (var p : track.props()) {
+            var row = new JsonArray();
+            row.add(p.x());
+            row.add(p.y());
+            row.add(p.z());
+            row.add(p.part().id);
+            props.add(row);
+        }
+        root.add("props", props);
     }
 
     private static Pins pins(JsonObject root) {
@@ -186,6 +290,7 @@ public final class WorkCodec {
         root.add("requires", dependencies);
         var pieces = new JsonArray();
         switch (work.design()) {
+            case Road road when road.track().layered() -> writeScene(root, road.track());
             case Road road -> {
                 for (var tile : road.track().tiles()) {
                     var part = xyz("offset", tile.x(), 0, tile.z());

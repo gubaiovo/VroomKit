@@ -147,7 +147,7 @@ public final class StudioPage {
         } else if (request.action() == Action.CREATE && mode == Mode.SHELL) {
             stored = new LocalWork(base.key(), draft.title(), draft.credit(), base.parent(), base.design());
         } else if (base != null && (mode == Mode.DETAIL || mode == Mode.CONFLICT)
-                && draft.design().kind().equals(base.design().kind())) {
+                && draft.compatible(base)) {
             if (request.action() == Action.REVISE && session.view.revisable() && shelf.canRevise(base)) {
                 stored = base.revise(draft.title(), draft.credit(), draft.design());
                 db.save(shelf.revise(base, stored));

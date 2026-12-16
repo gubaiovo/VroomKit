@@ -64,7 +64,7 @@ record WorkShelf(UUID owner, List<Entry> entries) {
     WorkShelf revise(LocalWork base, LocalWork next) {
         if (!canRevise(base) || !next.key().workId().equals(base.key().workId())
                 || next.key().revision() != base.key().revision() + 1 || !Objects.equals(base.parent(), next.parent())
-                || !base.design().kind().equals(next.design().kind())) throw new IllegalArgumentException("Fork required");
+                || !base.compatible(next)) throw new IllegalArgumentException("Fork required");
         return add(next, true);
     }
 

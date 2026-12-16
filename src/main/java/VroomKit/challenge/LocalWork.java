@@ -67,20 +67,33 @@ public record LocalWork(Key key, String title, String credit, Parent parent, Des
         Map<String, Integer> bill();
     }
 
+    public static LocalWork example(Official stage) {
+        var layout = stage.layout(0).track().relativeToStart();
+        return new LocalWork(new Key("wk_example_" + stage.key(), stage.manifest().version()),
+                stage.title(), "VroomKit", null, new Road(layout));
+    }
+
+    public boolean compatible(LocalWork other) {
+        return design.getClass() == other.design.getClass();
+    }
+
     public record Road(Track track) implements Design {
         public Road {
             var first = track.tiles().getFirst();
             if (first.x() != 0 || first.z() != 0) throw new IllegalArgumentException("Expected a local launch");
         }
-        @Override public String kind() { return "flat_route"; }
+        @Override public String kind() { return track.layered() ? "scene_route" : "flat_route"; }
+
+        public boolean hasScenery() { return !track.props().isEmpty(); }
+        public Road roadOnly() { return hasScenery() ? new Road(track.roadOnly()) : this; }
         @Override public Map<String, Integer> bill() {
             var result = new LinkedHashMap<String, Integer>();
-            for (var tile : track.tiles()) result.merge(tile.part().id.substring("vroomkit:".length()), 1, Integer::sum);
+            track.bill().forEach((part, count) -> result.put(part.item, count));
             return Map.copyOf(result);
         }
 
         public Road clockwise() {
-            return new Road(new Track(track.tiles().stream().map(t -> new Track.Tile(-t.z(), t.x(), t.part())).toList()));
+            return new Road(track.clockwise(0));
         }
 
         /** Reflect the suffix across the approach to a bend, retaining all segment lengths. */
@@ -91,10 +104,10 @@ public record LocalWork(Key key, String title, String credit, Parent parent, Des
             boolean alongX = corner.x() != tiles.get(index - 1).x();
             for (int i = index + 1; i < tiles.size(); i++) {
                 var tile = tiles.get(i);
-                tiles.set(i, new Track.Tile(alongX ? tile.x() : 2 * corner.x() - tile.x(),
-                        alongX ? 2 * corner.z() - tile.z() : tile.z(), tile.part()));
+                tiles.set(i, tile.at(alongX ? tile.x() : 2 * corner.x() - tile.x(),
+                        alongX ? 2 * corner.z() - tile.z() : tile.z()));
             }
-            return new Road(new Track(tiles));
+            return new Road(new Track(tiles, track.props()));
         }
     }
 

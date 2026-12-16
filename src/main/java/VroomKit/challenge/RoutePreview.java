@@ -1,6 +1,6 @@
 package VroomKit.challenge;
 
-/** Legacy catalog preview accepts only the flat road format, using the shared strict validator. */
+/** Read-only road preview (flat or layered), using the shared strict validator. */
 public record RoutePreview(String title, Track track) {
     public static final int MAX_BYTES = LocalWork.MAX_BYTES;
 
