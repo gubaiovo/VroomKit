@@ -292,8 +292,7 @@ final class WorkshopScreen extends Screen {
     }
 
     private boolean visible(Control control) {
-        boolean decision = control.key.equals("cancel_swap") || control.key.equals("use_swap");
-        if (decision || setup.comparing()) return decision;
+        if (!setup.activePage(control.key)) return false;
         if (control.key.equals("previous") && view.previous().isEmpty()) return false;
         if (control.key.equals("auto")) return tool != Tool.SETUP;
         if (setupChoice(control)) return tool == Tool.SETUP;

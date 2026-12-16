@@ -27,6 +27,11 @@ final class WorkshopSetup {
 
     WorkshopSetup(Draft draft) { this.draft = draft; }
 
+    boolean activePage(String key) {
+        boolean decision = key.equals("cancel_swap") || key.equals("use_swap");
+        return comparing() == decision;
+    }
+
     Review review() { return review; }
     boolean comparing() { return review != null; }
     Shell body() { return comparing() ? review.next.body() : draft.current(); }
