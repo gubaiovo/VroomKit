@@ -125,12 +125,14 @@ public record LocalWork(Key key, String title, String credit, Parent parent, Des
             this(shell, paint, Tuning.standard(shell.board(), tires));
         }
         public Tires tires() { return tuning.tires(); }
-        public boolean legacy() { return tuning.equals(Tuning.standard(Tuning.Board.SHORT, tires())); }
+        public boolean legacy() {
+            return !paint.equals("honey") && tuning.equals(Tuning.standard(Tuning.Board.SHORT, tires()));
+        }
 
         public Body {
             if (shell.board() != tuning.board()) throw new IllegalArgumentException("Wrong board");
             shell.checked();
-            if (!Set.of("amber", "cyan", "red", "mint", "cobalt", "ivory").contains(paint)) {
+            if (!Set.of("amber", "cyan", "red", "mint", "cobalt", "ivory", "honey").contains(paint)) {
                 throw new IllegalArgumentException("Unknown paint");
             }
         }

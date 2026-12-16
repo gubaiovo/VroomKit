@@ -759,5 +759,11 @@
   "block.vroomkit.roof": "屋顶片",
   "block.vroomkit.ridge": "地形块",
   "vroomkit.guide.tab.scenery": "场景",
-  "vroomkit.guide.tip.scenery": "散件可单独摆放。路灯和屋墙要留两格高，屋顶能跨在门洞上方。"
+  "vroomkit.guide.tip.scenery": "散件可单独摆放。路灯和屋墙要留两格高，屋顶能跨在门洞上方。",
+
+  "vroomkit.garage.color.honey": "蜂蜜黄",
+  "vroomkit.garage.series.bee": "C02  ·  蜜蜂号",
+  "vroomkit.rewards.bee": "蜜蜂号整车",
+  "vroomkit.course.model.bee": "蜜蜂号",
+  "vroomkit.course.model.sprout": "豆芽号"
 }

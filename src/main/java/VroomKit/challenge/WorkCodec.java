@@ -147,7 +147,9 @@ public final class WorkCodec {
             pieces.add(new Piece(part, number(xyz.get(0)), number(xyz.get(2)), number(xyz.get(1)), number(obj.get("turn"))));
         }
         try {
-            return new Body(new Shell(pieces, tuning.board()), text(root.get("paint")), tuning);
+            var body = new Body(new Shell(pieces, tuning.board()), text(root.get("paint")), tuning);
+            require(schema != 1 || body.legacy());
+            return body;
         } catch (IllegalArgumentException bad) {
             throw new Invalid(Issue.SHELL);
         }

@@ -759,5 +759,11 @@
   "block.vroomkit.roof": "Roof panel",
   "block.vroomkit.ridge": "Landscape block",
   "vroomkit.guide.tab.scenery": "Scenery",
-  "vroomkit.guide.tip.scenery": "Place pieces separately. Leave two blocks for walls and lamps. A roof can span a doorway."
+  "vroomkit.guide.tip.scenery": "Place pieces separately. Leave two blocks for walls and lamps. A roof can span a doorway.",
+
+  "vroomkit.garage.color.honey": "Honey",
+  "vroomkit.garage.series.bee": "C02  ·  Honeybee",
+  "vroomkit.rewards.bee": "Honeybee car",
+  "vroomkit.course.model.bee": "Honeybee",
+  "vroomkit.course.model.sprout": "Sprout"
 }

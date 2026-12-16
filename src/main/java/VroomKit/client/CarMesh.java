@@ -51,6 +51,7 @@ final class CarMesh extends ToyMesh {
         var mesh = new CarMesh(shell.board(), spring);
         int color = switch (paint) {
             case "mint" -> 0xFF64DFC1;
+            case "honey" -> 0xFFFFC627;
             case "cobalt" -> 0xFF3861D7;
             case "ivory" -> 0xFFFFE6BF;
             case "cyan" -> 0xFF5CC9F1;
@@ -103,6 +104,8 @@ final class CarMesh extends ToyMesh {
             if (piece.y() > through) continue;
             int tint = switch (paint) {
                 case "mint" -> piece.y() >= 3 ? 0xFFFFEEC3 : color;
+                case "honey" -> (piece.y() == 0 && (piece.z() == 5 || piece.z() == 9 || piece.z() == 13)
+                        || piece.y() == 3 && piece.z() == 8) ? 0xFF493039 : color;
                 case "cobalt" -> piece.y() >= 3 || piece.z() >= 12 ? 0xFF52D8F8 : color;
                 case "ivory" -> piece.y() >= 3 ? 0xFFD5836C : color;
                 default -> color;

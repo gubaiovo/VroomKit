@@ -13,9 +13,9 @@ import java.util.regex.Pattern;
 record Vehicle(Id id, UUID owner, long holderVersion, State state, String name, Spec spec,
                Optional<Blueprint.Key> source, Plate plate, Origin origin) {
     enum State { BOXED, DEPLOYED }
-    enum Paint { AMBER, CYAN, RED, MINT, COBALT, IVORY }
+    enum Paint { AMBER, CYAN, RED, MINT, COBALT, IVORY, HONEY }
     enum Origin {
-        STARTER, DESIGN, SPROUT, COMET, PAPER_MOON, REBUILT, LONG_STARTER, SHORT_FRAME, LONG_FRAME;
+        STARTER, DESIGN, SPROUT, COMET, PAPER_MOON, REBUILT, LONG_STARTER, SHORT_FRAME, LONG_FRAME, BEE;
 
         Spec starter() {
             return switch (this) {
