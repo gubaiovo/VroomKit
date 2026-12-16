@@ -10,8 +10,7 @@ import static VroomKit.client.WorkshopPlan.AUTO;
 
 /** Top and side projections use the same coordinates as the car mesh. Positive Z goes toward the tail. */
 final class WorkshopDiagram {
-    static final int GX = 230, GY = 54, CELL = 15;
-    static final int RIGHT = GX + CELL * Shell.LENGTH, BOTTOM = GY + CELL * Shell.WIDTH;
+    static final int GX = 230, GY = 54, RIGHT = 440, BOTTOM = 174;
     static final int PAPER = 0xFFF2F6EC, MUTED = 0xFFB1C9D2, DARK = 0xFF101F2D;
     static final int GOLD = 0xFFFFCB64, MINT = 0xFF66E8BF, BAD = 0xFFFF7786;
     private static final int INK = 0xFF0A1622;
@@ -30,19 +29,21 @@ final class WorkshopDiagram {
         };
     }
 
-    static void plan(GuiGraphicsExtractor g, Draft draft, int layer, WorkshopPlan.Placement target) {
-        g.fill(GX - 1, GY - 1, RIGHT + 1, BOTTOM + 1, INK);
+    static void plan(GuiGraphicsExtractor g, Draft draft, WorkshopPlan.Grid grid,
+                     int layer, WorkshopPlan.Placement target) {
+        g.fill(grid.left() - 1, grid.top() - 1, grid.right() + 1, grid.bottom() + 1, INK);
         for (int x = 0; x < Shell.WIDTH; x++) {
-            for (int z = 0; z < Shell.LENGTH; z++) {
-                int u = RIGHT - (z + 1) * CELL, v = GY + x * CELL;
-                var reserved = Shell.reserved(x, z, Math.max(0, layer));
+            for (int z = 0; z < grid.columns(); z++) {
+                int u = grid.right() - (z + 1) * grid.size(), v = grid.top() + x * grid.size();
+                var reserved = Shell.reserved(draft.current().board(), x, z, Math.max(0, layer));
+                int cx = u + grid.size() / 2, cy = v + grid.size() / 2;
                 if (reserved == null) {
-                    g.fill(u, v, u + CELL - 1, v + CELL - 1, 0xFF294556);
-                    g.fill(u + 5, v + 5, u + 9, v + 9, 0xFF426479);
-                    g.fill(u + 5, v + 5, u + 9, v + 6, 0xFF588097);
+                    g.fill(u, v, u + grid.size() - 1, v + grid.size() - 1, 0xFF294556);
+                    g.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFF426479);
+                    g.fill(cx - 2, cy - 2, cx + 2, cy - 1, 0xFF588097);
                 } else {
-                    g.fill(u, v, u + CELL - 1, v + CELL - 1, 0xFF1D2B3B);
-                    g.fill(u + 4, v + 6, u + 10, v + 8, 0xFF637180);
+                    g.fill(u, v, u + grid.size() - 1, v + grid.size() - 1, 0xFF1D2B3B);
+                    g.fill(cx - 3, cy - 1, cx + 3, cy + 1, 0xFF637180);
                 }
             }
         }
@@ -54,27 +55,27 @@ final class WorkshopDiagram {
             for (int i = 0; i < pieces.size(); i++) {
                 var p = pieces.get(i);
                 if (p.y() != y) continue;
-                int u = RIGHT - (p.z() + p.length()) * CELL, v = GY + p.x() * CELL;
+                int u = grid.right() - (p.z() + p.length()) * grid.size(), v = grid.top() + p.x() * grid.size();
                 boolean issue = draft.issues().containsKey(i);
-                part(g, p, u, v, CELL, issue ? BAD : color(p.part()));
+                part(g, p, u, v, grid.size(), issue ? BAD : color(p.part()));
                 if (p.top() <= layer) {
-                    g.fill(u, v, u + p.length() * CELL - 1, v + p.width() * CELL - 1, 0xB60D1C2A);
+                    g.fill(u, v, u + p.length() * grid.size() - 1, v + p.width() * grid.size() - 1, 0xB60D1C2A);
                 }
             }
         }
         // A disconnected part may sit entirely above this slice, or underneath another piece.
         for (int index : draft.issues().keySet()) {
             var p = pieces.get(index);
-            int x = RIGHT - p.z() * CELL, y = GY + p.x() * CELL;
+            int x = grid.right() - p.z() * grid.size(), y = grid.top() + p.x() * grid.size();
             g.fill(x - 9, y, x, y + 9, INK);
             g.fill(x - 7, y + 1, x - 2, y + 6, BAD);
         }
-        if (target != null) footprint(g, target);
+        if (target != null) footprint(g, grid, target);
     }
 
-    static void highlight(GuiGraphicsExtractor g, Piece piece, boolean removing) {
-        int right = RIGHT - piece.z() * CELL, top = GY + piece.x() * CELL;
-        int w = piece.length() * CELL - 1, h = piece.width() * CELL - 1, left = right - w - 1;
+    static void highlight(GuiGraphicsExtractor g, WorkshopPlan.Grid grid, Piece piece, boolean removing) {
+        int right = grid.right() - piece.z() * grid.size(), top = grid.top() + piece.x() * grid.size();
+        int w = piece.length() * grid.size() - 1, h = piece.width() * grid.size() - 1, left = right - w - 1;
         if (!removing) {
             g.outline(left, top, w, h, INK);
             g.outline(left + 1, top + 1, w - 2, h - 2, MINT);
@@ -88,17 +89,17 @@ final class WorkshopDiagram {
         g.fill(cx - 3, cy - 1, cx + 4, cy + 1, PAPER);
     }
 
-    private static void footprint(GuiGraphicsExtractor g, WorkshopPlan.Placement target) {
+    private static void footprint(GuiGraphicsExtractor g, WorkshopPlan.Grid grid, WorkshopPlan.Placement target) {
         var p = target.piece();
-        int right = RIGHT - p.z() * CELL, top = GY + p.x() * CELL;
-        int w = p.length() * CELL, h = p.width() * CELL, left = right - w;
+        int right = grid.right() - p.z() * grid.size(), top = grid.top() + p.x() * grid.size();
+        int w = p.length() * grid.size(), h = p.width() * grid.size(), left = right - w;
         int accent = target.allowed() ? MINT : BAD;
-        g.enableScissor(GX - 1, GY - 1, RIGHT + 1, BOTTOM + 1);
+        g.enableScissor(grid.left() - 1, grid.top() - 1, grid.right() + 1, grid.bottom() + 1);
         g.fill(left, top, right, top + h, target.allowed() ? 0x9050F8CE : 0xACF45368);
         g.outline(left - 1, top - 1, w + 1, h + 1, INK);
         g.outline(left, top, w - 1, h - 1, accent);
         g.outline(left + 1, top + 1, w - 3, h - 3, accent);
-        if (w >= 2 * CELL && h >= 2 * CELL) {
+        if (w >= 2 * grid.size() && h >= 2 * grid.size()) {
             int cx = left + w / 2, cy = top + h / 2;
             g.fill(cx - 9, cy - 9, cx + 9, cy + 9, INK);
             if (!target.allowed()) cross(g, cx, cy, accent);
@@ -117,13 +118,15 @@ final class WorkshopDiagram {
     static void side(GuiGraphicsExtractor g, WorkshopPlan plan, int y, int left, int top,
                      WorkshopPlan.Placement target) {
         var p = target == null ? null : target.piece();
-        for (int z = 0; z < Shell.LENGTH; z++) {
-            int u = left + 2 * (Shell.LENGTH - 1 - z);
+        int count = plan.grid.columns();
+        for (int z = 0; z < count; z++) {
+            int u = left + 28 * (count - 1 - z) / count;
+            int end = left + 28 * (count - z) / count;
             boolean filled = plan.occupied(z, y);
             boolean over = p != null && y >= p.y() && y < p.top() && z >= p.z() && z < p.z() + p.length();
             int color = over ? target.allowed() ? MINT : BAD : filled ? 0xFF8EAFBF : 0xFF476274;
             int h = over ? 5 : filled ? 3 : 1;
-            g.fill(u, top + 5 - h, u + 2, top + 5 + h, color);
+            g.fill(u, top + 5 - h, end, top + 5 + h, color);
         }
     }
 
@@ -135,7 +138,7 @@ final class WorkshopDiagram {
         g.fill(u, v + 1, u + 1, v + h - 2, 0x42FFFFFF);
         g.fill(u, v + h - 2, u + w, v + h, 0x48091D2D);
         g.fill(u + w - 1, v + 1, u + w, v + h - 2, 0x30091D2D);
-        if (cell == CELL) {
+        if (cell >= 12) {
             for (int i = 1; i < p.length(); i++) {
                 g.fill(u + i * cell - 1, v + 1, u + i * cell, v + h - 2, 0x200B2132);
             }

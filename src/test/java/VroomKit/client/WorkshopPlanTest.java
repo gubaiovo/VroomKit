@@ -13,6 +13,27 @@ import static VroomKit.workshop.Shell.Conflict.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WorkshopPlanTest {
+    @Test void everyLongStudMapsToOneCell() {
+        var board = VroomKit.motion.Tuning.Board.LONG;
+        var shell = new Shell(List.of(new Piece(LIGHT, 3, 17, 0, 0)), board).checked();
+        var plan = new WorkshopPlan(shell);
+        var grid = plan.grid;
+        assertEquals(18, grid.columns());
+        assertEquals(0, plan.pick(3, 17, 0));
+        assertTrue(plan.occupied(17, 0));
+        assertTrue(plan.preview(LIGHT, 3, 17, 0, -1).allowed());
+        assertEquals(Shell.Conflict.WHEEL, plan.preview(LIGHT, 1, 16, 0, 0).conflict());
+        assertEquals(Shell.Conflict.EDGE, plan.preview(BRICK, 3, 17, 0, 0).conflict());
+        assertFalse(grid.contains(grid.left() - 1, grid.top()));
+        assertFalse(grid.contains(grid.right(), grid.top()));
+        for (int z = 0; z < 18; z++) for (int x = 0; x < Shell.WIDTH; x++) {
+            int px = grid.right() - (z + 1) * grid.size(), py = grid.top() + x * grid.size();
+            assertTrue(grid.contains(px, py));
+            assertEquals(x, grid.row(py));
+            assertEquals(z, grid.column(px));
+        }
+    }
+
     @Test
     void autoUsesTheHighestSupportAnywhereUnderTheRotatedPiece() {
         var plan = new WorkshopPlan(new Shell(List.of(new Piece(BRICK, 3, 6, 0, 0))).checked());

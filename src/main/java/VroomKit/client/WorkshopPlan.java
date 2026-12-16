@@ -20,15 +20,31 @@ final class WorkshopPlan {
     private Placement cached;
     private int cachedLayer;
     private final int[] profile = new int[Shell.LAYERS];
-    private final int[] cells = new int[Shell.LAYERS * Shell.WIDTH * Shell.LENGTH];
+    private final int[] cells;
+    final Grid grid;
+
+    /** The same rectangle drives drawing, scissoring, hover and click. */
+    record Grid(int columns, int size) {
+        int left() { return 335 - columns * size / 2; }
+        int right() { return left() + columns * size; }
+        int top() { return 114 - Shell.WIDTH * size / 2; }
+        int bottom() { return top() + Shell.WIDTH * size; }
+        int row(int y) { return (y - top()) / size; }
+        int column(int x) { return columns - 1 - (x - left()) / size; }
+        boolean contains(int x, int y) {
+            return x >= left() && x < right() && y >= top() && y < bottom();
+        }
+    }
 
     WorkshopPlan(Shell shell) {
         this.shell = shell;
+        grid = new Grid(shell.length(), 216 / shell.length());
+        cells = new int[Shell.LAYERS * Shell.WIDTH * shell.length()];
         Arrays.fill(cells, -1);
         for (int i = 0; i < shell.pieces().size(); i++) {
             var p = shell.pieces().get(i);
             for (int y = p.y(); y < Math.min(Shell.LAYERS, p.top()); y++) {
-                for (int z = p.z(); z < Math.min(Shell.LENGTH, p.z() + p.length()); z++) {
+                for (int z = p.z(); z < Math.min(shell.length(), p.z() + p.length()); z++) {
                     profile[y] |= 1 << z;
                     for (int x = p.x(); x < Math.min(Shell.WIDTH, p.x() + p.width()); x++) {
                         cells[index(x, z, y)] = i;
@@ -42,8 +58,8 @@ final class WorkshopPlan {
         return (profile[layer] & (1 << z)) != 0;
     }
 
-    private static int index(int x, int z, int y) {
-        return (y * Shell.LENGTH + z) * Shell.WIDTH + x;
+    private int index(int x, int z, int y) {
+        return (y * shell.length() + z) * Shell.WIDTH + x;
     }
 
     // On a manual slice the dimmed support is a reference only. It must not be removable through the slice.
@@ -95,6 +111,6 @@ final class WorkshopPlan {
         // Use the same clearance and connectivity rules as saving, without changing the draft or its history.
         var pieces = new ArrayList<>(shell.pieces());
         pieces.add(next);
-        return new Placement(next, new Shell(pieces).conflicts().get(pieces.size() - 1), false);
+        return new Placement(next, new Shell(pieces, shell.board()).conflicts().get(pieces.size() - 1), false);
     }
 }

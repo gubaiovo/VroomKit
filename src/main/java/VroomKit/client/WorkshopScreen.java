@@ -180,11 +180,11 @@ final class WorkshopScreen extends Screen {
         selectLayer(WorkshopPlan.step(layer, snapped, direction));
     }
 
-    private boolean grid() { return inside(mx, my, GX, GY, RIGHT - GX, BOTTOM - GY); }
-    private int row() { return (my - GY) / CELL; }
-    private int column() { return Shell.LENGTH - 1 - (mx - GX) / CELL; }
+    private boolean grid() { return tool != Tool.SETUP && plan.grid.contains(mx, my); }
+    private int row() { return plan.grid.row(my); }
+    private int column() { return plan.grid.column(mx); }
     private boolean table() { return inside(mx, my, 10, 52, 208, 138); }
-    private boolean rail() { return inside(mx, my, RAIL, GY, 50, BOTTOM - GY); }
+    private boolean rail() { return tool != Tool.SETUP && inside(mx, my, RAIL, GY, 50, BOTTOM - GY); }
     private int railLayer() { return Shell.LAYERS - 1 - (my - GY) / ROW; }
 
     private int directions() {
@@ -485,8 +485,8 @@ final class WorkshopScreen extends Screen {
         fit(g, heading, GX, 39, 152, PAPER);
         right(g, t("front"), RIGHT - 17, 39, GOLD);
         arrow(g, RIGHT - 7, 43, 0, GOLD);
-        WorkshopDiagram.plan(g, draft, layer, target);
-        if (highlighted != null) WorkshopDiagram.highlight(g, highlighted, tool == Tool.REMOVE);
+        WorkshopDiagram.plan(g, draft, plan.grid, layer, target);
+        if (highlighted != null) WorkshopDiagram.highlight(g, plan.grid, highlighted, tool == Tool.REMOVE);
         for (int y = 0; y < Shell.LAYERS; y++) {
             int v = GY + ROW * (Shell.LAYERS - 1 - y);
             boolean hover = rail() && railLayer() == y;
