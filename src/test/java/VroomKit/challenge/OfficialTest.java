@@ -73,7 +73,7 @@ class OfficialTest {
         var design = copyRoute();
         var preview = RoutePreview.read(design.toString());
         assertEquals(Official.C01.manifest().parts(), preview.track().bill());
-        assertEquals(1, Official.values().length);
+        assertTrue(Official.ALL.contains(Official.C01));
         for (String key : List.of("official", "script", "reward", "world", "car", "account", "cases", "id")) {
             var extra = design.deepCopy();
             extra.addProperty(key, "vroomkit:c01");
@@ -85,9 +85,9 @@ class OfficialTest {
         part.remove("reward");
         part.addProperty("part", "vroomkit:series_key");
         assertThrows(IllegalArgumentException.class, () -> RoutePreview.read(design.toString()));
-        assertThrows(IllegalArgumentException.class, () -> Official.validate(copyRoute().toString()));
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c01", copyRoute()));
         assertThrows(IllegalArgumentException.class, () -> RoutePreview.read(source().toString()));
-        assertEquals(1, Official.values().length);
+        assertTrue(Official.ALL.contains(Official.C01));
     }
 
     @Test
@@ -102,6 +102,35 @@ class OfficialTest {
         design.addProperty("schema", 1);
         design.addProperty("title", "§4hidden");
         assertThrows(IllegalArgumentException.class, () -> RoutePreview.read(design.toString()));
+    }
+
+    @Test
+    void flowerBridgeChecksEveryPropAndTheWholeCarBeforeAdmittingTheTemplate() {
+        var bee = Official.find("vroomkit:c02", 1);
+        var course = bee.manifest();
+        assertEquals(CourseCar.BEE, course.vehicle());
+        assertEquals(32, course.count());
+        assertEquals(List.of(4, 9, 13), course.checkpoints());
+        for (int i = 0; i < 4; i++) {
+            var layout = bee.layout(i);
+            assertEquals(21, layout.tiles().size());
+            assertEquals(11, layout.track().props().size());
+            assertEquals(3, layout.track().bill().get(BRIDGE));
+            assertEquals(3, layout.track().bill().get(MEADOW));
+            assertEquals(course.parts(), layout.track().bill());
+            assertEquals(layout, layout.clockwise().clockwise().clockwise().clockwise());
+        }
+        assertThrows(IllegalArgumentException.class, () -> Official.find("vroomkit:c02", 2));
+        assertThrows(IllegalArgumentException.class, () -> Official.find("vroomkit:local", 1));
+        var root = source("c02");
+        root.getAsJsonArray("props").remove(0);
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c02", root));
+        var slope = source("c02");
+        tile(slope, 2).addProperty("toHalf", 2);
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c02", slope));
+        var wrong = source("c02");
+        wrong.getAsJsonObject("car").getAsJsonObject("tuning").addProperty("spring", "low");
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c02", wrong));
     }
 
     private static JsonObject copyRoute() {
@@ -125,8 +154,10 @@ class OfficialTest {
         return input;
     }
 
-    private static JsonObject source() {
-        try (var stream = Official.class.getResourceAsStream("/vroomkit/challenges/c01.json")) {
+    private static JsonObject source() { return source("c01"); }
+
+    private static JsonObject source(String key) {
+        try (var stream = Official.class.getResourceAsStream("/vroomkit/challenges/" + key + ".json")) {
             assertNotNull(stream);
             return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException e) {
@@ -141,6 +172,6 @@ class OfficialTest {
     private static void reject(Consumer<JsonObject> edit) {
         var root = source();
         edit.accept(root);
-        assertThrows(IllegalArgumentException.class, () -> Official.validate(root.toString()));
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c01", root));
     }
 }

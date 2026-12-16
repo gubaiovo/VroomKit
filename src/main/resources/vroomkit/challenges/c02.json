@@ -1,0 +1,73 @@
+{
+  "format": "vroomkit.design.stage.v1",
+  "id": "vroomkit:c02",
+  "version": 1,
+  "title": "花坛架桥",
+  "sizeXYZ": [12, 4, 8],
+  "car": {
+    "id": "vroomkit:bee",
+    "name": "蜜蜂号",
+    "board": "long",
+    "body": "vroomkit:honey_bus",
+    "tuning": {
+      "tire": "tread",
+      "drive": "climb",
+      "spring": "high"
+    },
+    "whole": true
+  },
+  "track": [
+    {"x": 1, "z": 6, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:launch"},
+    {"x": 2, "z": 6, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 3, "z": 6, "fromHalf": 0, "toHalf": 1, "item": "vroomkit:track_slope"},
+    {"x": 4, "z": 6, "fromHalf": 1, "toHalf": 2, "item": "vroomkit:track_slope"},
+    {"x": 5, "z": 6, "fromHalf": 2, "toHalf": 2, "item": "vroomkit:bridge"},
+    {"x": 6, "z": 6, "fromHalf": 2, "toHalf": 2, "item": "vroomkit:bridge"},
+    {"x": 7, "z": 6, "fromHalf": 2, "toHalf": 2, "item": "vroomkit:bridge"},
+    {"x": 8, "z": 6, "fromHalf": 2, "toHalf": 1, "item": "vroomkit:track_slope"},
+    {"x": 9, "z": 6, "fromHalf": 1, "toHalf": 0, "item": "vroomkit:track_slope"},
+    {"x": 10, "z": 6, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:corner"},
+    {"x": 10, "z": 5, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 10, "z": 4, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 10, "z": 3, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 10, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:corner"},
+    {"x": 9, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 8, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 7, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 6, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 5, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 4, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:straight"},
+    {"x": 3, "z": 2, "fromHalf": 0, "toHalf": 0, "item": "vroomkit:light_tray"}
+  ],
+  "checkpoints": [4, 9, 13],
+  "props": [
+    {"x": 5, "z": 5, "y": 0, "item": "vroomkit:planter"},
+    {"x": 6, "z": 5, "y": 0, "item": "vroomkit:planter"},
+    {"x": 7, "z": 5, "y": 0, "item": "vroomkit:planter"},
+    {"x": 5, "z": 6, "y": 0, "item": "vroomkit:meadow"},
+    {"x": 6, "z": 6, "y": 0, "item": "vroomkit:meadow"},
+    {"x": 7, "z": 6, "y": 0, "item": "vroomkit:meadow"},
+    {"x": 5, "z": 7, "y": 0, "item": "vroomkit:planter"},
+    {"x": 6, "z": 7, "y": 0, "item": "vroomkit:planter"},
+    {"x": 7, "z": 7, "y": 0, "item": "vroomkit:planter"},
+    {"x": 4, "z": 1, "y": 0, "item": "vroomkit:lamp"},
+    {"x": 9, "z": 1, "y": 0, "item": "vroomkit:lamp"}
+  ],
+  "reward": {
+    "case": "vroomkit:starbridge_case",
+    "cases": 1,
+    "wholeCar": "vroomkit:bee",
+    "parts": {
+      "vroomkit:launch": 1,
+      "vroomkit:straight": 10,
+      "vroomkit:track_slope": 4,
+      "vroomkit:bridge": 3,
+      "vroomkit:corner": 2,
+      "vroomkit:light_tray": 1,
+      "vroomkit:planter": 6,
+      "vroomkit:meadow": 3,
+      "vroomkit:lamp": 2
+    }
+  },
+  "easterEgg": null
+}
