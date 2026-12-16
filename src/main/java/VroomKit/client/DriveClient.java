@@ -15,6 +15,7 @@ import VroomKit.control.DriveStatus;
 import VroomKit.control.DriveStatus.Condition;
 import VroomKit.control.DriveStatus.Mode;
 import VroomKit.control.DrivingRange;
+import VroomKit.ride.RideStatus;
 import VroomKit.workshop.CarCard;
 import VroomKit.workshop.Workbench;
 import java.util.UUID;
@@ -119,6 +120,7 @@ public final class DriveClient {
             event.register(TrialStatus.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(CourseBook.Site.TYPE, (packet, context) -> CourseRenderer.receive(packet));
             event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
+            event.register(RideStatus.TYPE, (packet, context) -> receive(packet));
             event.register(Workbench.View.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
                 if (game.player != null && driver == null) game.gui.setScreen(new WorkshopScreen(packet, GarageScreen.returnToCar(game)));
@@ -129,7 +131,8 @@ public final class DriveClient {
         });
         bus.addListener((RegisterHudLayersEvent event) ->
                 event.registerAboveAll(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "driver"), graphics -> {
-                    if (SitePreview.active()) SitePreview.current().render(graphics);
+                    if (RideClient.active()) RideClient.hud(graphics);
+                    else if (SitePreview.active()) SitePreview.current().render(graphics);
                     else if (Building.active()) Building.render(graphics);
                     else if (status != null && (status.mode() != Mode.PARK || age < 100)) {
                         DriveHud.render(graphics, status, view);
@@ -142,6 +145,7 @@ public final class DriveClient {
                 event.setCanceled(true);
             }
         });
+        RideClient.register(events);
         events.addListener(ToyRenderer::extract);
         events.addListener(ToyRenderer::submit);
         events.addListener(CourseRenderer::extract);
@@ -181,6 +185,29 @@ public final class DriveClient {
         });
     }
 
+    private static void lock(Minecraft game) {
+        driver = game.player;
+        previous = driver.input;
+        driver.input = LOCKED;
+        driver.setSprinting(false);
+        game.gameMode.stopDestroyBlock();
+        clear(game.options);
+    }
+
+    private static void receive(RideStatus next) {
+        var game = Minecraft.getInstance();
+        if (next.end()) {
+            if (RideClient.active() && next.token().equals(RideClient.status().token())) reset();
+            return;
+        }
+        if (game.player == null) return;
+        if (!RideClient.active() || !next.token().equals(RideClient.status().token())) {
+            reset();
+            lock(game);
+        }
+        RideClient.receive(next);
+    }
+
     private static void receive(DriveStatus next) {
         var game = Minecraft.getInstance();
         if (next.mode() == Mode.END) {
@@ -192,12 +219,7 @@ public final class DriveClient {
             reset();
             if (next.mode() == Mode.DRIVE) {
                 if (CourseRenderer.active() != null) view = DriveCamera.View.CHASE;
-                driver = game.player;
-                previous = driver.input;
-                driver.input = LOCKED;
-                driver.setSprinting(false);
-                game.gameMode.stopDestroyBlock();
-                clear(game.options);
+                lock(game);
             }
         }
         if (next.condition() == Condition.ROLLING && view == DriveCamera.View.ONBOARD) {
@@ -216,6 +238,17 @@ public final class DriveClient {
         boolean home = clicked(HANDBOOK);
         boolean undo = clicked(UNDO);
         boolean edge = clicked(EDGE);
+        if (RideClient.active()) {
+            if (game.player != driver || game.level == null) reset();
+            else if (game.isPaused() || game.gui.screen() != null || game.gui.overlay() != null) suspend();
+            else {
+                suspended = false;
+                if (cycle) RideClient.cycle();
+                if (exit || pack || game.options.keyShift.isDown()) send(PACK);
+                else send(recover ? RECOVER : sample(game.options));
+            }
+            return;
+        }
         SiteInput.capture(game);
         if (SitePreview.active()) {
             if (game.player == null || game.level == null) SiteInput.clear();
@@ -293,7 +326,8 @@ public final class DriveClient {
     }
 
     private static void send(int keys) {
-        ClientPacketDistributor.sendToServer(new DriveInput(status.token(), ++sequence, keys));
+        var token = RideClient.active() ? RideClient.status().token() : status.token();
+        ClientPacketDistributor.sendToServer(new DriveInput(token, ++sequence, keys));
     }
 
     private static void disconnect() {
@@ -305,6 +339,7 @@ public final class DriveClient {
     }
 
     private static void reset() {
+        RideClient.reset();
         if (driver != null) {
             if (driver.input == LOCKED) driver.input = previous;
             clear(Minecraft.getInstance().options);
@@ -319,9 +354,13 @@ public final class DriveClient {
         view = DriveCamera.View.EYES;
     }
 
+    public static boolean seatedView() { return RideClient.detached(); }
+    public static float bank(float partial) { return RideClient.roll(partial); }
+
     public static DriveCamera.Pose camera(float partialTick) {
         var game = Minecraft.getInstance();
         if (driver == null || driver != game.player || game.level == null) return null;
+        if (RideClient.active()) return RideClient.camera(driver, partialTick);
         var entity = game.level.getEntity(status.display());
         return DriveCamera.pose(view, driver, entity instanceof Display.ItemDisplay car ? car : null, partialTick);
     }

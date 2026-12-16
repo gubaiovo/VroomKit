@@ -1,10 +1,14 @@
 package VroomKit.control;
 
+import VroomKit.ride.RideKind;
+import VroomKit.ride.RidePose;
+import VroomKit.ride.RideStatus;
 import io.netty.buffer.Unpooled;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +23,20 @@ class DrivePacketTest {
     @AfterEach
     void releaseBuffer() {
         buffer.release();
+    }
+
+    @Test
+    void mountedFramesKeepTheOriginAndInvertedAnglesThroughPacking() {
+        var origin = new Vec3(-15342.5, -58, 230030.5);
+        for (var kind : RideKind.values()) for (var state : RidePose.State.values()) {
+            var pose = new RidePose(origin.add(0, 3.75, 4.25), -90, 185, 12.5, .125, state);
+            for (boolean end : new boolean[]{false, true}) {
+                var packet = new RideStatus(token, kind, origin, -90, pose, end);
+                RideStatus.CODEC.encode(buffer, packet);
+                assertEquals(packet, RideStatus.CODEC.decode(buffer));
+                assertFalse(buffer.isReadable());
+            }
+        }
     }
 
     @Test

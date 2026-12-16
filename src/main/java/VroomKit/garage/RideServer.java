@@ -1,0 +1,179 @@
+package VroomKit.garage;
+
+import VroomKit.control.DriveInput;
+import VroomKit.ride.LoopTrack;
+import VroomKit.ride.RideKind;
+import VroomKit.ride.RidePose;
+import VroomKit.ride.RideStatus;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import static VroomKit.control.DriveInput.*;
+
+/** Single-player only. The seat is a real passenger mount, never a saved entity or a second inventory. */
+final class RideServer {
+    private static final Map<MinecraftServer, RideServer> ACTIVE = new IdentityHashMap<>();
+    private final ServerPlayer owner;
+    private final ServerLevel level;
+    private final RideKit kit;
+    private final RideKind kind;
+    private final SeatReturn exit;
+    private final UUID token = UUID.randomUUID();
+    private final Seat seat;
+    private final Vec3 anchor;
+    private final float heading;
+    private LoopTrack track;
+    private int sequence, keys, silence;
+    private boolean suspended;
+
+    private static final class Seat extends Display.ItemDisplay {
+        Seat(ServerLevel level) {
+            super(EntityTypes.ITEM_DISPLAY, level);
+        }
+
+        // Exclude both normal entity saving and the separate RootVehicle field in player data.
+        @Override public boolean shouldBeSaved() { return false; }
+        @Override public boolean hasExactlyOnePlayerPassenger() { return false; }
+    }
+
+    private RideServer(ServerPlayer player, RideKit kit, Vec3 anchor, float heading, SeatReturn exit) {
+        owner = player;
+        level = owner.level();
+        this.kit = kit;
+        kind = kit.kind;
+        this.anchor = anchor;
+        this.heading = heading;
+        this.exit = exit;
+        track = new LoopTrack(anchor, heading);
+        seat = new Seat(level);
+        seat.snapTo(kind.seat(track.pose()), heading, 0);
+    }
+
+    static RideServer active(ServerPlayer player) {
+        var ride = ACTIVE.get(player.level().getServer());
+        return ride != null && ride.owner == player ? ride : null;
+    }
+
+    static void start(ServerPlayer player, RideKit kit, BlockPos pos) {
+        if (!DriveServer.allowed(player) || player.getMainHandItem().getItem() != kit
+                || player.containerMenu != player.inventoryMenu) {
+            player.sendOverlayMessage(CarKit.message("local"));
+            return;
+        }
+        if (DriveServer.busy(player) || SiteEditor.editing(player)) {
+            player.sendOverlayMessage(DriveServer.busyMessage(player));
+            return;
+        }
+        var exit = SeatReturn.capture(player);
+        if (SeatReturn.pending(player) || !exit.safe(player, exit.home())) {
+            player.sendOverlayMessage(RideKit.text("footing"));
+            return;
+        }
+        var anchor = Vec3.atBottomCenterOf(pos);
+        float heading = player.getDirection().toYRot();
+        if (!RideSpace.rails(player, anchor, heading)) {
+            player.sendOverlayMessage(RideKit.text(kit.kind.id + ".room"));
+            return;
+        }
+        var ride = new RideServer(player, kit, anchor, heading, exit);
+        if (!ride.level.addFreshEntity(ride.seat)) {
+            player.sendOverlayMessage(RideKit.text("closed"));
+            return;
+        }
+        exit.save(player, ride.kind.scale);
+        if (!player.startRiding(ride.seat, true, true)) {
+            ride.seat.discard();
+            SeatReturn.clear(player);
+            player.sendOverlayMessage(RideKit.text("closed"));
+            return;
+        }
+        ride.owner.resetFallDistance();
+        ACTIVE.put(ride.level.getServer(), ride);
+        ride.sync(false);
+    }
+
+    void input(DriveInput in) {
+        if (!in.validAfter(token, sequence)) return;
+        sequence = in.sequence();
+        if (in.keys() == EXIT || in.keys() == PACK) {
+            close(true, "packed");
+        } else if (in.keys() == SUSPEND) {
+            suspended = true;
+            keys = 0;
+        } else if (in.keys() == RECOVER || in.isMotion()) {
+            suspended = false;
+            silence = 0;
+            if (in.keys() == RECOVER) {
+                track = new LoopTrack(anchor, heading);
+                keys = 0;
+            } else keys = in.keys();
+        }
+    }
+
+    static void tick(MinecraftServer server) {
+        var ride = ACTIVE.get(server);
+        if (ride != null) ride.tick();
+        else if (server.getTickCount() % 5 == 0) {
+            for (var p : server.getPlayerList().getPlayers()) {
+                if (SeatReturn.pending(p)) SeatReturn.login(p);
+            }
+        }
+    }
+
+    private void tick() {
+        if (level.getServer().isPublished() || owner.level() != level || owner.isRemoved() || !owner.isAlive()
+                || owner.isSpectator() || owner.getVehicle() != seat || seat.isRemoved()
+                || owner.getMainHandItem().getItem() != kit) {
+            close(true, "packed");
+            return;
+        }
+        if (!RideSpace.rails(owner, anchor, heading)) {
+            close(true, "rail_removed");
+            return;
+        }
+        if (suspended) return;
+        if (++silence > 80) {
+            close(true, "closed");
+            return;
+        }
+        track.tick(silence <= 5 ? keys : 0);
+        RidePose pose = track.pose();
+        if ((pose.state() == RidePose.State.JUMP || pose.state() == RidePose.State.MISSED)
+                && !RideSpace.clear(owner, net.minecraft.world.phys.AABB.ofSize(pose.at().add(0, .3, 0), .85, .6, .85))) {
+            close(true, "rail_removed");
+            return;
+        }
+        seat.setPos(kind.seat(pose));
+        seat.positionRider(owner);
+        owner.resetFallDistance();
+        sync(false);
+    }
+
+    private void sync(boolean end) {
+        PacketDistributor.sendToPlayer(owner, new RideStatus(token, kind, anchor, heading, track.pose(), end));
+    }
+
+    void close(boolean notify, String reason) {
+        if (!ACTIVE.remove(level.getServer(), this)) return;
+        if (owner.getVehicle() == seat) owner.stopRiding();
+        seat.discard();
+        if (owner.level() == level && owner.isAlive() && !owner.isRemoved() && !owner.isPassenger()) {
+            if (!exit.restore(owner, track.pose().at())) reason = "sealed";
+        } else SeatReturn.clear(owner);
+        if (notify && !owner.isRemoved()) {
+            sync(true);
+            owner.sendOverlayMessage(RideKit.text(reason));
+        }
+    }
+
+    static void stop(MinecraftServer server) { ACTIVE.remove(server); }
+}

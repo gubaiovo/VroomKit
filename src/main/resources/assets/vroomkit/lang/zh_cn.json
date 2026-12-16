@@ -1078,5 +1078,26 @@
   "vroomkit.studio.first_missing": "图纸已保存 · 背包里没有直轨。可先选址或放其他件，复建不发奖。",
 
   "vroomkit.course.checking": "正在检查位置…",
-  "vroomkit.course.retry_after_check": "位置已检查，刚才没有开场。再按一次「放置并试跑」。"
+  "vroomkit.course.retry_after_check": "位置已检查，刚才没有开场。再按一次「放置并试跑」。",
+
+  "item.vroomkit.loop_racer": "回环轨道车",
+  "vroomkit.guide.tab.rides": "乘坐",
+  "vroomkit.guide.recipe.loop_racer": "回环轨道车 × 1\n铁轨 + 铁锭 + 铜锭 + 红石粉",
+  "vroomkit.guide.tip.rides": "主手持车右击平地入座。轨道向前铺 14 格，占右侧一列，收车时一并撤走。",
+  "vroomkit.ride.loop_racer.use": "主手右击平地 · 轨道向前 14 格，右侧再留一列",
+  "vroomkit.ride.loop_racer.room": "请朝开阔处放车 · 前方留 14 格长、向右共 2 格宽、上方 5 格高的平地",
+  "vroomkit.ride.footing": "先站稳在干燥平地上，给自己留一个安全出口。",
+  "vroomkit.ride.sealed": "附近没有安全落脚点，请清空上车处。",
+  "vroomkit.ride.closed": "未能保持乘坐，已停止驾驶。",
+  "vroomkit.ride.packed": "已下车收好，载具仍在原来的物品栏。",
+  "vroomkit.ride.rail_removed": "轨道失去支撑或被挡住，已撤轨收车。",
+  "vroomkit.ride.steady": "%1$s 切到随车视角  ·  %2$s 复位  ·  %3$s 收车",
+  "vroomkit.ride.onboard": "%1$s 切回稳定视角  ·  %2$s 复位  ·  %3$s 收车",
+  "vroomkit.ride.state.ready": "按住 %1$s 加速过环，飞出时保持直行",
+  "vroomkit.ride.state.guided": "%1$s 加速   %2$s 制动   直飞落到浅蓝轨",
+  "vroomkit.ride.state.loop": "回环中 · 按住 %1$s，出环后直飞",
+  "vroomkit.ride.state.jump": "已飞出 · 保持车头对正浅蓝轨",
+  "vroomkit.ride.state.caught": "已接轨 · 滑向终点",
+  "vroomkit.ride.state.missed": "没对上接轨点 · 按 %3$s 复位后加速直飞",
+  "vroomkit.ride.state.finish": "接轨成功 · 按 %3$s 再来一次"
 }

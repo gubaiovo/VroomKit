@@ -33,6 +33,7 @@ public record Handbook(String version, RewardReport report, Studio project) impl
         TRACKS("launch", "straight", "corner", "track_slope", "bridge", "span"),
         SCENERY("meadow", "ridge", "planter", "wall", "roof", "lamp"),
         BOX("tire_road", "tire_tread", "pocket_ramp", "light_tray"),
+        RIDES("loop_racer"),
         PRIZES("series_key");
 
         public final List<String> items;

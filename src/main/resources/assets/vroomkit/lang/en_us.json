@@ -1078,5 +1078,26 @@
   "vroomkit.studio.first_missing": "Drawing saved · No straights on hand. Choose a site or place other parts. No rewards.",
 
   "vroomkit.course.checking": "Checking site…",
-  "vroomkit.course.retry_after_check": "Site checked. Select Place and try again to start."
+  "vroomkit.course.retry_after_check": "Site checked. Select Place and try again to start.",
+
+  "item.vroomkit.loop_racer": "Loop Racer",
+  "vroomkit.guide.tab.rides": "Rides",
+  "vroomkit.guide.recipe.loop_racer": "Loop Racer × 1\nRail + iron + copper + redstone",
+  "vroomkit.guide.tip.rides": "Use on level ground. The track unfolds 14 blocks ahead and one to the right. Pack to lift it.",
+  "vroomkit.ride.loop_racer.use": "Use on flat ground · 14 blocks ahead, plus one lane to the right",
+  "vroomkit.ride.loop_racer.room": "Face a clear, level strip · 14 long × 2 wide to the right × 5 high",
+  "vroomkit.ride.footing": "Start on dry ground with room to stand when you return.",
+  "vroomkit.ride.sealed": "No safe landing yet. Clear the boarding area.",
+  "vroomkit.ride.closed": "The ride stopped. Use the toy to try again.",
+  "vroomkit.ride.packed": "Packed. Your ride is still in its original slot.",
+  "vroomkit.ride.rail_removed": "Track blocked or unsupported. The set has been packed.",
+  "vroomkit.ride.steady": "%1$s Onboard   %2$s Reset   %3$s Pack",
+  "vroomkit.ride.onboard": "%1$s Level view   %2$s Reset   %3$s Pack",
+  "vroomkit.ride.state.ready": "Hold %1$s through the loop. Stay straight over the gap.",
+  "vroomkit.ride.state.guided": "%1$s Power   %2$s Brake   Aim for the blue rails",
+  "vroomkit.ride.state.loop": "In the loop · Hold %1$s and fly straight",
+  "vroomkit.ride.state.jump": "Airborne · Line up with the blue rails",
+  "vroomkit.ride.state.caught": "Back on track · Roll to the finish",
+  "vroomkit.ride.state.missed": "Missed · %3$s to reset. Jump straight at speed.",
+  "vroomkit.ride.state.finish": "Clean landing · %3$s to ride again"
 }

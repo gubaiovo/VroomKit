@@ -11,6 +11,7 @@ import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveInput;
 import VroomKit.control.DriveStatus;
+import VroomKit.ride.RideStatus;
 import VroomKit.workshop.CarCard;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Workbench;
@@ -38,8 +39,10 @@ public final class DriveServer {
     private DriveServer() {}
 
     public static void register(IEventBus modBus) {
+        RideKit.register(CarKit.ITEMS);
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("27")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("28")
+                .playToClient(RideStatus.TYPE, RideStatus.CODEC)
                 .playToClient(Handbook.TYPE, Handbook.CODEC)
                 .playToClient(RewardReport.TYPE, RewardReport.CODEC)
                 .playToClient(CarCard.TYPE, CarCard.CODEC)
@@ -75,6 +78,11 @@ public final class DriveServer {
                 })
                 .playToServer(DriveInput.TYPE, DriveInput.CODEC, (packet, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
+                        var ride = RideServer.active(player);
+                        if (ride != null) {
+                            ride.input(packet);
+                            return;
+                        }
                         var session = current(player);
                         if (session != null) session.input(packet);
                     }
@@ -85,12 +93,16 @@ public final class DriveServer {
             var server = event.getServer();
             if (server.isPaused() || !server.tickRateManager().runsNormally()) return;
             var session = SESSIONS.get(server);
+            RideServer.tick(server);
             SiteEditor.tick(server);
             Placement.tick(server);
             ToySites.tick(server, session);
             if (session != null) session.tick();
         });
-        events.addListener((PlayerEvent.PlayerLoggedInEvent event) -> CourseJournal.login(event.getEntity()));
+        events.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            SeatReturn.login(event.getEntity());
+            CourseJournal.login(event.getEntity());
+        });
         events.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             close(event.getEntity(), false);
             ToySites.stop(event.getEntity().level().getServer());
@@ -101,6 +113,7 @@ public final class DriveServer {
         });
         events.addListener((PlayerEvent.PlayerRespawnEvent event) -> ToySites.load(event.getEntity()));
         events.addListener((ServerStoppedEvent event) -> {
+            RideServer.stop(event.getServer());
             SESSIONS.remove(event.getServer());
             GuideBook.stop(event.getServer());
             SeriesPage.stop(event.getServer());
@@ -120,7 +133,7 @@ public final class DriveServer {
     }
 
     static boolean busy(ServerPlayer player) {
-        return current(player) != null;
+        return current(player) != null || RideServer.active(player) != null;
     }
 
     static boolean loaned(ServerPlayer player) {
@@ -285,6 +298,8 @@ public final class DriveServer {
     }
 
     private static void close(ServerPlayer player, boolean notify) {
+        var ride = RideServer.active(player);
+        if (ride != null) ride.close(notify, "packed");
         SiteEditor.stop(player.level().getServer(), SiteEdit.Note.CLOSED);
         GuideBook.close(player);
         SeriesPage.stop(player.level().getServer());

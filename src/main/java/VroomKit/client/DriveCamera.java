@@ -55,7 +55,7 @@ public final class DriveCamera {
         return new Pose(clipped(player, center, mount), yaw, 9);
     }
 
-    private static Vec3 clipped(LocalPlayer player, Vec3 pivot, Vec3 target) {
+    static Vec3 clipped(LocalPlayer player, Vec3 pivot, Vec3 target) {
         var offset = target.subtract(pivot);
         double length = offset.length();
         double max = ToyRenderer.cameraDistance(pivot, target, length);

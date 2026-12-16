@@ -20,8 +20,8 @@ abstract class CameraHook {
     private void vroomkit$align(float partialTicks, CallbackInfo callback) {
         var pose = DriveClient.camera(partialTicks);
         if (pose == null) return;
-        detached = false;
-        setRotation(pose.yaw(), pose.pitch(), 0);
+        detached = DriveClient.seatedView();
+        setRotation(pose.yaw(), pose.pitch(), DriveClient.bank(partialTicks));
         setPosition(pose.position());
     }
 }
