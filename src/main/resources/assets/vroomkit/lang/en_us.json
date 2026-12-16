@@ -1026,7 +1026,7 @@
   "vroomkit.place.building": "Checking supplies and building…",
   "vroomkit.place.before_edit": "Choose a location first. Right-click to enter building mode.",
   "vroomkit.place.before_build": "This is a preview. Check the cost before right-clicking.",
-  "vroomkit.place.check_again": "Checking this spot. Confirm again when ready.",
+  "vroomkit.place.check_again": "No changes made. Confirm again when the check is complete.",
   "vroomkit.place.aim_ground": "Move closer and aim at the top of a block ahead.",
   "vroomkit.place.partial": "Right-click to open the drawing. Blocked slots cannot be filled.",
   "vroomkit.place.moved_cursor": "Spot moved or blocked. Aim at a clear spot and confirm again.",
@@ -1075,5 +1075,8 @@
   "vroomkit.rewards.practice_only": "This was a practice run. Switching modes cannot add rewards.",
   "vroomkit.rewards.unpaid": "No delivery recorded",
   "vroomkit.studio.first_ready": "Drawing saved · %s straights available. Start with one. Use your own parts, no rewards.",
-  "vroomkit.studio.first_missing": "Drawing saved · No straights on hand. Choose a site or place other parts. No rewards."
+  "vroomkit.studio.first_missing": "Drawing saved · No straights on hand. Choose a site or place other parts. No rewards.",
+
+  "vroomkit.course.checking": "Checking site…",
+  "vroomkit.course.retry_after_check": "Site checked. Select Place and try again to start."
 }

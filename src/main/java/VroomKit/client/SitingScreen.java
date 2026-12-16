@@ -34,7 +34,8 @@ abstract class SitingScreen extends Screen {
         return Component.translatable("vroomkit.place.edge." + side.name().toLowerCase(Locale.ROOT));
     }
 
-    Component direction(BlockPos pos) {
+    static Component direction(BlockPos pos) {
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
         var player = minecraft.player;
         double yaw = Math.toRadians(player.getYRot());
         double x = pos.getX() + .5 - player.getX(), z = pos.getZ() + .5 - player.getZ();
@@ -46,7 +47,7 @@ abstract class SitingScreen extends Screen {
         return key.getTranslatedKeyMessage();
     }
 
-    Component reason(Check check) {
+    static Component reason(Check check) {
         if (check.problem() == Problem.SELF && check.stand() != null) {
             return Component.translatable("vroomkit.course.step", direction(check.stand()), check.stand().toShortString());
         }

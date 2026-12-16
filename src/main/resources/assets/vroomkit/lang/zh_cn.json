@@ -1026,7 +1026,7 @@
   "vroomkit.place.building": "正在核对用料并搭建…",
   "vroomkit.place.before_edit": "现在只选位置。右键确认后才能搭拆。",
   "vroomkit.place.before_build": "当前只预览。请确认用料后再右键。",
-  "vroomkit.place.check_again": "正在检查位置，检查完成后请再确认。",
+  "vroomkit.place.check_again": "刚才未提交。等位置检查完成，再确认一次。",
   "vroomkit.place.aim_ground": "请走近空地，准星对准脚前方块的顶面。",
   "vroomkit.place.partial": "右键只展开图纸。被挡的格子暂时不能放。",
   "vroomkit.place.moved_cursor": "落点已变或受阻。对准可用位置再确认。",
@@ -1075,5 +1075,8 @@
   "vroomkit.rewards.practice_only": "这场是练习，没有奖励，切换模式也不会补发。",
   "vroomkit.rewards.unpaid": "本场无发放记录",
   "vroomkit.studio.first_ready": "图纸已保存 · 直轨已有 %s 段，可先放 1 段。自备用料，复建不发奖。",
-  "vroomkit.studio.first_missing": "图纸已保存 · 背包里没有直轨。可先选址或放其他件，复建不发奖。"
+  "vroomkit.studio.first_missing": "图纸已保存 · 背包里没有直轨。可先选址或放其他件，复建不发奖。",
+
+  "vroomkit.course.checking": "正在检查位置…",
+  "vroomkit.course.retry_after_check": "位置已检查，刚才没有开场。再按一次「放置并试跑」。"
 }

@@ -21,7 +21,7 @@ final class ChallengeScreen extends SitingScreen {
     private final Official stage;
     private final ItemStack car;
     private Survey survey;
-    private int turns, mx, my;
+    private int turns, mx, my, retryTicks;
     private float left, top, scale;
     private boolean used, peek;
 
@@ -50,6 +50,11 @@ final class ChallengeScreen extends SitingScreen {
     Site preview() { return selected() ? new Site(survey.corner(turns), turns, survey.rewarding(), stage) : null; }
     Check check() { return survey.check(turns); }
     private boolean selected() { return !used && survey.origin() != null; }
+
+    @Override public void tick() {
+        super.tick();
+        if (retryTicks > 0) retryTicks--;
+    }
 
     @Override boolean movable() { return selected(); }
     @Override void recheck() { adjust(Action.UPDATE); }
@@ -97,8 +102,10 @@ final class ChallengeScreen extends SitingScreen {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, twice);
         point(event.x(), event.y());
         if (home()) showHome();
-        else if (adjusting) return true;
-        else if (flip(300)) send(Action.PREVIOUS);
+        else if (adjusting) {
+            if (over(230, 108)) retryTicks = 40;
+            return true;
+        } else if (flip(300)) send(Action.PREVIOUS);
         else if (flip(386)) send(Action.NEXT);
         else if (!selected() && over(12, 212)) {
             send(Action.COPY);
@@ -160,7 +167,8 @@ final class ChallengeScreen extends SitingScreen {
         if (peek || walking()) {
             g.fill(0, 0, width, 37, 0xD00B1924);
             fit(g, t("looking", edge(survey.edge()), turns * 90), 9, 6, width - 18, MINT);
-            fit(g, check().clear() ? t("walk") : reason(check()), 9, 21, width - 18, check().clear() ? WHITE : BAD);
+            var hint = adjusting ? t("checking") : check().clear() ? t("walk") : reason(check());
+            fit(g, hint, 9, 21, width - 18, adjusting ? GOLD : check().clear() ? WHITE : BAD);
             return;
         }
         g.fill(0, 0, width, height, 0x85030C14);
@@ -219,12 +227,14 @@ final class ChallengeScreen extends SitingScreen {
         var message = !selected() ? !hasBook() ? t("recipe") : !check.clear() ? t("last_site", reason(check()))
                 : t(large() ? "middle" : "pick")
                 : blocked ? reason(check()) : t("clear_here", edge(survey.edge()), survey.origin().toShortString());
-        fit(g, message, 19, 207, 386, blocked ? BAD : WHITE);
+        if (adjusting) message = t("checking");
+        else if (retryTicks > 0 && !blocked) message = t("retry_after_check");
+        fit(g, message, 19, 207, 386, adjusting ? GOLD : blocked ? BAD : WHITE);
         if (selected()) {
             button(g, 12, 62, "rotate", false);
             button(g, 78, 62, "edge", false);
             button(g, 144, 80, "peek", false);
-            button(g, 230, 108, blocked ? "recheck" : "place", true);
+            button(g, 230, 108, adjusting ? "checking" : blocked ? "recheck" : "place", !adjusting);
         } else {
             button(g, 12, 212, "copy", false);
             button(g, 230, 182, hasBook() ? "choose" : "craft_book", true);
