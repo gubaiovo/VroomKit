@@ -28,7 +28,7 @@ final class CourseLoan implements DrivePermit {
         progress = new TrialProgress(site);
     }
 
-    @Override public String code() { return site.stage().key().toUpperCase(java.util.Locale.ROOT); }
+    @Override public String code() { return site.stage().code(); }
     @Override public DrivingRange range() { return DrivingRange.DEFAULT; }
     @Override public boolean deployed() { return driving; }
 
@@ -59,7 +59,7 @@ final class CourseLoan implements DrivePermit {
     }
 
     void show(ServerPlayer owner) {
-        PacketDistributor.sendToPlayer(owner, new CourseBook.Site(site.origin(), site.turns(), journal.current().rewarding()));
+        PacketDistributor.sendToPlayer(owner, new CourseBook.Site(site.origin(), site.turns(), journal.current().rewarding(), site.stage()));
         sync(owner);
     }
 

@@ -1,6 +1,7 @@
 package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook.*;
+import VroomKit.challenge.Official;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,7 +24,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class GuideBook extends Item {
     private static final Map<MinecraftServer, Ticket> PENDING = new IdentityHashMap<>();
 
-    private record Ticket(ServerPlayer owner, ServerLevel level, int slot, ItemStack book, UUID token, BlockPos origin, int expires) {
+    private static final Map<MinecraftServer, Official> SELECTED = new IdentityHashMap<>();
+
+    private record Ticket(ServerPlayer owner, ServerLevel level, int slot, ItemStack book, UUID token, BlockPos origin,
+                          Official stage, int expires) {
         boolean held() {
             return owner.level() == level && owner.getInventory().getSelectedSlot() == slot
                     && owner.getMainHandItem() == book && book.getItem() instanceof GuideBook && DriveServer.allowed(owner)
@@ -60,24 +64,24 @@ final class GuideBook extends Item {
         } else if (player.isShiftKeyDown()) {
             RewardPage.open(player, 0);
         } else {
-            survey(player, origin, 0);
+            survey(player, origin, 0, SELECTED.getOrDefault(player.level().getServer(), Official.C01));
         }
     }
 
-    private static void survey(ServerPlayer player, BlockPos origin, int turns) {
+    private static void survey(ServerPlayer player, BlockPos origin, int turns, Official stage) {
         var level = player.level();
         var token = UUID.randomUUID();
         var server = level.getServer();
-        PENDING.remove(server);
+        SELECTED.put(server, stage);
         var even = Check.CLEAR;
         var odd = Check.CLEAR;
         if (origin != null) {
-            even = new CourseSite(origin, 0).inspect(player, null, true);
-            odd = new CourseSite(origin, 1).inspect(player, null, true);
-            PENDING.put(server, new Ticket(player, level, player.getInventory().getSelectedSlot(),
-                    player.getMainHandItem(), token, origin, server.getTickCount() + 2400));
+            even = CourseSite.at(origin, 0, stage).inspect(player, null, true);
+            odd = CourseSite.at(origin, 1, stage).inspect(player, null, true);
         }
-        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns, CourseJournal.rewarding(player)));
+        PENDING.put(server, new Ticket(player, level, player.getInventory().getSelectedSlot(),
+                player.getMainHandItem(), token, origin, stage, server.getTickCount() + 2400));
+        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns, CourseJournal.rewarding(player), stage));
     }
 
     static void choose(ServerPlayer player, Choice choice) {
@@ -91,12 +95,18 @@ final class GuideBook extends Item {
             player.sendOverlayMessage(Component.translatable("vroomkit.course.expired"));
             return;
         }
-        var site = new CourseSite(ticket.origin, choice.turns());
-        if (choice.action() == Action.CHECK || !site.inspect(player, null, true).clear()) {
-            survey(player, ticket.origin, choice.turns());
+        if (choice.action() == Action.NEXT || choice.action() == Action.PREVIOUS) {
+            int delta = choice.action() == Action.NEXT ? 1 : -1;
+            survey(player, ticket.origin, choice.turns(), ticket.stage.page(delta));
             return;
         }
-        DriveServer.borrow(player, site);
+        if (ticket.origin == null) return;
+        var site = CourseSite.at(ticket.origin, choice.turns(), ticket.stage);
+        if (choice.action() == Action.CHECK || !site.inspect(player, null, true).clear()) {
+            survey(player, ticket.origin, choice.turns(), ticket.stage);
+            return;
+        }
+        if (choice.action() == Action.PLACE) DriveServer.borrow(player, site);
     }
 
     static void close(ServerPlayer player) {
@@ -105,5 +115,8 @@ final class GuideBook extends Item {
         if (ticket != null && ticket.owner == player) PENDING.remove(server);
     }
 
-    static void stop(MinecraftServer server) { PENDING.remove(server); }
+    static void stop(MinecraftServer server) {
+        PENDING.remove(server);
+        SELECTED.remove(server);
+    }
 }

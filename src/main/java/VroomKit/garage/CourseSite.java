@@ -1,5 +1,6 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.CourseBook;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Official;
@@ -17,6 +18,10 @@ import net.minecraft.world.phys.AABB;
 /** The origin is the lowest air cell at the northwest corner, not the floor clicked by the player. */
 record CourseSite(BlockPos origin, int turns, Official stage) {
     CourseSite(BlockPos origin, int turns) { this(origin, turns, Official.C01); }
+
+    static CourseSite at(BlockPos target, int turns, Official stage) {
+        return new CourseSite(target.subtract(CourseBook.anchor(stage, turns)), turns, stage);
+    }
 
     Layout layout() { return stage.layout(turns); }
     Appearance car() { return stage.manifest().vehicle().model; }
@@ -50,8 +55,9 @@ record CourseSite(BlockPos origin, int turns, Official stage) {
         var level = player.level();
         var layout = layout();
         var end = origin.offset(layout.width() - 1, layout.height() - 1, layout.depth() - 1);
-        if (placing && !player.isWithinBlockInteractionRange(origin.below(), 0)) {
-            return new Check(Problem.REACH, origin.below());
+        var target = origin.offset(CourseBook.anchor(stage, turns)).below();
+        if (placing && !player.isWithinBlockInteractionRange(target, 0)) {
+            return new Check(Problem.REACH, target);
         }
         if (!level.isInWorldBounds(origin.below())) return new Check(Problem.HEIGHT, origin.below());
         if (!level.isInWorldBounds(end)) return new Check(Problem.HEIGHT, end);

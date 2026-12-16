@@ -3,7 +3,6 @@ package VroomKit.client;
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Site;
-import VroomKit.challenge.Official;
 import VroomKit.challenge.TrialStatus;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
@@ -66,8 +65,8 @@ final class CourseRenderer {
         boolean finished = progress != null && progress.finished();
         if (cached == null || !site.equals(cached.site) || !Objects.equals(preview, cached.preview)
                 || cached.passed != passed || cached.finished != finished) {
-            var layout = Official.C01.layout(site.turns());
-            var mesh = new CourseMesh(layout, passed, finished);
+            var layout = site.stage().layout(site.turns());
+            var mesh = new CourseMesh(layout.track(), passed, finished, site.stage().manifest().checkpoints());
             if (preview != null) mesh.outline(layout, site.origin(), preview);
             cached = new Frame(site, preview, passed, finished, mesh);
         }

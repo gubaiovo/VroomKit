@@ -87,6 +87,9 @@ public final class Official {
 
     public String key() { return key; }
     public String title() { return title; }
+    public String code() { return key.toUpperCase(java.util.Locale.ROOT); }
+    public int page() { return ALL.indexOf(this); }
+    public Official page(int delta) { return ALL.get(Math.floorMod(page() + delta, ALL.size())); }
     public Manifest manifest() { return manifest; }
     public Layout layout(int turns) { return orientations.get(turns); }
 

@@ -2,13 +2,13 @@ package VroomKit.client;
 
 import VroomKit.challenge.CourseBook.*;
 import VroomKit.challenge.Official;
-import VroomKit.challenge.Sprout;
-import VroomKit.challenge.Track.Part;
+import VroomKit.challenge.CourseBook;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -20,7 +20,8 @@ final class ChallengeScreen extends Screen {
     private static final int W = 424, H = 266;
     private static final int INK = 0xFF0B1924, CARD = 0xFF193544, WHITE = 0xFFF3F7F1, GREY = 0xFFB2CAD3;
     private static final int MINT = 0xFF7CE5C6, GOLD = 0xFFFFC865, BAD = 0xFFFF9384;
-    private final ItemStack car = Sprout.CAR.model().create();
+    private final Official stage;
+    private final ItemStack car;
     private final Survey survey;
     private int turns, mx, my;
     private float left, top, scale;
@@ -29,6 +30,8 @@ final class ChallengeScreen extends Screen {
     ChallengeScreen(Survey survey) {
         super(Component.translatable("item.vroomkit.guide"));
         this.survey = survey;
+        stage = survey.stage();
+        car = stage.manifest().vehicle().model.model().create();
         this.turns = survey.turns();
     }
 
@@ -46,12 +49,12 @@ final class ChallengeScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public void extractBackground(GuiGraphicsExtractor g) {}
 
-    Site preview() { return selected() ? new Site(survey.origin(), turns) : null; }
+    Site preview() { return selected() ? new Site(survey.corner(turns), turns, survey.rewarding(), stage) : null; }
     Check check() { return survey.check(turns); }
     private boolean selected() { return !used && survey.origin() != null; }
 
     private void send(Action action) {
-        if (selected() && minecraft.getConnection() != null) {
+        if (!used && minecraft.getConnection() != null) {
             used = true;
             ClientPacketDistributor.sendToServer(new Choice(survey.token(), turns, action));
         }
@@ -72,13 +75,17 @@ final class ChallengeScreen extends Screen {
 
     private boolean over(int x, int w) { return mx >= x && mx < x + w && my >= 231 && my < 254; }
 
+    private boolean flip(int x) { return mx >= x && mx < x + 26 && my >= 3 && my < 24; }
+
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, twice);
         point(event.x(), event.y());
-        if (selected() && over(344, 68)) onClose();
+        if (flip(300)) send(Action.PREVIOUS);
+        else if (flip(386)) send(Action.NEXT);
+        else if (selected() && over(344, 68)) onClose();
         else if (over(230, selected() ? 108 : 182)) {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
-            else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t("aim"));
+            else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(large() ? "middle" : "aim"));
             onClose();
         } else if (selected() && over(12, 91)) turns = (turns + 1) & 3;
         else if (selected() && over(109, 115)) peek = true;
@@ -93,7 +100,9 @@ final class ChallengeScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (selected() && event.key() == InputConstants.KEY_R) {
+        if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
+            if (!event.repeat()) send(event.key() == InputConstants.KEY_LEFT ? Action.PREVIOUS : Action.NEXT);
+        } else if (selected() && event.key() == InputConstants.KEY_R) {
             if (!event.repeat()) turns = (turns + 1) & 3;
         }
         else if (event.key() == InputConstants.KEY_SPACE && selected()) peek = true;
@@ -122,48 +131,53 @@ final class ChallengeScreen extends Screen {
         g.outline(0, 0, W, H, 0xFF527384);
         g.fill(1, 1, W - 1, 27, CARD);
         g.fill(12, 9, 16, 18, MINT);
-        label(g, t("title", Official.C01.manifest().version()), 22, 9, WHITE);
-        right(g, t("preset"), 411, 9, MINT);
+        var name = Component.translatableWithFallback("vroomkit.course.name." + stage.key(), stage.title());
+        fit(g, t("title", stage.code(), name), 22, 9, 272, WHITE);
+        for (int x : new int[]{300, 386}) {
+            g.fill(x, 4, x + 26, 23, flip(x) ? WHITE : 0xFF30576B);
+            center(g, Component.literal(x == 300 ? "◀" : "▶"), x + 13, 9, flip(x) ? INK : MINT);
+        }
+        center(g, Component.literal((stage.page() + 1) + " / " + Official.ALL.size()), 356, 9, MINT);
         drawCourse(g);
         if (selected()) button(g, 344, 68, "back", false);
         g.pose().popMatrix();
     }
 
+    private boolean large() { return !CourseBook.anchor(stage, turns).equals(BlockPos.ZERO); }
+
     private void drawCourse(GuiGraphicsExtractor g) {
-        var data = Official.C01.manifest();
-        var layout = Official.C01.layout(turns);
+        var data = stage.manifest();
+        var layout = stage.layout(turns);
         var check = check();
         boolean blocked = selected() && !check.clear();
         g.fill(12, 35, 224, 192, 0xFF102734);
         label(g, t("size", layout.width(), layout.height(), layout.depth()), 18, 40, WHITE);
         right(g, t("north", turns * 90), 218, 40, MINT);
-        RouteMap.of(layout).draw(g, font, 118, 121, blocked ? check.pos().subtract(survey.origin()) : null);
+        RouteMap.draw(g, font, stage, turns, 118, 121, blocked ? check.pos().subtract(survey.corner(turns)) : null);
         g.fill(230, 35, 412, 114, CARD);
-        TurntableRenderer.extract(g, car, 231, 36, 411, 96, 96f);
+        var model = data.vehicle();
+        var tuning = model.model.tuning();
+        var name = t("model." + model.item);
+        TurntableRenderer.extract(g, car, 231, 36, 411, 96, tuning.board().studs == 18 ? 84f : 96f);
         label(g, t("loan"), 238, 41, MINT);
-        right(g, t("car"), 405, 99, WHITE);
-        label(g, t("objective"), 231, 121, WHITE);
-        label(g, t(survey.rewarding() ? "forecast" : "training"), 231, 139, GOLD);
+        fit(g, t("car", name, Component.translatable("vroomkit.workshop." + tuning.board().item()),
+                Component.translatable("vroomkit.workshop." + tuning.tires().item)), 237, 99, 170, WHITE);
+        fit(g, t("objective", data.checkpoints().size()), 231, 121, 180, WHITE);
+        fit(g, t(survey.rewarding() ? "forecast" : "training"), 231, 139, 180, GOLD);
         if (survey.rewarding()) {
-            var bill = data.parts();
-            label(g, t("parts", bill.get(Part.LAUNCH), bill.get(Part.STRAIGHT), bill.get(Part.CORNER),
-                    bill.get(Part.TRAY)), 231, 153, GREY);
-            label(g, t("prizes", data.cases()), 231, 166, GREY);
+            fit(g, t("parts", layout.tiles().size(), layout.track().props().size()), 231, 153, 180, GREY);
+            fit(g, t("prizes", name, data.cases()), 231, 166, 180, GREY);
         } else {
-            label(g, t("practice_car"), 231, 153, GREY);
-            label(g, t("practice_end", DriveKeys.RELEASE.getTranslatedKeyMessage()), 231, 166, GREY);
+            fit(g, t("practice_car"), 231, 153, 180, GREY);
+            fit(g, t("practice_end", DriveKeys.RELEASE.getTranslatedKeyMessage()), 231, 166, 180, GREY);
         }
-        label(g, t("drop"), 231, 183, MINT);
+        fit(g, t(large() ? "stand" : "drop"), 231, 183, 180, MINT);
         g.fill(12, 199, 412, 224, blocked ? 0xFF50272B : CARD);
-        var message = !selected() ? t("pick") : blocked
+        var message = !selected() ? t(large() ? "middle" : "pick") : blocked
                 ? t(check.problem().name().toLowerCase(Locale.ROOT), check.pos().toShortString())
-                : t("clear", survey.origin().toShortString());
-        // A position near the world border can add sixteen digits to the status line.
-        float fit = Math.min(1f, 386f / font.width(message));
-        g.pose().pushMatrix();
-        g.pose().translate(19, 207).scale(fit);
-        label(g, message, 0, 0, blocked ? BAD : WHITE);
-        g.pose().popMatrix();
+                : large() ? t(layout.width() >= layout.depth() ? "north_edge" : "west_edge", survey.origin().toShortString())
+                : t("clear", survey.corner(turns).toShortString());
+        fit(g, message, 19, 207, 386, blocked ? BAD : WHITE);
         if (selected()) {
             button(g, 12, 91, "rotate", false);
             button(g, 109, 115, "peek", false);
@@ -171,6 +185,14 @@ final class ChallengeScreen extends Screen {
         } else {
             button(g, 230, 182, "choose", true);
         }
+    }
+
+    private void fit(GuiGraphicsExtractor g, Component message, int x, int y, int span, int color) {
+        float factor = Math.min(1f, (float) span / Math.max(1, font.width(message)));
+        g.pose().pushMatrix();
+        g.pose().translate(x, y + 4 * (1 - factor)).scale(factor);
+        label(g, message, 0, 0, color);
+        g.pose().popMatrix();
     }
 
     private void button(GuiGraphicsExtractor g, int x, int w, String key, boolean primary) {

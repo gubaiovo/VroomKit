@@ -1,7 +1,6 @@
 package VroomKit.client;
 
 import VroomKit.challenge.CourseBook.Site;
-import VroomKit.challenge.Official;
 import VroomKit.challenge.Track.Part;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveStatus;
@@ -23,14 +22,17 @@ final class TrialHud {
         var game = Minecraft.getInstance();
         var font = game.font;
         boolean ready = status.mode() == DriveStatus.Mode.PREVIEW;
-        String goal = t(run.passed() == 0 ? "first" : run.passed() == 1 ? "second" : "stop");
+        var stage = site.stage();
+        var gates = stage.manifest().checkpoints();
+        var name = t("model." + stage.manifest().vehicle().item);
+        String goal = goal(site, run.passed());
         String feedback;
         String controls;
         int color = GOLD;
         if (ready) {
-            goal = t("objective");
+            goal = t("objective", gates.size());
             feedback = t("temporary");
-            controls = t("take", key(CONNECT), key(RELEASE));
+            controls = t("take", key(CONNECT), name, key(RELEASE));
         } else if (run.finished()) {
             color = GREEN;
             goal = t("finished");
@@ -52,7 +54,7 @@ final class TrialHud {
                 feedback = t("drive", key(o.keyUp), key(o.keyDown), key(o.keyLeft), key(o.keyRight), key(o.keyJump));
             }
         }
-        String title = t("trial", run.passed(), String.format(Locale.ROOT, "%.1f", status.speed()));
+        String title = t("trial", stage.code(), name, run.passed(), gates.size(), String.format(Locale.ROOT, "%.1f", status.speed()));
         int w = 18 + Math.max(Math.max(font.width(title), font.width(goal)),
                 Math.max(font.width(controls), font.width(feedback)));
         float scale = Math.min(1f, (g.guiWidth() - 120f) / w);
@@ -66,34 +68,34 @@ final class TrialHud {
         g.text(font, controls, 9, 49, GREY, false);
         g.fill(2, 62, w, 64, 0xFF415868);
         int steps = run.passed() * TrialStatus.REQUIRED + run.held();
-        g.fill(2, 62, 2 + (w - 2) * steps / (3 * TrialStatus.REQUIRED), 64, run.finished() ? GREEN : MINT);
+        g.fill(2, 62, 2 + (w - 2) * steps / ((gates.size() + 1) * TrialStatus.REQUIRED), 64, run.finished() ? GREEN : MINT);
         g.pose().popMatrix();
         map(g, status.display(), site, run);
+    }
+
+    private static String goal(Site site, int passed) {
+        var gates = site.stage().manifest().checkpoints();
+        if (passed >= gates.size()) return t("stop");
+        var tiles = site.stage().layout(site.turns()).tiles();
+        int index = gates.get(passed);
+        var tile = tiles.get(index);
+        if (tile.part() == Part.BRIDGE) return t("cross_bridge", passed + 1);
+        if (tile.part() != Part.CORNER) return t("through", passed + 1);
+        var last = tiles.get(index - 1);
+        var next = tiles.get(index + 1);
+        int cross = tile.dx(last) * next.dz(tile) - tile.dz(last) * next.dx(tile);
+        return t(cross > 0 ? "turn_right" : "turn_left", passed + 1);
     }
 
     private static void map(GuiGraphicsExtractor g, int display, Site site, TrialStatus run) {
         var game = Minecraft.getInstance();
         if (game.level == null) return;
-        var layout = Official.C01.layout(site.turns());
-        int step = 11, w = layout.width() * step, h = layout.depth() * step;
-        // Leave room for the recipe notification that often follows a first craft.
+        var layout = site.stage().layout(site.turns());
+        int step = Math.min(11, Math.min(96 / layout.width(), 108 / layout.depth()));
+        int w = layout.width() * step, h = layout.depth() * step;
         int x = g.guiWidth() - w - 12, y = 48;
         g.fill(x - 5, y - 5, x + w + 5, y + h + 5, INK);
-        int bend = 0;
-        for (var tile : layout.tiles()) {
-            int u = x + tile.x() * step, v = y + tile.z() * step;
-            int color = switch (tile.part()) {
-                case CORNER -> ++bend <= run.passed() ? GREEN : bend == run.passed() + 1 ? GOLD : GREY;
-                case TRAY -> run.finished() ? GREEN : run.passed() == 2 ? GOLD : GREY;
-                case LAUNCH -> MINT;
-                default -> 0xFF49667B;
-            };
-            g.fill(u, v, u + step, v + step, color);
-            if (tile.part() != Part.STRAIGHT) {
-                String label = tile.part() == Part.CORNER ? String.valueOf(bend) : tile.part() == Part.TRAY ? "F" : "S";
-                g.text(game.font, label, u + (step - game.font.width(label)) / 2, v + 2, 0xFF0C1A25, false);
-            }
-        }
+        RouteMap.road(g, game.font, site.stage(), site.turns(), x, y, step, run.passed(), run.finished());
         var car = game.level.getEntity(display);
         if (car == null) return;
         float cx = x + (float) (car.getX() - site.origin().getX()) * step;

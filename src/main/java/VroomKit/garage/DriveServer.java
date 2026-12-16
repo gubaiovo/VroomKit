@@ -37,7 +37,7 @@ public final class DriveServer {
 
     public static void register(IEventBus modBus) {
         CarKit.ITEMS.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("17")
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("18")
                 .playToClient(Handbook.TYPE, Handbook.CODEC)
                 .playToClient(CarCard.TYPE, CarCard.CODEC)
                 .playToServer(CarCard.Inscription.TYPE, CarCard.Inscription.CODEC, (packet, context) -> {

@@ -31,8 +31,28 @@ public final class CourseBook {
         public boolean clear() { return problem == Problem.CLEAR; }
     }
 
+    private static Official readStage(RegistryFriendlyByteBuf in) {
+        return Official.find(in.readUtf(40), in.readVarInt());
+    }
+
+    private static void writeStage(RegistryFriendlyByteBuf out, Official stage) {
+        out.writeUtf(stage.manifest().id(), 40);
+        out.writeVarInt(stage.manifest().version());
+    }
+
+    /** On large sets the player aims at the middle of the long edge, within reach of the far corners. */
+    public static BlockPos anchor(Official stage, int turns) {
+        var layout = stage.layout(turns);
+        if (Math.max(layout.width(), layout.depth()) <= 16) return BlockPos.ZERO;
+        return layout.width() >= layout.depth() ? new BlockPos(layout.width() / 2, 0, 0)
+                : new BlockPos(0, 0, layout.depth() / 2);
+    }
+
     /** A rectangular footprint has just two different clearance checks, even after four rotations. */
-    public record Survey(UUID token, BlockPos origin, Check even, Check odd, int turns, boolean rewarding) implements CustomPacketPayload {
+    public record Survey(UUID token, BlockPos origin, Check even, Check odd, int turns,
+                         boolean rewarding, Official stage) implements CustomPacketPayload {
+        public BlockPos corner(int rotation) { return origin.subtract(anchor(stage, rotation)); }
+
         public static final Type<Survey> TYPE = id("survey");
         public static final StreamCodec<RegistryFriendlyByteBuf, Survey> CODEC =
                 StreamCodec.ofMember(Survey::write, Survey::new);
@@ -41,7 +61,7 @@ public final class CourseBook {
 
         private Survey(RegistryFriendlyByteBuf in) {
             this(in.readUUID(), in.readBoolean() ? in.readBlockPos() : null, new Check(in), new Check(in),
-                    in.readUnsignedByte(), in.readBoolean());
+                    in.readUnsignedByte(), in.readBoolean(), readStage(in));
         }
 
         private void write(RegistryFriendlyByteBuf out) {
@@ -52,12 +72,13 @@ public final class CourseBook {
             odd.write(out);
             out.writeByte(turns);
             out.writeBoolean(rewarding);
+            writeStage(out, stage);
         }
 
         @Override public Type<Survey> type() { return TYPE; }
     }
 
-    public enum Action { CHECK, PLACE, CLOSE }
+    public enum Action { CHECK, PLACE, CLOSE, PREVIOUS, NEXT }
 
     public record Choice(UUID token, int turns, Action action) implements CustomPacketPayload {
         public static final Type<Choice> TYPE = id("choice");
@@ -80,14 +101,14 @@ public final class CourseBook {
         @Override public Type<Choice> type() { return TYPE; }
     }
 
-    public record Site(BlockPos origin, int turns, boolean rewarding) implements CustomPacketPayload {
-        public Site(BlockPos origin, int turns) { this(origin, turns, false); }
+    public record Site(BlockPos origin, int turns, boolean rewarding, Official stage) implements CustomPacketPayload {
+        public Site(BlockPos origin, int turns) { this(origin, turns, false, Official.C01); }
         public static final Type<Site> TYPE = id("site");
         public static final StreamCodec<RegistryFriendlyByteBuf, Site> CODEC =
                 StreamCodec.ofMember(Site::write, Site::new);
 
         private Site(RegistryFriendlyByteBuf in) {
-            this(in.readBoolean() ? in.readBlockPos() : null, in.readUnsignedByte(), in.readBoolean());
+            this(in.readBoolean() ? in.readBlockPos() : null, in.readUnsignedByte(), in.readBoolean(), readStage(in));
         }
 
         private void write(RegistryFriendlyByteBuf out) {
@@ -95,6 +116,7 @@ public final class CourseBook {
             if (origin != null) out.writeBlockPos(origin);
             out.writeByte(turns);
             out.writeBoolean(rewarding);
+            writeStage(out, stage);
         }
 
         @Override public Type<Site> type() { return TYPE; }
