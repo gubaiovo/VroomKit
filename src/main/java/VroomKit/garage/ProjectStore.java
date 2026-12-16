@@ -69,12 +69,16 @@ final class ProjectStore {
     }
 
     Quote quote(Build build, boolean removing) {
-        return quote(shelf(), build, removing);
+        return quote(shelf(), build, state().charge(build, removing));
     }
 
     Quote quote(WorkShelf source, Build build, boolean removing) {
+        return quote(source, build, build.bill(source, removing));
+    }
+
+    private Quote quote(WorkShelf source, Build build, Map<String, Integer> costs) {
         var plan = new InventoryCommit.Plan(player);
-        var items = new TreeMap<>(build.bill(source, removing));
+        var items = new TreeMap<>(costs);
         var missing = new LinkedHashMap<String, Integer>();
         for (var line : items.entrySet()) {
             String name = line.getKey();

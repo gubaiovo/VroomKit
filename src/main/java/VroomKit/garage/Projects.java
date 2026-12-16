@@ -25,10 +25,15 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         BlockPos pos() { return new BlockPos(x, y, z); }
     }
 
-    record Build(UUID id, Key key, Vehicle.Id car, String dimension, Point anchor, int turns, Point end) {
+    record Build(UUID id, Key key, Vehicle.Id car, String dimension, Point anchor, int turns, Point end,
+                 boolean roadOnly) {
+        Build(UUID id, Key key, Vehicle.Id car, String dimension, Point anchor, int turns, Point end) {
+            this(id, key, car, dimension, anchor, turns, end, false);
+        }
+
         Build {
             Objects.requireNonNull(id);
-            if (turns < 0 || turns > 3 || (key == null) != (end != null)
+            if (turns < 0 || turns > 3 || (key == null) != (end != null) || roadOnly && (key == null || car != null)
                     || car != null && (anchor != null || end != null || dimension != null || turns != 0)
                     || car == null && (anchor == null || dimension == null || dimension.isBlank())
                     || end != null && (turns != 0 || new Span(anchor.pos(), end.pos()).problem() != Span.Problem.NONE)) {
@@ -55,8 +60,25 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
             return entry.work();
         }
 
+        private LocalWork.Design design(WorkShelf shelf) {
+            var full = work(shelf).design();
+            if (!roadOnly) return full;
+            if (!(full instanceof Road road) || !road.hasScenery()) throw new WorldFile.Fault("No optional scenery");
+            return road.roadOnly();
+        }
+
+        /** Only the scene layer can change in place. A detached route still owns its track pieces. */
+        Build switchLayer(WorkShelf shelf) {
+            if (key == null || car != null) return null;
+            var source = work(shelf);
+            var full = shelf.sceneFor(source);
+            if (full == null) return null;
+            boolean strip = !roadOnly && full.key().equals(key);
+            return new Build(id, full.key(), null, dimension, anchor, turns, null, strip);
+        }
+
         LocalWork.Design rotated(WorkShelf shelf) {
-            var design = work(shelf).design();
+            var design = design(shelf);
             for (int i = 0; i < turns; i++) {
                 design = switch (design) {
                     case Road road -> road.clockwise();
@@ -81,7 +103,7 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
 
         Map<String, Integer> bill(WorkShelf shelf, boolean removing) {
             if (end != null) return Map.of("span", removing ? -1 : 1);
-            var design = work(shelf).design();
+            var design = design(shelf);
             if (design instanceof Body != (car != null) || car != null && removing) {
                 throw new IllegalArgumentException("Vehicle identity mismatch");
             }
@@ -114,14 +136,32 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         }
         if (pending != null) {
             var order = pending.build;
-            if (pending.removing ? !builds.contains(order) : ids.contains(order.id) || order.car != null && cars.contains(order.car)) {
+            if (order.car != null && cars.contains(order.car)) {
                 throw new WorldFile.Fault("Stale build request");
             }
-            if (!order.bill(shelf, pending.removing).equals(pending.charged())
+            if (!charge(shelf, builds, order, pending.removing).equals(pending.charged())
                     || pending.batch != null && receipt.equals(pending.batch.id().toString())) {
                 throw new WorldFile.Fault("Construction bill changed");
             }
         }
+    }
+
+    Map<String, Integer> charge(Build order, boolean removing) {
+        return charge(shelf, builds, order, removing);
+    }
+
+    private static Map<String, Integer> charge(WorkShelf shelf, List<Build> builds, Build order, boolean removing) {
+        var previous = builds.stream().filter(b -> b.id.equals(order.id)).findFirst().orElse(null);
+        if (removing) {
+            if (!order.equals(previous)) throw new WorldFile.Fault("Unknown build");
+            return order.bill(shelf, true);
+        }
+        if (previous == null) return order.bill(shelf, false);
+        if (!order.equals(previous.switchLayer(shelf))) throw new WorldFile.Fault("Stale scene request");
+        var items = new HashMap<>(order.bill(shelf, false));
+        previous.bill(shelf, true).forEach((key, amount) -> items.merge(key, amount, Integer::sum));
+        items.values().removeIf(n -> n == 0);
+        return Map.copyOf(items);
     }
 
     static Projects empty(UUID owner) { return new Projects(WorkShelf.empty(owner), List.of(), "", null); }
@@ -150,8 +190,8 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
         String expected = pending.batch == null ? receipt : pending.batch.id().toString();
         if (!expected.equals(marker)) throw new WorldFile.Fault("Player and work receipts disagree");
         var next = new ArrayList<>(builds);
-        if (pending.removing) next.remove(pending.build);
-        else next.add(pending.build);
+        next.removeIf(build -> build.id.equals(pending.build.id));
+        if (!pending.removing) next.add(pending.build);
         return new Projects(shelf, next, expected, null);
     }
 }

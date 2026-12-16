@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.LocalWork.Key;
+import VroomKit.challenge.LocalWork.Road;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -50,6 +51,45 @@ record WorkShelf(UUID owner, List<Entry> entries) {
         var entry = find(work.key());
         if (entry == null) return Match.NEW;
         return work.equals(entry.work()) ? Match.SAME : Match.CONFLICT;
+    }
+
+    /** A partial import or substituted design is a derivative. Never reuse the author's identity. */
+    LocalWork copyOf(LocalWork source, Road design) {
+        var parent = new LocalWork.Parent(source.key(), source.credit());
+        for (var entry : entries) {
+            if (!entry.local || entry.key.revision() != 1) continue;
+            var work = entry.work();
+            if (parent.equals(work.parent()) && work.title().equals(source.title()) && work.credit().isEmpty()
+                    && design.equals(work.design())) return work;
+        }
+        return source.fork(source.title(), "", design);
+    }
+
+    /** A previously built route can accept its source's scenery only if every tile and height agrees. */
+    LocalWork sceneFor(LocalWork work) {
+        if (!(work.design() instanceof Road road)) return null;
+        if (road.hasScenery()) return work;
+        if (work.parent() == null) return null;
+        var origin = find(work.parent().key());
+        if (origin != null) {
+            var full = origin.work();
+            if (full.credit().equals(work.parent().credit()) && matchesRoad(road, full)) return full;
+        }
+        // Substitutions are local copies too. Do not guess between two different replacement sets.
+        LocalWork compatible = null;
+        for (var entry : entries) {
+            if (!entry.local || entry.key.revision() != 1) continue;
+            var other = entry.work();
+            if (work.parent().equals(other.parent()) && matchesRoad(road, other)) {
+                if (compatible != null) return null;
+                compatible = other;
+            }
+        }
+        return compatible;
+    }
+
+    private static boolean matchesRoad(Road road, LocalWork candidate) {
+        return candidate.design() instanceof Road full && full.hasScenery() && full.roadOnly().equals(road);
     }
 
     WorkShelf accept(LocalWork incoming) { return add(incoming, false); }
