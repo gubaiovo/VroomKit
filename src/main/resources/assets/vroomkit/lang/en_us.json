@@ -1107,5 +1107,17 @@
   "vroomkit.ride.state.float": "%1$s Power   %4$s Reverse   %5$s / %6$s Steer   %2$s Stop",
   "vroomkit.ride.state.bank": "Near shore · %4$s Reverse or %5$s / %6$s Turn",
   "vroomkit.ride.state.beached": "Grounded · %4$s Reverse or %3$s Return to launch",
-  "vroomkit.ride.state.limit": "Near the edge · Turn back or press %3$s to reset"
+  "vroomkit.ride.state.limit": "Near the edge · Turn back or press %3$s to reset",
+
+  "item.vroomkit.paper_plane": "Paper Kite",
+  "vroomkit.ride.paper_plane.use": "Use on level ground. Accelerate, then jump to climb. Reverse descends.",
+  "vroomkit.ride.paper_plane.room": "Allow a level runway 3 wide × 4 long with 2 blocks of headroom.",
+  "vroomkit.ride.state.taxi": "Hold %1$s to taxi, then hold %2$s to lift off",
+  "vroomkit.ride.state.lift": "%1$s + %2$s Climb   Release %2$s to level   %4$s Descend",
+  "vroomkit.ride.state.fly": "%5$s / %6$s Bank   %1$s + %2$s Climb   %4$s Descend",
+  "vroomkit.ride.state.descend": "Gliding · Line up with flat ground. Hold %4$s to land and brake.",
+  "vroomkit.ride.state.landed": "Landed · %4$s Brake   %1$s + %2$s Lift off",
+  "vroomkit.ride.state.ceiling": "Height limit · Release %2$s to level or %4$s to descend",
+  "vroomkit.ride.state.edge": "Edge reached · Stopped. %3$s to return.",
+  "vroomkit.ride.state.blocked": "Path blocked · Stopped. %3$s to return."
 }

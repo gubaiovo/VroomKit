@@ -28,6 +28,7 @@ final class RideClient {
     private record Frame(RideStatus ride, RidePose pose) {}
     private static final ContextKey<Frame> KEY = new ContextKey<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "ride"));
     private static final RideMesh RAILS = RideMesh.rails(), CAR = RideMesh.racer(), BOAT = RideMesh.boat();
+    private static final RideMesh PLANE = RideMesh.plane();
     private static RidePose previous;
     private static boolean onboard;
     private static RideStatus current;
@@ -74,6 +75,10 @@ final class RideClient {
             var eye = p.offset(0, .462, .085);
             return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, eye), (float) p.yaw(), 8 - (float) p.pitch());
         }
+        if (current.kind() == RideKind.PLANE) {
+            var target = RidePose.local(pivot, p.yaw(), 0, 1.05, -3.04);
+            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw(), 9);
+        }
         if (current.kind() != RideKind.LOOP) {
             var target = RidePose.local(pivot, p.yaw(), .32, 1.02, -2.25);
             return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw() + 7, 15);
@@ -95,7 +100,7 @@ final class RideClient {
         var keys = text(onboard ? "onboard" : "steady", DriveKeys.VIEW.getTranslatedKeyMessage(),
                 DriveKeys.RESET.getTranslatedKeyMessage(), DriveKeys.STORE.getTranslatedKeyMessage());
         boolean attention = switch (pose.state()) {
-            case MISSED, LIMIT, BANK, BEACHED -> true;
+            case MISSED, LIMIT, BANK, BEACHED, EDGE, BLOCKED, CEILING -> true;
             default -> false;
         };
         SiteHud.strip(g, phase, hint, keys, attention ? PanelScreen.GOLD : PanelScreen.MINT);
@@ -158,6 +163,7 @@ final class RideClient {
         draw(event, switch (frame.ride.kind()) {
             case LOOP -> CAR;
             case BOAT -> BOAT;
+            case PLANE -> PLANE;
         });
         stack.popPose();
         if (frame.ride.kind() != RideKind.LOOP) return;

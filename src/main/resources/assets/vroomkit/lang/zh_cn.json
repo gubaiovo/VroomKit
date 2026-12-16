@@ -1107,5 +1107,17 @@
   "vroomkit.ride.state.float": "%1$s 前进  %4$s 倒船  %5$s / %6$s 掌舵  %2$s 刹停",
   "vroomkit.ride.state.bank": "靠岸减速 · %4$s 倒船或 %5$s / %6$s 调头",
   "vroomkit.ride.state.beached": "已搁浅 · %4$s 倒船或 %3$s 回下水点",
-  "vroomkit.ride.state.limit": "快到活动边界了 · 请调头或按 %3$s 复位"
+  "vroomkit.ride.state.limit": "快到活动边界了 · 请调头或按 %3$s 复位",
+
+  "item.vroomkit.paper_plane": "纸鸢号",
+  "vroomkit.ride.paper_plane.use": "右击平地滑跑 · 加速后按跳跃键抬头，后退键下降。",
+  "vroomkit.ride.paper_plane.room": "需要宽 3 格、长 4 格、上方 2 格无阻挡的平坦跑道。",
+  "vroomkit.ride.state.taxi": "按住 %1$s 滑跑，再按住 %2$s 抬头起飞",
+  "vroomkit.ride.state.lift": "%1$s + %2$s 爬升  ·  松开 %2$s 改平  ·  %4$s 下降",
+  "vroomkit.ride.state.fly": "%5$s / %6$s 转弯  ·  %1$s + %2$s 抬头  ·  %4$s 下降",
+  "vroomkit.ride.state.descend": "下降中 · 对准平地，按住 %4$s 落地刹停",
+  "vroomkit.ride.state.landed": "已落地 · %4$s 刹停  ·  %1$s + %2$s 再起飞",
+  "vroomkit.ride.state.ceiling": "已到限高 · 松开 %2$s 平飞或按 %4$s 下降",
+  "vroomkit.ride.state.edge": "抵达活动边界，已停住 · 按 %3$s 回起点",
+  "vroomkit.ride.state.blocked": "前方受阻，已停住 · 按 %3$s 回起点"
 }

@@ -4,7 +4,8 @@ import net.minecraft.world.phys.Vec3;
 
 public enum RideKind {
     LOOP("loop_racer", .25, .19),
-    BOAT("puddle_boat", .25, .238);
+    BOAT("puddle_boat", .25, .238),
+    PLANE("paper_plane", .25, .241);
 
     public final String id;
     public final double scale;

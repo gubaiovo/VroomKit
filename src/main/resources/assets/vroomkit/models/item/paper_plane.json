@@ -1,0 +1,80 @@
+{
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [
+        34,
+        210,
+        0
+      ],
+      "scale": [
+        1.02,
+        1.02,
+        1.02
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        5,
+        155,
+        0
+      ],
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.53,
+        0.53,
+        0.53
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        72,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        2.4,
+        1
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  },
+  "textures": {
+    "particle": "#red",
+    "red": "minecraft:block/red_concrete",
+    "cream": "minecraft:block/quartz_block_side",
+    "gold": "minecraft:block/yellow_concrete",
+    "ink": "minecraft:block/black_concrete",
+    "aqua": "minecraft:block/cyan_concrete"
+  },
+  "elements": [
+    {"name":"Hull","from":[6,6,1],"to":[10,9,14],"faces":{"north":{"texture":"#red"},"south":{"texture":"#red"},"east":{"texture":"#red"},"west":{"texture":"#red"},"up":{"texture":"#red"},"down":{"texture":"#red"}}},
+    {"name":"Nose","from":[7,6.6,0],"to":[9,8.6,2],"faces":{"north":{"texture":"#gold"},"south":{"texture":"#gold"},"east":{"texture":"#gold"},"west":{"texture":"#gold"},"up":{"texture":"#gold"},"down":{"texture":"#gold"}}},
+    {"name":"Tail","from":[4,7,12],"to":[12,8,15],"faces":{"north":{"texture":"#cream"},"south":{"texture":"#cream"},"east":{"texture":"#cream"},"west":{"texture":"#cream"},"up":{"texture":"#cream"},"down":{"texture":"#cream"}}},
+    {"name":"Fin","from":[7.4,7,12],"to":[8.6,12,15],"faces":{"north":{"texture":"#aqua"},"south":{"texture":"#aqua"},"east":{"texture":"#aqua"},"west":{"texture":"#aqua"},"up":{"texture":"#aqua"},"down":{"texture":"#aqua"}}},
+    {"name":"Rudder","from":[7.3,11,12],"to":[8.7,12,15],"faces":{"north":{"texture":"#gold"},"south":{"texture":"#gold"},"east":{"texture":"#gold"},"west":{"texture":"#gold"},"up":{"texture":"#gold"},"down":{"texture":"#gold"}}},
+    {"name":"Wings","from":[1,7,4],"to":[15,8,9],"faces":{"north":{"texture":"#cream"},"south":{"texture":"#cream"},"east":{"texture":"#cream"},"west":{"texture":"#cream"},"up":{"texture":"#cream"},"down":{"texture":"#cream"}}},
+    {"name":"Port","from":[0,7.5,5],"to":[2,9,9],"faces":{"north":{"texture":"#aqua"},"south":{"texture":"#aqua"},"east":{"texture":"#aqua"},"west":{"texture":"#aqua"},"up":{"texture":"#aqua"},"down":{"texture":"#aqua"}}},
+    {"name":"Starboard","from":[14,7.5,5],"to":[16,9,9],"faces":{"north":{"texture":"#aqua"},"south":{"texture":"#aqua"},"east":{"texture":"#aqua"},"west":{"texture":"#aqua"},"up":{"texture":"#aqua"},"down":{"texture":"#aqua"}}},
+    {"name":"Hood","from":[6,8.5,4],"to":[10,10,5],"faces":{"north":{"texture":"#aqua"},"south":{"texture":"#aqua"},"east":{"texture":"#aqua"},"west":{"texture":"#aqua"},"up":{"texture":"#aqua"},"down":{"texture":"#aqua"}}},
+    {"name":"Seat","from":[7,9,6],"to":[9,9.5,8],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Left tire","from":[4,4,5],"to":[5,7,8],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}},
+    {"name":"Right tire","from":[11,4,5],"to":[12,7,8],"faces":{"north":{"texture":"#ink"},"south":{"texture":"#ink"},"east":{"texture":"#ink"},"west":{"texture":"#ink"},"up":{"texture":"#ink"},"down":{"texture":"#ink"}}}
+  ]
+}

@@ -55,6 +55,53 @@ final class RideMesh extends ToyMesh {
         box(x - width * .52f, y - r * .18f, z - r * .18f, x + width * .52f, y + r * .18f, z + r * .18f, AMBER);
     }
 
+    static RideMesh plane() {
+        var m = new RideMesh();
+        m.prism(-.096f, .108f, -.445f, .096f, .227f, .45f, .243f, RED, .018f);
+        m.prism(-.074f, .136f, .434f, .074f, .247f, .583f, .218f, AMBER, .018f);
+        m.box(-.083f, .218f, -.146f, .083f, .239f, .095f, TEAL);
+        m.box(-.082f, .228f, -.172f, .082f, .298f, -.115f, INK);
+        m.box(-.103f, .245f, .139f, .103f, .317f, .167f, AQUA);
+        m.box(-.031f, .238f, .206f, .031f, .25f, .433f, CREAM);
+        m.box(-.012f, .19f, -.564f, .012f, .422f, -.398f, TEAL);
+        m.box(-.017f, .379f, -.568f, .017f, .441f, -.442f, AMBER);
+        m.box(-.051f, .046f, -.435f, .051f, .132f, -.361f, INK);
+        m.box(-.222f, .065f, .094f, .222f, .147f, .156f, TEAL);
+        for (int s : new int[]{-1, 1}) {
+            m.wheel(.216f * s, .073f, .126f, .073f, .062f);
+            m.foil(s, .071f, .49f, .184f, .213f, .037f, -.104f, .4f, .172f, CREAM);
+            m.foil(s, .49f, .558f, .213f, .227f, .02f, -.104f, .172f, .135f, AMBER);
+            m.foil(s, .558f, .722f, .227f, .263f, -.016f, -.102f, .135f, .041f, TEAL);
+            m.foil(s, .071f, .248f, .191f, .227f, -.036f, -.551f, -.288f, -.376f, CREAM);
+            m.foil(s, .248f, .315f, .227f, .242f, -.022f, -.551f, -.376f, -.41f, RED);
+        }
+        return m;
+    }
+
+    private void foil(int side, float inner, float outer, float y, float tip, float sweep,
+                      float tail, float leading, float end, int color) {
+        var a = new Vector3f(side * inner, y, tail);
+        var b = new Vector3f(side * outer, tip, tail + sweep);
+        var c = new Vector3f(side * outer, tip, end);
+        var d = new Vector3f(side * inner, y, leading);
+        var e = new Vector3f(a).add(0, .033f, 0);
+        var f = new Vector3f(b).add(0, .033f, 0);
+        var g = new Vector3f(c).add(0, .033f, 0);
+        var h = new Vector3f(d).add(0, .033f, 0);
+        if (side < 0) {
+            var swap = a; a = b; b = swap;
+            swap = c; c = d; d = swap;
+            swap = e; e = f; f = swap;
+            swap = g; g = h; h = swap;
+        }
+        face(a, b, c, d, color);
+        face(e, h, g, f, color);
+        face(a, e, f, b, color);
+        face(d, c, g, h, color);
+        face(a, d, h, e, color);
+        face(b, f, g, c, color);
+    }
+
     static RideMesh boat() {
         var m = new RideMesh();
         int marine = 0xff1278b6;

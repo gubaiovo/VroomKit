@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.ride.LoopTrack;
 import VroomKit.ride.RidePose;
+import VroomKit.ride.RideMotion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -13,8 +14,27 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** All terrain probes are read-only. Check neighbors before asking for large collision shapes. */
-final class RideSpace {
-    private RideSpace() {}
+record RideSpace(ServerPlayer player) implements RideMotion.Terrain {
+    @Override public boolean free(AABB box) {
+        if (!clear(player, box)) return false;
+        var level = player.level();
+        for (var pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (hazardous(level, pos) || !level.isPositionEntityTicking(pos)
+                    || !level.getChunkSource().chunkMap.isChunkTracked(player, pos.getX() >> 4, pos.getZ() >> 4)) return false;
+        }
+        return true;
+    }
+
+    @Override public boolean supports(Vec3 point, double radius) {
+        var box = RideMotion.bounds(point, radius, .1);
+        if (point.y != Math.floor(point.y) || !loaded(player.level(), box)) return false;
+        for (var pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, point.y - 1, box.minZ),
+                BlockPos.containing(box.maxX, point.y - 1, box.maxZ))) {
+            if (!ground(player, pos)) return false;
+        }
+        return true;
+    }
 
     static boolean loaded(ServerLevel level, AABB box) {
         if (!level.isInsideBuildHeight(Mth.floor(box.minY) - 1)

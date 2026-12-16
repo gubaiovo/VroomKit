@@ -6,7 +6,8 @@ import net.minecraft.world.phys.Vec3;
 public record RidePose(Vec3 at, double yaw, double pitch, double bank, double speed, State state) {
     public enum State {
         READY, GUIDED, LOOP, JUMP, CAUGHT, MISSED, FINISH,
-        FLOAT, BANK, BEACHED, LIMIT
+        FLOAT, BANK, BEACHED, LIMIT,
+        TAXI, LIFT, FLY, DESCEND, LANDED, CEILING, EDGE, BLOCKED
     }
 
     public Vec3 offset(double left, double up, double ahead) {
