@@ -788,10 +788,10 @@
   "vroomkit.studio.tool.bridge": "Bridge",
   "vroomkit.studio.tool.scenery": "Decor",
   "vroomkit.studio.undo": "Ctrl + Z undo  ·  Ctrl + Y redo",
-  "vroomkit.studio.height": "%s · base height %s",
+  "vroomkit.studio.height": "Row view  ·  %s at +%s",
   "vroomkit.studio.remove": "Right-click to lift %s at %s",
   "vroomkit.studio.layers": "%s track  ·  %s scenery",
-  "vroomkit.studio.approach": "Green ramps  ·  Blue deck",
+  "vroomkit.studio.approach": "Green slopes · blue deck · bright preview",
   "vroomkit.studio.decor_help": "Click to stack, right-click to lift. Extend a roof sideways from a wall.",
   "vroomkit.studio.bridge_help": "Pick a deck start. Leave two straights at each end. Right-click to flatten.",
   "vroomkit.studio.bridge_end": "Pick the last deck cell, even the same cell. Right-click to cancel.",
@@ -830,5 +830,10 @@
   "vroomkit.studio.extra_parts": "Show additions",
   "vroomkit.studio.attach": "Preview scenery",
   "vroomkit.studio.road_here": "Track at %s is in place. Only scenery is needed.",
-  "vroomkit.studio.whole_bill": "Full list. Add scenery separately at %s."
+  "vroomkit.studio.whole_bill": "Full list. Add scenery separately at %s.",
+
+  "vroomkit.studio.profile": "Route profile in blocks",
+  "vroomkit.studio.slice": "Row view  ·  %s",
+
+  "vroomkit.studio.no_fit": "No room or support for %s"
 }

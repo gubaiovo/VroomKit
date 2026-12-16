@@ -282,8 +282,9 @@ final class StudioScreen extends PanelScreen {
     private void fields() {
         String label = name != null ? name.getValue() : work == null ? "" : work.title();
         String alias = credit != null ? credit.getValue() : view.revisable() ? work.credit() : "";
-        name = field(info, top + 50, span, 96, label, t("name"));
-        credit = field(info, top + 86, span, 80, alias, t("anonymous"));
+        int split = tools.tool() == Tool.ROAD ? span : span / 2 - 3;
+        name = field(info, top + 50, split, 96, label, t("name"));
+        credit = field(info + span - split, top + (split == span ? 86 : 50), split, 80, alias, t("anonymous"));
         if (work == null && route.path().size() == 1) {
             button("kind", t(route.markers() ? "to_road" : "to_pins"), info, top + 111, span, 18, false, () -> {
                 route = RouteDraft.start(!route.markers());
@@ -325,7 +326,7 @@ final class StudioScreen extends PanelScreen {
             var part = RouteTools.PALETTE.get(i);
             var stack = Materials.stack(part.item);
             addRenderableWidget(new Choice("part." + part.item, stack.getHoverName(), offset + i * unit,
-                    top + 111, unit - 1, 22, false, () -> {
+                    top + 74, unit - 1, 22, false, () -> {
                 tools.material(part);
                 error = "";
             }) {
@@ -521,27 +522,45 @@ final class StudioScreen extends PanelScreen {
     }
 
     private void editor(GuiGraphicsExtractor g) {
-        line(g, t("name"), info, top + 37, span, GREY);
-        line(g, t("alias"), info, top + 74, span, GREY);
+        line(g, t("name"), info, top + 37, name.getWidth(), GREY);
+        line(g, t("alias"), credit.getX(), credit.getY() - 12, credit.getWidth(), GREY);
         int center = info + span / 2;
+        boolean over = map != null && map.inside(g.mouseX(), g.mouseY());
+        int x = over ? map.column(g.mouseX()) : 0, z = over ? map.row(g.mouseY()) : 0;
+        if (tools.tool() != Tool.ROAD) {
+            boolean bridge = tools.tool() == Tool.BRIDGE;
+            if (!over && !bridge && !route.props().isEmpty()) {
+                var last = route.props().getLast();
+                x = last.x();
+                z = last.z();
+            }
+            var example = over ? tools.preview(route, x, z) : null;
+            int chart = top + (bridge ? 92 : 101);
+            if (bottom - chart >= 112) {
+                RouteSection.of(route, example, bridge, x, z).draw(g, font, info, chart, span, bottom - chart - 84, over);
+            }
+        }
         if (tools.tool() == Tool.SCENERY) {
             var part = tools.material();
             var selected = Materials.stack(part.item).getHoverName();
-            boolean over = map.inside(g.mouseX(), g.mouseY());
-            int x = map.column(g.mouseX()), z = map.row(g.mouseY());
             var topPiece = over ? route.top(x, z) : null;
-            var next = over ? t("height", selected, route.base(x, z, part)) : selected;
-            fit(g, next, center, top + 144, span, MINT);
+            boolean blocked = over && tools.preview(route, x, z) == null;
+            var next = !over ? t("slice", selected) : blocked ? t("no_fit", selected)
+                    : t("height", selected, route.base(x, z, part));
+            fit(g, next, center, bottom - 75, span, blocked ? BAD : MINT);
             if (topPiece != null) {
                 var old = Materials.stack(topPiece.part().item).getHoverName();
                 fit(g, t("remove", old, topPiece.y()), center, bottom - 62, span, GOLD);
             } else fit(g, t("layers", route.path().size(), route.props().size()), center, bottom - 62, span, GREY);
+        } else if (tools.tool() == Tool.BRIDGE) {
+            fit(g, t("profile"), center, top + 81, span, MINT);
+            fit(g, t("approach"), center, bottom - 62, span, GREY);
         } else if (work != null || route.path().size() != 1) {
             var caption = car != null ? t("private") : route.props().isEmpty() ? t("count", route.path().size())
                     : t("layers", route.path().size(), route.props().size());
             fit(g, caption, center, top + 121, span, MINT);
             if (route != null && h >= 266) fit(g, t("pan"), center, top + 143, span, GREY);
-            if (canBuild()) fit(g, t(tools.tool() == Tool.BRIDGE ? "approach" : "undo"), center, bottom - 62, span, GREY);
+            if (canBuild()) fit(g, t("undo"), center, bottom - 62, span, GREY);
         }
         String hint = tools.tool() == Tool.SCENERY ? "decor_help"
                 : tools.tool() == Tool.BRIDGE ? tools.start() < 0 ? "bridge_help" : "bridge_end"

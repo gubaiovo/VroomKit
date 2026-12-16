@@ -41,16 +41,23 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
         g.fill(x(x) - r, y(z) - r, x(x) + r, y(z) + r, tint);
     }
 
+    static int tint(Part part) {
+        return switch (part) {
+            case WALL -> 0xFFE3BA84;
+            case ROOF -> 0xFFBC6B54;
+            case LAMP -> 0xFFFFE894;
+            case PLANTER -> 0xFFDA7182;
+            case RIDGE -> 0xFF577359;
+            case MEADOW -> 0xFF77B46B;
+            case SLOPE -> 0xFF37A48D;
+            case BRIDGE -> 0xFF5CC8E9;
+            default -> 0xFF8AB0C4;
+        };
+    }
+
     private void decor(GuiGraphicsExtractor g, RouteDraft route, boolean onTop) {
         for (var p : route.props()) {
-            int color = switch (p.part()) {
-                case WALL -> 0xFFE3BA84;
-                case ROOF -> 0xFFBC6B54;
-                case LAMP -> 0xFFFFE894;
-                case PLANTER -> 0xFFDA7182;
-                case RIDGE -> 0xFF577359;
-                default -> 0xFF77B46B;
-            };
+            int color = tint(p.part());
             cell(g, p.x(), p.z(), color, p.part() == Part.LAMP ? .23 : .04);
             if (step >= 10 && (onTop || p.y() > 0)) {
                 int x = x(p.x()), y = y(p.z());
@@ -78,6 +85,9 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
         int mx = column(g.mouseX()), mz = row(g.mouseY());
         boolean hover = inside(g.mouseX(), g.mouseY());
         int r = (int) Math.max(1, step * .32);
+        if (scenery && hover) {
+            g.fill(x(mx - 5.5), y(mz - .5), x(mx + 5.5), y(mz + .5), 0xFF284A58);
+        }
         if (!scenery) decor(g, route, false);
         if (edit && hover && tools.tool() == RouteTools.Tool.ROAD) {
             var last = route.path().getLast();
@@ -108,8 +118,8 @@ record StudioMap(int left, int top, int w, int h, double ox, double oy, double s
         }
         if (route.layers() != null) {
             for (var p : route.layers().tiles()) {
-                if (p.part() == Part.SLOPE) cell(g, p.x(), p.z(), 0xFF37A48D, .12);
-                else if (p.part() == Part.BRIDGE) cell(g, p.x(), p.z(), 0xFF5CC8E9, .15);
+                if (p.part() == Part.SLOPE) cell(g, p.x(), p.z(), tint(p.part()), .12);
+                else if (p.part() == Part.BRIDGE) cell(g, p.x(), p.z(), tint(p.part()), .15);
             }
         }
         if (scenery) decor(g, route, true);

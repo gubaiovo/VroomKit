@@ -788,10 +788,10 @@
   "vroomkit.studio.tool.bridge": "架桥",
   "vroomkit.studio.tool.scenery": "布景",
   "vroomkit.studio.undo": "Ctrl + Z 撤销  ·  Ctrl + Y 重做",
-  "vroomkit.studio.height": "%s · 底部高度 %s 格",
+  "vroomkit.studio.height": "本行侧视  ·  %s  底部 +%s 格",
   "vroomkit.studio.remove": "右击拆下 %s · 高度 %s",
   "vroomkit.studio.layers": "路线 %s 件  ·  场景 %s 件",
-  "vroomkit.studio.approach": "绿色是坡轨，蓝色是桥面",
+  "vroomkit.studio.approach": "绿为坡轨，蓝为桥面，亮边为预览",
   "vroomkit.studio.decor_help": "左击摆放，右击拆最上面一件。屋顶能从墙上向旁边延伸。",
   "vroomkit.studio.bridge_help": "点选桥面起点，两端各留两格直轨。右击桥面还原直轨。",
   "vroomkit.studio.bridge_end": "点选桥面终点，可点同一格。右击取消。",
@@ -830,5 +830,10 @@
   "vroomkit.studio.extra_parts": "只看补景用料",
   "vroomkit.studio.attach": "预览补景",
   "vroomkit.studio.road_here": "起点 %s 已有路线，只需补上场景。",
-  "vroomkit.studio.whole_bill": "这是整套清单。起点 %s 的路线可单独补景。"
+  "vroomkit.studio.whole_bill": "这是整套清单。起点 %s 的路线可单独补景。",
+
+  "vroomkit.studio.profile": "沿路线侧视  ·  单位为格",
+  "vroomkit.studio.slice": "本行侧视  ·  %s",
+
+  "vroomkit.studio.no_fit": "这里放不下%s"
 }
