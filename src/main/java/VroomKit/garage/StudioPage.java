@@ -67,7 +67,7 @@ public final class StudioPage {
             if (car == null) page.list(Tab.SHELF, 0, "");
             else if (car.owner().equals(player.getUUID()) && car.state() == Vehicle.State.BOXED) {
                 var spec = car.spec();
-                var design = new Body(spec.body(), GarageDialogs.colorId(spec.paint()), spec.tires());
+                var design = new Body(spec.body(), GarageDialogs.colorId(spec.paint()), spec.tuning());
                 var source = page.db.state().builds().stream().filter(b -> car.id().equals(b.car()))
                         .findFirst().map(b -> b.work(page.db.shelf())).orElse(null);
                 var work = source == null ? new LocalWork(Key.fresh(), car.name(), "", null, design)

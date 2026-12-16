@@ -56,14 +56,16 @@ final class ProjectStore {
     }
 
     /** Record the selected wood species so recovery cannot debit a different stack. */
-    private int takePlank(InventoryCommit.Plan plan) {
+    private int takePlanks(InventoryCommit.Plan plan, int amount) {
+        int taken = 0;
         for (var stack : player.getInventory().getNonEquipmentItems()) {
             if (!stack.is(ItemTags.PLANKS)) continue;
             var sample = new ItemStack(stack.getItem());
             if (!ItemStack.isSameItemSameComponents(stack, sample)) continue;
-            return plan.take("planks@" + BuiltInRegistries.ITEM.getKey(stack.getItem()), sample, 1);
+            taken += plan.take("planks@" + BuiltInRegistries.ITEM.getKey(stack.getItem()), sample, amount - taken);
+            if (taken == amount) break;
         }
-        return 0;
+        return taken;
     }
 
     Quote quote(Build build, boolean removing) {
@@ -78,7 +80,7 @@ final class ProjectStore {
             String name = line.getKey();
             int amount = line.getValue();
             if (amount <= 0) continue;
-            int taken = name.equals("planks") ? takePlank(plan) : plan.take(name, Materials.stack(name), amount);
+            int taken = name.equals("planks") ? takePlanks(plan, amount) : plan.take(name, Materials.stack(name), amount);
             if (taken < amount) missing.put(name, amount - taken);
         }
         if (!missing.isEmpty()) return new Quote(Map.copyOf(missing), false, null);

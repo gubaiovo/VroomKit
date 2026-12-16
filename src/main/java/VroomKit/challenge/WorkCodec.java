@@ -2,6 +2,7 @@ package VroomKit.challenge;
 
 import VroomKit.challenge.LocalWork.*;
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Part;
 import VroomKit.workshop.Piece;
 import VroomKit.workshop.Shell;
@@ -31,22 +32,27 @@ public final class WorkCodec {
     static LocalWork read(String json) {
         try {
             var root = parse(json);
-            if (!root.has("schema") || number(root.get("schema")) != 1) throw new Invalid(Issue.VERSION);
+            if (!root.has("schema")) throw new Invalid(Issue.VERSION);
+            int schema = number(root.get("schema"));
             var kind = text(root.get("kind"));
+            if (schema != 1 && !(schema == 2 && kind.equals("car_shell"))) throw new Invalid(Issue.VERSION);
             switch (kind) {
                 case "flat_route" -> checkFields(root, "parts");
                 case "route_markers" -> checkFields(root, "points", "goal");
-                case "car_shell" -> checkFields(root, "board", "paint", "tires", "pieces");
+                case "car_shell" -> {
+                    if (schema == 1) checkFields(root, "board", "paint", "tires", "pieces");
+                    else checkFields(root, "board", "paint", "tires", "pieces", "drive", "spring", "rules");
+                }
                 default -> throw new Invalid(Issue.VERSION);
             }
             var requirements = array(root, "requires", -1);
-            if (requirements.size() != 1 || !text(requirements.get(0)).equals("vroomkit:" + kind + "_v1")) {
+            if (requirements.size() != 1 || !text(requirements.get(0)).equals("vroomkit:" + kind + "_v" + schema)) {
                 throw new Invalid(Issue.DEPENDENCY);
             }
             var design = switch (kind) {
                 case "flat_route" -> road(root);
                 case "route_markers" -> pins(root);
-                case "car_shell" -> body(root);
+                case "car_shell" -> body(root, schema);
                 default -> throw new Invalid(Issue.VERSION);
             };
             Parent parent = null;
@@ -115,13 +121,21 @@ public final class WorkCodec {
         });
     }
 
-    private static Body body(JsonObject root) {
-        if (!text(root.get("board")).equals("vroomkit:short")) throw new Invalid(Issue.DEPENDENCY);
-        var tires = switch (text(root.get("tires"))) {
-            case "vroomkit:tire_road" -> Tires.ROAD;
-            case "vroomkit:tire_tread" -> Tires.TREAD;
-            default -> throw new Invalid(Issue.PART);
-        };
+    private static Body body(JsonObject root, int schema) {
+        String model = text(root.get("board"));
+        if (schema == 1 && !model.equals("vroomkit:short") || schema == 2 && number(root.get("rules")) != Tuning.RULES) {
+            throw new Invalid(Issue.DEPENDENCY);
+        }
+        Tuning tuning;
+        try {
+            var board = Tuning.Board.fromId(model);
+            var tires = Tires.fromId(text(root.get("tires")));
+            tuning = schema == 1 ? Tuning.standard(board, tires)
+                    : new Tuning(board, Tuning.Drive.fromId(text(root.get("drive"))), tires,
+                            Tuning.Spring.fromId(text(root.get("spring"))));
+        } catch (IllegalArgumentException bad) {
+            throw new Invalid(Issue.PART);
+        }
         var pieces = new ArrayList<Piece>();
         for (var entry : array(root, "pieces", -1)) {
             var obj = fields(entry, "part", "stud", "turn");
@@ -132,7 +146,7 @@ public final class WorkCodec {
             pieces.add(new Piece(part, number(xyz.get(0)), number(xyz.get(2)), number(xyz.get(1)), number(obj.get("turn"))));
         }
         try {
-            return new Body(new Shell(pieces), text(root.get("paint")), tires);
+            return new Body(new Shell(pieces, tuning.board()), text(root.get("paint")), tuning);
         } catch (IllegalArgumentException bad) {
             throw new Invalid(Issue.SHELL);
         }
@@ -158,13 +172,14 @@ public final class WorkCodec {
 
     static String write(LocalWork work) {
         var root = identity(work.key(), work.credit());
-        root.addProperty("schema", 1);
+        int schema = work.design() instanceof Body body && !body.legacy() ? 2 : 1;
+        root.addProperty("schema", schema);
         root.addProperty("kind", work.design().kind());
         root.addProperty("title", work.title());
         var parent = work.parent();
         root.add("parent", parent == null ? JsonNull.INSTANCE : identity(parent.key(), parent.credit()));
         var dependencies = new JsonArray();
-        dependencies.add("vroomkit:" + work.design().kind() + "_v1");
+        dependencies.add("vroomkit:" + work.design().kind() + "_v" + schema);
         root.add("requires", dependencies);
         var pieces = new JsonArray();
         switch (work.design()) {
@@ -182,7 +197,12 @@ public final class WorkCodec {
                 root.addProperty("goal", pins.stop() ? "stop" : "pass");
             }
             case Body body -> {
-                root.addProperty("board", "vroomkit:short");
+                root.addProperty("board", body.tuning().board().id());
+                if (schema >= 2) {
+                    root.addProperty("rules", Tuning.RULES);
+                    root.addProperty("drive", body.tuning().drive().id());
+                    root.addProperty("spring", body.tuning().spring().id());
+                }
                 root.addProperty("paint", body.paint());
                 root.addProperty("tires", "vroomkit:" + body.tires().item);
                 for (var piece : body.shell().pieces()) {

@@ -1,6 +1,7 @@
 package VroomKit.challenge;
 
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Materials;
 import VroomKit.workshop.Shell;
 import java.util.ArrayList;
@@ -119,19 +120,26 @@ public record LocalWork(Key key, String title, String credit, Parent parent, Des
         public Pins clockwise() { return new Pins(points.stream().map(Pin::clockwise).toList(), stop); }
     }
 
-    public record Body(Shell shell, String paint, Tires tires) implements Design {
+    public record Body(Shell shell, String paint, Tuning tuning) implements Design {
+        public Body(Shell shell, String paint, Tires tires) {
+            this(shell, paint, Tuning.standard(shell.board(), tires));
+        }
+        public Tires tires() { return tuning.tires(); }
+        public boolean legacy() { return tuning.equals(Tuning.standard(Tuning.Board.SHORT, tires())); }
+
         public Body {
+            if (shell.board() != tuning.board()) throw new IllegalArgumentException("Wrong board");
             shell.checked();
-            Objects.requireNonNull(tires);
             if (!Set.of("amber", "cyan", "red", "mint", "cobalt", "ivory").contains(paint)) {
                 throw new IllegalArgumentException("Unknown paint");
             }
         }
         @Override public String kind() { return "car_shell"; }
         @Override public Map<String, Integer> bill() {
-            var result = new LinkedHashMap<>(Materials.delta(Shell.STOCK, shell, Tires.ROAD, tires));
+            var stock = Tuning.standard(tuning.board(), Tires.ROAD);
+            var result = new LinkedHashMap<>(Materials.delta(Shell.stock(tuning.board()), shell, stock, tuning));
             // A crafted box pairs with a car immediately. Charge its ingredients, never an existing kit.
-            result.put("planks", 1);
+            result.put("planks", tuning.board() == Tuning.Board.LONG ? 2 : 1);
             result.put("iron_ingot", 1);
             result.put("redstone", 1);
             return Map.copyOf(result);

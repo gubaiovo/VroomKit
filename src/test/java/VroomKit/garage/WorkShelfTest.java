@@ -8,6 +8,7 @@ import VroomKit.challenge.Track.Tile;
 import VroomKit.challenge.WorkCodec;
 import VroomKit.challenge.WorkFiles;
 import VroomKit.motion.Tires;
+import VroomKit.motion.Tuning;
 import VroomKit.workshop.Shell;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -103,6 +104,23 @@ class WorkShelfTest {
             }
         }
         assertThrows(IllegalArgumentException.class, () -> new Pins(List.of(new Pin(0, 0, 0), new Pin(0, 0, 0)), false));
+    }
+
+    @Test void aPortableLongBuildUsesTheCorrectBoxAndAnAllowlistedDrivingTable() {
+        var tuning = new Tuning(Tuning.Board.LONG, Tuning.Drive.CLIMB, Tires.TREAD, Tuning.Spring.HIGH);
+        var body = new Body(Shell.stock(tuning.board()), "amber", tuning);
+        var saved = work.fork("Estate", "", body);
+        var json = saved.json();
+        assertEquals(saved, LocalWork.read(json));
+        assertTrue(json.contains("car_shell_v2"));
+        assertEquals(Map.of("planks", 2, "iron_ingot", 1, "redstone", 1, "drive_climb", 1, "drive_even", -1,
+                "tire_tread", 1, "tire_road", -1, "spring_high", 1, "spring_low", -1), body.bill());
+        var original = work.fork("Compact", "", new Body(Shell.STOCK, "amber", Tires.ROAD)).json();
+        assertTrue(original.contains("car_shell_v1"));
+        assertEquals(WorkCodec.Issue.DEPENDENCY, rejected(original.replace("vroomkit:short", "vroomkit:long")));
+        assertEquals(WorkCodec.Issue.DEPENDENCY, rejected(json.replace("\"rules\":2", "\"rules\":3")));
+        assertEquals(WorkCodec.Issue.PART, rejected(json.replace("spring_high", "spring_magic")));
+        assertEquals(WorkCodec.Issue.FIELD, rejected(json.replace("\"drive\"", "\"speed\"")));
     }
 
     @Test void errorsDistinguishVersionDependenciesAndUnknownFields() {

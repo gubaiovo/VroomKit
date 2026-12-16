@@ -71,7 +71,7 @@ record Projects(WorkShelf shelf, List<Build> builds, String receipt, Order pendi
             var original = work(shelf);
             var body = (Body) original.design();
             var paint = Vehicle.Paint.valueOf(body.paint().toUpperCase(Locale.ROOT));
-            var spec = new Vehicle.Spec("vroomkit:short", body.tires(), paint, body.shell());
+            var spec = new Vehicle.Spec(body.tuning(), paint, body.shell());
             var name = original.title();
             if (name.codePointCount(0, name.length()) > 24) name = name.substring(0, name.offsetByCodePoints(0, 24)).strip();
             if (name.isBlank()) name = key.code();
