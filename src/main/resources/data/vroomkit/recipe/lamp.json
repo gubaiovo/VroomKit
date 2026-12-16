@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:stick",
+    "minecraft:glass",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "count": 2,
+    "id": "vroomkit:lamp"
+  }
+}

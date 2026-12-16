@@ -44,6 +44,12 @@ class RecipeTest {
             new Recipe("drive_dash", 1, "minecraft:iron_nugget", "minecraft:copper_ingot", "minecraft:redstone"),
             new Recipe("spring_low", 1, "minecraft:iron_nugget", "minecraft:iron_nugget", "minecraft:cobblestone"),
             new Recipe("spring_high", 1, "minecraft:iron_nugget", "minecraft:iron_nugget", "minecraft:string"),
+            new Recipe("meadow", 4, "minecraft:dirt", "minecraft:wheat_seeds"),
+            new Recipe("ridge", 8, "minecraft:dirt", "minecraft:cobblestone"),
+            new Recipe("planter", 2, "minecraft:dirt", "#minecraft:planks", "minecraft:wheat_seeds"),
+            new Recipe("wall", 4, "#minecraft:planks", "#minecraft:planks", "minecraft:paper"),
+            new Recipe("roof", 4, "#minecraft:planks", "minecraft:cobblestone", "minecraft:paper"),
+            new Recipe("lamp", 2, "minecraft:stick", "minecraft:glass", "minecraft:redstone"),
             new Recipe("light_tray", 1, "#minecraft:planks", "minecraft:redstone", "minecraft:iron_nugget"));
 
     @Test
@@ -71,6 +77,24 @@ class RecipeTest {
                 assertTrue(actual.size() <= 4);
                 Collections.sort(actual);
                 assertTrue(sets.add(actual), item.name());
+            }
+        }
+    }
+
+    @Test
+    void allModelTexturesResolveInTheTargetGame() throws IOException {
+        try (var jar = new JarFile(System.getProperty("vroomkit.jar"))) {
+            for (var entry : jar.stream().map(java.util.jar.JarEntry::getName)
+                    .filter(path -> path.startsWith("assets/vroomkit/models/") && path.endsWith(".json")).toList()) {
+                var model = read(jar, entry.substring(0, entry.length() - 5));
+                if (!model.has("textures")) continue;
+                for (var value : model.getAsJsonObject("textures").entrySet()) {
+                    String ref = value.getValue().getAsString();
+                    if (ref.startsWith("#")) continue;
+                    String[] id = ref.split(":", 2);
+                    String path = "/assets/" + id[0] + "/textures/" + id[1] + ".png";
+                    assertNotNull(RecipeTest.class.getResource(path), entry + " -> " + ref);
+                }
             }
         }
     }

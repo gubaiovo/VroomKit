@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#spruce_planks","spruce_planks":"minecraft:block/spruce_planks","green_concrete":"minecraft:block/green_concrete","lime_concrete":"minecraft:block/lime_concrete","yellow_concrete":"minecraft:block/yellow_concrete","white_concrete":"minecraft:block/white_concrete"},
+  "elements": [
+    {"from":[0,0,0],"to":[16,2,16],"faces":{"down":{"texture":"#spruce_planks"},"up":{"texture":"#spruce_planks"},"north":{"texture":"#spruce_planks"},"south":{"texture":"#spruce_planks"},"east":{"texture":"#spruce_planks"},"west":{"texture":"#spruce_planks"}}},
+    {"from":[0,2,0],"to":[16,3.7,16],"faces":{"down":{"texture":"#green_concrete"},"up":{"texture":"#green_concrete"},"north":{"texture":"#green_concrete"},"south":{"texture":"#green_concrete"},"east":{"texture":"#green_concrete"},"west":{"texture":"#green_concrete"}}},
+    {"from":[0.4,3.7,0.4],"to":[15.6,4,15.6],"faces":{"down":{"texture":"#lime_concrete"},"up":{"texture":"#lime_concrete"},"north":{"texture":"#lime_concrete"},"south":{"texture":"#lime_concrete"},"east":{"texture":"#lime_concrete"},"west":{"texture":"#lime_concrete"}}},
+    {"from":[2,4,3],"to":[4,4.05,4],"faces":{"down":{"texture":"#green_concrete"},"up":{"texture":"#green_concrete"},"north":{"texture":"#green_concrete"},"south":{"texture":"#green_concrete"},"east":{"texture":"#green_concrete"},"west":{"texture":"#green_concrete"}}},
+    {"from":[11,4,6],"to":[13,4.05,7],"faces":{"down":{"texture":"#green_concrete"},"up":{"texture":"#green_concrete"},"north":{"texture":"#green_concrete"},"south":{"texture":"#green_concrete"},"east":{"texture":"#green_concrete"},"west":{"texture":"#green_concrete"}}},
+    {"from":[4,4,10],"to":[5,4.1,11],"faces":{"down":{"texture":"#yellow_concrete"},"up":{"texture":"#yellow_concrete"},"north":{"texture":"#yellow_concrete"},"south":{"texture":"#yellow_concrete"},"east":{"texture":"#yellow_concrete"},"west":{"texture":"#yellow_concrete"}}},
+    {"from":[6,4,11],"to":[7,4.12,12],"faces":{"down":{"texture":"#white_concrete"},"up":{"texture":"#white_concrete"},"north":{"texture":"#white_concrete"},"south":{"texture":"#white_concrete"},"east":{"texture":"#white_concrete"},"west":{"texture":"#white_concrete"}}}
+  ]
+}

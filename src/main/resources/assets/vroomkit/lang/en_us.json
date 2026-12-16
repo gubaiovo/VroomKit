@@ -737,5 +737,27 @@
   "vroomkit.drive.road.wall": "Blocked. Go around or add a ramp.",
   "vroomkit.drive.road.headroom": "Low ceiling. Detour or lower the car.",
   "vroomkit.drive.road.soft": "Poor grip on loose ground. Try tread tires.",
-  "vroomkit.drive.road.drop": "Airborne. Allow a longer run-up before a gap."
+  "vroomkit.drive.road.drop": "Airborne. Allow a longer run-up before a gap.",
+
+  "item.vroomkit.meadow": "Grass patch",
+  "vroomkit.guide.recipe.meadow": "Grass patch × 4\nDirt + Wheat seeds",
+  "item.vroomkit.ridge": "Landscape block",
+  "vroomkit.guide.recipe.ridge": "Landscape block × 8\nDirt + Cobblestone",
+  "item.vroomkit.planter": "Planter",
+  "vroomkit.guide.recipe.planter": "Planter × 2\nDirt + Planks + Wheat seeds",
+  "item.vroomkit.wall": "Wall panel",
+  "vroomkit.guide.recipe.wall": "Wall panel × 4\nPlanks × 2 + Paper",
+  "item.vroomkit.roof": "Roof panel",
+  "vroomkit.guide.recipe.roof": "Roof panel × 4\nPlanks + Cobblestone + Paper",
+  "item.vroomkit.lamp": "Street lamp",
+  "vroomkit.guide.recipe.lamp": "Street lamp × 2\nStick + Glass + Redstone",
+
+  "block.vroomkit.meadow": "Grass patch",
+  "block.vroomkit.planter": "Planter",
+  "block.vroomkit.lamp": "Street lamp",
+  "block.vroomkit.wall": "Wall panel",
+  "block.vroomkit.roof": "Roof panel",
+  "block.vroomkit.ridge": "Landscape block",
+  "vroomkit.guide.tab.scenery": "Scenery",
+  "vroomkit.guide.tip.scenery": "Place pieces separately. Leave two blocks for walls and lamps. A roof can span a doorway."
 }

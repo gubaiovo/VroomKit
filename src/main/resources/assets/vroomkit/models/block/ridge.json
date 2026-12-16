@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#dirt","dirt":"minecraft:block/dirt","green_concrete":"minecraft:block/green_concrete","lime_concrete":"minecraft:block/lime_concrete","stone":"minecraft:block/stone","brown_concrete":"minecraft:block/brown_concrete"},
+  "elements": [
+    {"from":[0,0,0],"to":[16,12,16],"faces":{"down":{"texture":"#dirt"},"up":{"texture":"#dirt"},"north":{"texture":"#dirt"},"south":{"texture":"#dirt"},"east":{"texture":"#dirt"},"west":{"texture":"#dirt"}}},
+    {"from":[0,12,0],"to":[16,15,16],"faces":{"down":{"texture":"#green_concrete"},"up":{"texture":"#green_concrete"},"north":{"texture":"#green_concrete"},"south":{"texture":"#green_concrete"},"east":{"texture":"#green_concrete"},"west":{"texture":"#green_concrete"}}},
+    {"from":[0,15,0],"to":[16,16,16],"faces":{"down":{"texture":"#lime_concrete"},"up":{"texture":"#lime_concrete"},"north":{"texture":"#lime_concrete"},"south":{"texture":"#lime_concrete"},"east":{"texture":"#lime_concrete"},"west":{"texture":"#lime_concrete"}}},
+    {"from":[3,3,0],"to":[7,6,1],"faces":{"down":{"texture":"#stone"},"up":{"texture":"#stone"},"north":{"texture":"#stone"},"south":{"texture":"#stone"},"east":{"texture":"#stone"},"west":{"texture":"#stone"}}},
+    {"from":[12,8,15],"to":[15,10,16],"faces":{"down":{"texture":"#stone"},"up":{"texture":"#stone"},"north":{"texture":"#stone"},"south":{"texture":"#stone"},"east":{"texture":"#stone"},"west":{"texture":"#stone"}}},
+    {"from":[0,10,3],"to":[1,12,6],"faces":{"down":{"texture":"#green_concrete"},"up":{"texture":"#green_concrete"},"north":{"texture":"#green_concrete"},"south":{"texture":"#green_concrete"},"east":{"texture":"#green_concrete"},"west":{"texture":"#green_concrete"}}},
+    {"from":[15,4,10],"to":[16,6,13],"faces":{"down":{"texture":"#brown_concrete"},"up":{"texture":"#brown_concrete"},"north":{"texture":"#brown_concrete"},"south":{"texture":"#brown_concrete"},"east":{"texture":"#brown_concrete"},"west":{"texture":"#brown_concrete"}}}
+  ]
+}

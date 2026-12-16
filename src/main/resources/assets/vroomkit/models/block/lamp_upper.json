@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#cyan_concrete","cyan_concrete":"minecraft:block/cyan_concrete","gray_concrete":"minecraft:block/gray_concrete","glowstone":"minecraft:block/glowstone","orange_concrete":"minecraft:block/orange_concrete"},
+  "elements": [
+    {"from":[6.5,0,6.5],"to":[9.5,6,9.5],"faces":{"down":{"texture":"#cyan_concrete"},"up":{"texture":"#cyan_concrete"},"north":{"texture":"#cyan_concrete"},"south":{"texture":"#cyan_concrete"},"east":{"texture":"#cyan_concrete"},"west":{"texture":"#cyan_concrete"}}},
+    {"from":[5,6,5],"to":[11,7.600000000000001,11],"faces":{"down":{"texture":"#gray_concrete"},"up":{"texture":"#gray_concrete"},"north":{"texture":"#gray_concrete"},"south":{"texture":"#gray_concrete"},"east":{"texture":"#gray_concrete"},"west":{"texture":"#gray_concrete"}}},
+    {"from":[5.5,7.600000000000001,5.5],"to":[10.5,13.600000000000001,10.5],"faces":{"down":{"texture":"#glowstone"},"up":{"texture":"#glowstone"},"north":{"texture":"#glowstone"},"south":{"texture":"#glowstone"},"east":{"texture":"#glowstone"},"west":{"texture":"#glowstone"}}},
+    {"from":[5,13.600000000000001,5],"to":[11,15,11],"faces":{"down":{"texture":"#orange_concrete"},"up":{"texture":"#orange_concrete"},"north":{"texture":"#orange_concrete"},"south":{"texture":"#orange_concrete"},"east":{"texture":"#orange_concrete"},"west":{"texture":"#orange_concrete"}}},
+    {"from":[6.6,15,6.6],"to":[9.4,16,9.4],"faces":{"down":{"texture":"#gray_concrete"},"up":{"texture":"#gray_concrete"},"north":{"texture":"#gray_concrete"},"south":{"texture":"#gray_concrete"},"east":{"texture":"#gray_concrete"},"west":{"texture":"#gray_concrete"}}}
+  ]
+}

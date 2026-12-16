@@ -737,5 +737,27 @@
   "vroomkit.drive.road.wall": "前路受阻，绕开或加一块坡板。",
   "vroomkit.drive.road.headroom": "上方太低，换条路或降低车身。",
   "vroomkit.drive.road.soft": "砂土上抓地不足，可试试粗纹胎。",
-  "vroomkit.drive.road.drop": "车轮离地。跨缺口前留足助跑距离。"
+  "vroomkit.drive.road.drop": "车轮离地。跨缺口前留足助跑距离。",
+
+  "item.vroomkit.meadow": "草台",
+  "vroomkit.guide.recipe.meadow": "草台 × 4\n泥土 + 小麦种子",
+  "item.vroomkit.ridge": "地形块",
+  "vroomkit.guide.recipe.ridge": "地形块 × 8\n泥土 + 圆石",
+  "item.vroomkit.planter": "花槽",
+  "vroomkit.guide.recipe.planter": "花槽 × 2\n泥土 + 木板 + 小麦种子",
+  "item.vroomkit.wall": "屋墙片",
+  "vroomkit.guide.recipe.wall": "屋墙片 × 4\n木板 × 2 + 纸",
+  "item.vroomkit.roof": "屋顶片",
+  "vroomkit.guide.recipe.roof": "屋顶片 × 4\n木板 + 圆石 + 纸",
+  "item.vroomkit.lamp": "路灯",
+  "vroomkit.guide.recipe.lamp": "路灯 × 2\n木棍 + 玻璃 + 红石粉",
+
+  "block.vroomkit.meadow": "草台",
+  "block.vroomkit.planter": "花槽",
+  "block.vroomkit.lamp": "路灯",
+  "block.vroomkit.wall": "屋墙片",
+  "block.vroomkit.roof": "屋顶片",
+  "block.vroomkit.ridge": "地形块",
+  "vroomkit.guide.tab.scenery": "场景",
+  "vroomkit.guide.tip.scenery": "散件可单独摆放。路灯和屋墙要留两格高，屋顶能跨在门洞上方。"
 }

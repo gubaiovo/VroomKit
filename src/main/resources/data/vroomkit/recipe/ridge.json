@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:dirt",
+    "minecraft:cobblestone"
+  ],
+  "result": {
+    "count": 8,
+    "id": "vroomkit:ridge"
+  }
+}

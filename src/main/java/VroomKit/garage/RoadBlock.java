@@ -39,6 +39,7 @@ public class RoadBlock extends HorizontalDirectionalBlock {
             items.registerSimpleBlockItem(blocks.registerBlock(name, p -> new RoadBlock(p, name.equals("star_lamp"), name.equals("bridge"))));
         }
         items.registerSimpleBlockItem(blocks.registerBlock("track_slope", TrackSlope::new));
+        SceneryBlock.register(blocks, items);
         blocks.register(bus);
     }
 

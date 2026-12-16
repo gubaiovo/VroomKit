@@ -46,7 +46,7 @@ public final class TrackShape {
 
     public static AABB prop(Prop prop) {
         double inset = switch (prop.part()) {
-            case LAMP -> .32;
+            case LAMP -> 5.0 / 16;
             case PLANTER -> .0625;
             default -> 0;
         };

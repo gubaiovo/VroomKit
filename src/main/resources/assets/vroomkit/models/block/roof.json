@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#spruce_planks","spruce_planks":"minecraft:block/spruce_planks","red_terracotta":"minecraft:block/red_terracotta","red_concrete":"minecraft:block/red_concrete","orange_terracotta":"minecraft:block/orange_terracotta"},
+  "elements": [
+    {"from":[0,0,0],"to":[16,2,16],"faces":{"down":{"texture":"#spruce_planks"},"up":{"texture":"#spruce_planks"},"north":{"texture":"#spruce_planks"},"south":{"texture":"#spruce_planks"},"east":{"texture":"#spruce_planks"},"west":{"texture":"#spruce_planks"}}},
+    {"from":[0,2,0],"to":[16,12,16],"faces":{"down":{"texture":"#red_terracotta"},"up":{"texture":"#red_terracotta"},"north":{"texture":"#red_terracotta"},"south":{"texture":"#red_terracotta"},"east":{"texture":"#red_terracotta"},"west":{"texture":"#red_terracotta"}}},
+    {"from":[0.12,12,0.12],"to":[15.88,15.5,15.88],"faces":{"down":{"texture":"#red_concrete"},"up":{"texture":"#red_concrete"},"north":{"texture":"#red_concrete"},"south":{"texture":"#red_concrete"},"east":{"texture":"#red_concrete"},"west":{"texture":"#red_concrete"}}},
+    {"from":[2,15.5,0.2],"to":[3.55,16,15.8],"faces":{"down":{"texture":"#orange_terracotta"},"up":{"texture":"#orange_terracotta"},"north":{"texture":"#orange_terracotta"},"south":{"texture":"#orange_terracotta"},"east":{"texture":"#orange_terracotta"},"west":{"texture":"#orange_terracotta"}}},
+    {"from":[7,15.5,0.2],"to":[8.55,16,15.8],"faces":{"down":{"texture":"#orange_terracotta"},"up":{"texture":"#orange_terracotta"},"north":{"texture":"#orange_terracotta"},"south":{"texture":"#orange_terracotta"},"east":{"texture":"#orange_terracotta"},"west":{"texture":"#orange_terracotta"}}},
+    {"from":[12,15.5,0.2],"to":[13.55,16,15.8],"faces":{"down":{"texture":"#orange_terracotta"},"up":{"texture":"#orange_terracotta"},"north":{"texture":"#orange_terracotta"},"south":{"texture":"#orange_terracotta"},"east":{"texture":"#orange_terracotta"},"west":{"texture":"#orange_terracotta"}}}
+  ]
+}

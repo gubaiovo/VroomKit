@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle":"#gray_concrete","gray_concrete":"minecraft:block/gray_concrete","yellow_concrete":"minecraft:block/yellow_concrete","cyan_concrete":"minecraft:block/cyan_concrete"},
+  "elements": [
+    {"from":[5,0,5],"to":[11,3,11],"faces":{"down":{"texture":"#gray_concrete"},"up":{"texture":"#gray_concrete"},"north":{"texture":"#gray_concrete"},"south":{"texture":"#gray_concrete"},"east":{"texture":"#gray_concrete"},"west":{"texture":"#gray_concrete"}}},
+    {"from":[5.4,3,5.4],"to":[10.6,4,10.6],"faces":{"down":{"texture":"#yellow_concrete"},"up":{"texture":"#yellow_concrete"},"north":{"texture":"#yellow_concrete"},"south":{"texture":"#yellow_concrete"},"east":{"texture":"#yellow_concrete"},"west":{"texture":"#yellow_concrete"}}},
+    {"from":[6.5,4,6.5],"to":[9.5,16,9.5],"faces":{"down":{"texture":"#cyan_concrete"},"up":{"texture":"#cyan_concrete"},"north":{"texture":"#cyan_concrete"},"south":{"texture":"#cyan_concrete"},"east":{"texture":"#cyan_concrete"},"west":{"texture":"#cyan_concrete"}}}
+  ]
+}

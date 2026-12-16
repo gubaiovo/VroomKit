@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "vroomkit:block/wall_lower"
+    },
+    "half=upper": {
+      "model": "vroomkit:block/wall_upper"
+    }
+  }
+}
