@@ -15,11 +15,14 @@ import net.minecraft.resources.Identifier;
 /** Paginated labels or one validated design. No file paths, world inventories or vehicle IDs in requests. */
 public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, Mode mode, String document,
                      boolean revisable, boolean unverified, Map<String, Integer> missing, boolean full,
-                     String notice, Addition addition, Resume resume) implements CustomPacketPayload {
-    public Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, Mode mode, String document,
-                  boolean revisable, boolean unverified, Map<String, Integer> missing, boolean full, String notice,
-                  Addition addition) {
-        this(token, tab, page, pages, rows, mode, document, revisable, unverified, missing, full, notice, addition, null);
+                     String notice, Addition addition, Resume resume, Refund refund) implements CustomPacketPayload {
+    public record Refund(String title, BlockPos origin, int count) {
+        private Refund(RegistryFriendlyByteBuf in) { this(in.readUtf(100), in.readBlockPos(), in.readVarInt()); }
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeUtf(title, 100);
+            out.writeBlockPos(origin);
+            out.writeVarInt(count);
+        }
     }
 
     public record Resume(int turns, boolean roadOnly) {}
@@ -30,7 +33,18 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
     public enum Tab { SHELF, FILES, SITES }
     public enum Mode { LIST, DETAIL, IMPORT, CONFLICT, SHELL, SUBSTITUTE }
     public enum Action { SHELF, FILES, SITES, PICK, DROP, ACCEPT, CREATE, REVISE, FORK, BUILD, EXPORT, CLOSE, ATTACH, PLAN }
-    public record Addition(BlockPos anchor, int turns) {}
+    public record Addition(BlockPos anchor, int turns, SiteParts partial, boolean editable) {
+        private Addition(RegistryFriendlyByteBuf in) {
+            this(in.readBlockPos(), in.readUnsignedByte(), in.readBoolean() ? SiteParts.read(in) : null, in.readBoolean());
+        }
+        private void write(RegistryFriendlyByteBuf out) {
+            out.writeBlockPos(anchor);
+            out.writeByte(turns);
+            out.writeBoolean(partial != null);
+            if (partial != null) partial.write(out);
+            out.writeBoolean(editable);
+        }
+    }
     public record Row(String kind, String title, String caption) {
         private Row(RegistryFriendlyByteBuf in) { this(in.readUtf(24), in.readUtf(300), in.readUtf(96)); }
         private void write(RegistryFriendlyByteBuf out) {
@@ -52,8 +66,9 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
         this(in.readUUID(), in.readEnum(Tab.class), in.readVarInt(), in.readVarInt(), readRows(in),
                 in.readEnum(Mode.class), in.readUtf(DOCUMENT), in.readBoolean(), in.readBoolean(),
                 readBill(in), in.readBoolean(), in.readUtf(64),
-                in.readBoolean() ? new Addition(in.readBlockPos(), in.readVarInt()) : null,
-                in.readBoolean() ? new Resume(in.readUnsignedByte(), in.readBoolean()) : null);
+                in.readBoolean() ? new Addition(in) : null,
+                in.readBoolean() ? new Resume(in.readUnsignedByte(), in.readBoolean()) : null,
+                in.readBoolean() ? new Refund(in) : null);
     }
 
     private static List<Row> readRows(RegistryFriendlyByteBuf in) {
@@ -91,15 +106,14 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
         out.writeBoolean(full);
         out.writeUtf(notice, 64);
         out.writeBoolean(addition != null);
-        if (addition != null) {
-            out.writeBlockPos(addition.anchor());
-            out.writeVarInt(addition.turns());
-        }
+        if (addition != null) addition.write(out);
         out.writeBoolean(resume != null);
         if (resume != null) {
             out.writeByte(resume.turns());
             out.writeBoolean(resume.roadOnly());
         }
+        out.writeBoolean(refund != null);
+        if (refund != null) refund.write(out);
     }
 
     @Override public Type<Studio> type() { return TYPE; }

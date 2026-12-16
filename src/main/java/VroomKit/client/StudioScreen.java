@@ -3,6 +3,7 @@ package VroomKit.client;
 import VroomKit.challenge.LocalWork;
 import VroomKit.challenge.LocalWork.*;
 import VroomKit.challenge.RouteDraft;
+import VroomKit.challenge.SiteParts;
 import VroomKit.challenge.Studio;
 import VroomKit.challenge.Studio.*;
 import VroomKit.challenge.Track.Part;
@@ -77,6 +78,8 @@ final class StudioScreen extends PanelScreen {
         }
     }
 
+    private boolean partial() { return view.addition() != null && view.addition().partial() != null; }
+
     private void estimate(Design design) {
         bill.clear();
         if (view.mode() == Mode.SUBSTITUTE && !roadOnly) {
@@ -84,6 +87,16 @@ final class StudioScreen extends PanelScreen {
                 var fallback = Materials.stack(row.caption()).getHoverName().getString();
                 bill.add(new Cost(Component.literal(row.title()), "→ " + fallback, 0));
             }
+        }
+        if (adding && partial()) {
+            var road = (Road) design;
+            var remaining = view.addition().partial().remaining(road.track(), SiteParts.Group.ALL, 0);
+            remaining.forEach((part, count) -> {
+                int have = Building.stock(part);
+                bill.add(new Cost(Building.part(part), have + " / " + count, Math.max(0, count - have)));
+            });
+            bill.sort(Comparator.comparingInt(Cost::lack).reversed());
+            return;
         }
         var costs = design.bill();
         Map<String, Integer> installed = adding ? ((Road) design).roadOnly().bill() : Map.of();
@@ -221,7 +234,7 @@ final class StudioScreen extends PanelScreen {
             return;
         }
         if (page == Page.DETAIL && view.addition() != null) {
-            button("bill", t(adding ? "all_parts" : "extra_parts"), left + 10, bottom - 72,
+            button("bill", t(adding ? "all_parts" : partial() ? "remaining_bill" : "extra_parts"), left + 10, bottom - 72,
                     divider - left - 12, 19, false, () -> {
                         adding = !adding;
                         estimate(work.design());
@@ -248,12 +261,12 @@ final class StudioScreen extends PanelScreen {
         }
         switch (view.mode()) {
             case DETAIL -> {
-                boolean ready = bill.stream().noneMatch(c -> c.lack() > 0) && !view.full();
-                boolean road = work.design() instanceof Road;
-                int count = 2 + (road ? 1 : 0) + (ready ? 1 : 0);
+                boolean ready = !(adding && partial()) && bill.stream().noneMatch(c -> c.lack() > 0) && !view.full();
+                boolean pieces = work.design() instanceof Road && (!adding || view.addition().editable());
+                int count = 2 + (pieces ? 1 : 0) + (ready ? 1 : 0);
                 footer(0, count, view.revisable() ? "edit" : "fork", () -> change(Page.EDIT));
                 footer(1, count, "export", () -> change(Page.EXPORT));
-                if (road) footer(2, count, adding ? "continue" : "pieces",
+                if (pieces) footer(2, count, adding ? "continue" : "pieces",
                         () -> submit(Action.PLAN, adding ? -1 : turns | (roadOnly ? Studio.ROAD_ONLY : 0), ""));
                 if (ready && adding) footer(count - 1, count, "attach", () -> send(Action.ATTACH));
                 else if (ready) footer(count - 1, count, roadOnly ? "build_road" : car == null ? "build" : "make",
@@ -521,7 +534,13 @@ final class StudioScreen extends PanelScreen {
             if (view.rows().isEmpty()) fit(g, t("empty." + id(view.tab())), left + w / 2, top + h / 2 - 9, w - 42, WHITE);
             if (view.pages() > 1) fit(g, Component.literal((view.page() + 1) + " / " + view.pages()),
                     left + 64, bottom - 20, 49, GREY);
-            status(g, t("hint." + id(view.tab())));
+            var refund = view.refund();
+            if (refund != null && error.isEmpty() && view.notice().isEmpty()) {
+                var title = refund.title().isEmpty() ? Component.translatable("item.vroomkit.span")
+                        : Component.literal(refund.title());
+                fit(g, t("refund", title, refund.origin().toShortString(), refund.count()), divider,
+                        bottom - 42, w - 22, MINT);
+            } else status(g, t("hint." + id(view.tab())));
         } else {
             var heading = switch (page) {
                 case EXPORT -> t("preview");
@@ -617,7 +636,7 @@ final class StudioScreen extends PanelScreen {
     private void detail(GuiGraphicsExtractor g) {
         var parent = work.parent();
         int y = top + 39;
-        String spec = adding ? "scenery_layer" : roadOnly ? "track_layer" : work.design().kind();
+        String spec = adding ? partial() ? "outstanding" : "scenery_layer" : roadOnly ? "track_layer" : work.design().kind();
         if (car == null) {
             line(g, t("direction", t(spec), turns * 90), info, y, span, MINT);
         } else {
@@ -660,7 +679,12 @@ final class StudioScreen extends PanelScreen {
                 line(g, count, right - 11 - wide, y, wide, color);
             }
         }
-        if (view.addition() != null && (view.notice().isEmpty() || view.notice().equals("same")
+        if (partial()) {
+            var addition = view.addition();
+            fit(g, t(adding ? "in_progress" : "new_site", addition.anchor().toShortString(),
+                    addition.partial().pieces().size(), ((Road) work.design()).track().size()),
+                    divider, bottom - 42, w - 22, MINT);
+        } else if (view.addition() != null && (view.notice().isEmpty() || view.notice().equals("same")
                 || view.notice().equals("imported"))) {
             fit(g, t(adding ? "road_here" : "whole_bill", view.addition().anchor().toShortString()),
                     divider, bottom - 42, w - 22, MINT);

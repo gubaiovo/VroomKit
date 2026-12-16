@@ -5,6 +5,7 @@ import VroomKit.challenge.Track.Prop;
 import VroomKit.challenge.Track.Tile;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +55,15 @@ public record SiteParts(Map<Integer, Part> pieces) {
         if (part == null) next.remove(index);
         else next.put(index, part);
         return checked(plan, next);
+    }
+
+    /** A replacement occupies its slot even when the material differs from the drawing. */
+    public Map<Part, Integer> remaining(Track plan, Group group, int level) {
+        var needed = new EnumMap<Part, Integer>(Part.class);
+        for (int i = 0; i < plan.size(); i++) {
+            if (!has(i) && group.includes(plan, i, level)) needed.merge(plan.part(i), 1, Integer::sum);
+        }
+        return Collections.unmodifiableMap(needed);
     }
 
     public SiteParts fill(Track plan, Group group, int level) {

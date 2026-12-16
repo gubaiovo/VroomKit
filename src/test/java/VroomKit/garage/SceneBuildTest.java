@@ -142,6 +142,38 @@ class SceneBuildTest {
         assertThrows(IllegalArgumentException.class, () -> new SiteParts(Map.of(449, Part.MEADOW)));
     }
 
+    @Test void resumeOnlyOneUnfinishedBuildOfThisRevisionInTheSameDimension() {
+        var world = empty.save(empty.shelf().accept(original));
+        var first = at(original);
+        var started = SiteParts.EMPTY.set(scene.track(), 1, Part.STRAIGHT);
+        var single = first.withPieces(world.shelf(), started);
+        var one = apply(world, order(world, single, false));
+        assertEquals(single, one.trackFor(original, first.dimension()));
+        assertNull(one.trackFor(original, "minecraft:the_nether"));
+        assertNull(one.trackFor(original.revise("Copy", "", scene), first.dimension()));
+        var another = Build.make(original, first.dimension(), origin.west(44), 0);
+        var pair = apply(one, order(one, another.withPieces(one.shelf(), started), false));
+        assertNull(pair.trackFor(original, first.dimension()));
+        var withRoad = apply(one, order(one, another.switchLayer(one.shelf()), false));
+        assertNull(withRoad.trackFor(original, first.dimension()));
+        var complete = first.installed(world.shelf()).set(scene.track(), 120, Part.LAMP);
+        var variant = apply(one, order(one, first.withPieces(one.shelf(), complete), false));
+        assertNull(variant.trackFor(original, first.dimension()));
+    }
+
+    @Test void theRemainingBillIgnoresOccupiedSlotsAfterASwap() {
+        var track = scene.track();
+        var pieces = SiteParts.EMPTY.set(track, 1, Part.STRAIGHT).set(track, 120, Part.LAMP);
+        var all = pieces.remaining(track, Group.ALL, 0);
+        assertEquals(135, all.values().stream().mapToInt(Integer::intValue).sum());
+        assertEquals(4, all.get(Part.LAMP));
+        assertEquals(4, all.get(Part.PLANTER));
+        assertEquals(45, all.get(Part.STRAIGHT));
+        assertEquals(60, pieces.remaining(track, Group.ROAD, 0).values().stream().mapToInt(Integer::intValue).sum());
+        assertEquals(75, pieces.remaining(track, Group.SCENERY, 0).values().stream().mapToInt(Integer::intValue).sum());
+        assertTrue(pieces.fill(track, Group.ALL, 0).remaining(track, Group.ALL, 0).isEmpty());
+    }
+
     @Test void aPartialReceiptSurvivesRestartAndRejectsReapplication() {
         var world = empty.save(empty.shelf().accept(original));
         var site = at(original);

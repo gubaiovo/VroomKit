@@ -1012,5 +1012,11 @@
   "vroomkit.rewards.discard": "Discard and go home",
   "vroomkit.rewards.keep": "Keep editing",
 
-  "vroomkit.workshop.home_hint": "Return home. Unsaved changes require confirmation."
+  "vroomkit.workshop.home_hint": "Return home. Unsaved changes require confirmation.",
+
+  "vroomkit.studio.remaining_bill": "Remaining materials",
+  "vroomkit.studio.outstanding": "To finish",
+  "vroomkit.studio.in_progress": "%s · %s / %s built. Resume at this site. Only new pieces cost materials.",
+  "vroomkit.studio.new_site": "This list is for a new build. Your site at %s is preserved.",
+  "vroomkit.studio.refund": "Last return · %1$s (%2$s) · %3$s parts back in your inventory."
 }

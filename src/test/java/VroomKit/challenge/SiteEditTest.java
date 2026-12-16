@@ -76,6 +76,22 @@ class SiteEditTest {
         assertThrows(IllegalArgumentException.class, () -> new SiteAim(Group.ALL, 1));
     }
 
+    @Test void aWorkPageRetainsTheExactUnfinishedSlotsOrLastRefund() {
+        var road = street.layout(3).track();
+        var piece = SiteParts.EMPTY.set(road, 1, Part.STRAIGHT);
+        var at = new BlockPos(-27, 10, 89);
+        var view = new Studio(UUID.randomUUID(), Studio.Tab.SHELF, 0, 1, java.util.List.of(), Studio.Mode.DETAIL,
+                LocalWork.example(street).json(), false, false, Map.of("straight", 3), false, "",
+                new Studio.Addition(at, 3, piece, true), null, null);
+        var sites = new Studio(UUID.randomUUID(), Studio.Tab.SITES, 0, 1, java.util.List.of(), Studio.Mode.LIST,
+                "", false, false, Map.of(), false, "", null, null, new Studio.Refund(street.title(), at, 136));
+        for (var page : java.util.List.of(view, sites)) {
+            Studio.CODEC.encode(buffer, page);
+            assertEquals(page, Studio.CODEC.decode(buffer));
+            assertFalse(buffer.isReadable());
+        }
+    }
+
     @Test void aPlanCannotBeConfirmedAsAnAutomaticPurchase() {
         var site = ToyLayout.at(BlockPos.ZERO, LocalWork.example(street).design());
         for (var mode : new BuildOffer.Mode[]{BuildOffer.Mode.PLAN, BuildOffer.Mode.PLAN_ROAD}) {

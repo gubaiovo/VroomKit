@@ -1012,5 +1012,11 @@
   "vroomkit.rewards.discard": "放弃修改，回首页",
   "vroomkit.rewards.keep": "继续编辑",
 
-  "vroomkit.workshop.home_hint": "返回首页。有未保存修改时会先询问。"
+  "vroomkit.workshop.home_hint": "返回首页。有未保存修改时会先询问。",
+
+  "vroomkit.studio.remaining_bill": "只看剩余用料",
+  "vroomkit.studio.outstanding": "续搭用料",
+  "vroomkit.studio.in_progress": "%s 已搭 %s / %s 件。点「续搭」回到原场地，只扣新放的件。",
+  "vroomkit.studio.new_site": "当前显示另搭一套的清单。%s 的原场地仍保留。",
+  "vroomkit.studio.refund": "上次退料 · %1$s（%2$s）已退回背包 %3$s 件。"
 }

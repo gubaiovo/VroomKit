@@ -298,6 +298,9 @@ final class Placement {
                     }
                 }
                 ToySites.reload(player, db.state());
+                if (mode == Mode.RECOVER || mode == Mode.STRIP) {
+                    StudioPage.returned(player, offer.previous, offer.view.title(), offer.view.materials());
+                }
                 player.sendSystemMessage(text(switch (mode) {
                     case RECOVER -> "returned";
                     case MOVE -> "moved";

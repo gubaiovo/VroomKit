@@ -6,7 +6,6 @@ import VroomKit.challenge.Track.Part;
 import VroomKit.workshop.Materials;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -100,13 +99,8 @@ final class BuildingScreen extends PanelScreen {
 
     private void bill() {
         costs.clear();
-        var need = new EnumMap<Part, Integer>(Part.class);
-        for (int i = 0; i < editor.track.size(); i++) {
-            if (!editor.view.installed().has(i) && group.includes(editor.track, i, level)) {
-                need.merge(editor.track.part(i), 1, Integer::sum);
-            }
-        }
-        need.forEach((part, n) -> costs.add(new Cost(part, stock(part), n)));
+        editor.view.installed().remaining(editor.track, group, level)
+                .forEach((part, n) -> costs.add(new Cost(part, stock(part), n)));
         costs.sort(Comparator.comparingInt(Cost::lack).reversed());
         count = costs.stream().mapToInt(Cost::need).sum();
         missing = costs.stream().mapToInt(Cost::lack).sum();

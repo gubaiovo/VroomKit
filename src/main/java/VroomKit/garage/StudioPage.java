@@ -38,6 +38,9 @@ import static net.minecraft.commands.arguments.IntegerArgument.integer;
 public final class StudioPage {
     private static final Map<MinecraftServer, Session> OPEN = new IdentityHashMap<>();
 
+    private record LastRefund(UUID owner, String dimension, Refund receipt) {}
+    private static final Map<MinecraftServer, LastRefund> RETURNS = new IdentityHashMap<>();
+
     private record Session(ServerPlayer player, ServerLevel level, int until, Studio view,
                            List<?> items, LocalWork work, Build track) {}
 
@@ -78,7 +81,16 @@ public final class StudioPage {
         })));
     }
 
-    static void stop(MinecraftServer server) { OPEN.remove(server); }
+    static void stop(MinecraftServer server) {
+        OPEN.remove(server);
+        RETURNS.remove(server);
+    }
+
+    static void returned(ServerPlayer player, Build build, String title, int amount) {
+        if (amount <= 0) return;
+        var receipt = new Refund(title, build.anchor().pos(), amount);
+        RETURNS.put(player.level().getServer(), new LastRefund(player.getUUID(), build.dimension(), receipt));
+    }
 
     static void open(ServerPlayer player, Vehicle car) {
         if (!Pages.ready(player)) return;
@@ -161,8 +173,11 @@ public final class StudioPage {
                 default -> throw new IllegalStateException();
             }
         }
+        var last = RETURNS.get(server);
+        var refund = tab == Tab.SITES && last != null && last.owner.equals(player.getUUID())
+                && last.dimension.equals(dimension) ? last.receipt : null;
         send(new Studio(UUID.randomUUID(), tab, page, pages, rows, Mode.LIST, "", false, false,
-                Map.of(), false, notice, null), items, null, null);
+                Map.of(), false, notice, null, null, refund), items, null, null);
     }
 
     private void show(Tab tab, int page, Mode mode, LocalWork work, String notice) {
@@ -177,14 +192,15 @@ public final class StudioPage {
         var shelf = db.shelf();
         var source = mode == Mode.DETAIL ? shelf : WorkShelf.empty(player.getUUID()).accept(work);
         var costs = db.quote(source, Build.make(work, dimension, BlockPos.ZERO, 0), false);
-        // Only offer an in-place upgrade when a second route cannot be built from this inventory.
-        var track = resume == null && mode == Mode.DETAIL && work.design() instanceof Road road && road.hasScenery()
-                && road.roadOnly().bill().keySet().stream().anyMatch(costs.missing()::containsKey)
-                ? db.state().trackFor(work, dimension) : null;
-        var addition = track == null ? null : new Addition(track.anchor().pos(), track.turns());
+        // Offer a single unfinished site. Default to scenery only if another complete road is unaffordable.
+        var track = resume == null && mode == Mode.DETAIL ? db.state().trackFor(work, dimension) : null;
+        if (track != null && track.fitted() == null && work.design() instanceof Road road
+                && road.roadOnly().bill().keySet().stream().noneMatch(costs.missing()::containsKey)) track = null;
+        var addition = track == null ? null : new Addition(track.anchor().pos(), track.turns(), track.fitted(),
+                work.key().equals(track.key()));
         send(new Studio(UUID.randomUUID(), tab, page, 1, alternatives, mode, work.json(),
                 mode == Mode.DETAIL && shelf.canRevise(work), shelf.source(work) == WorkShelf.Source.UNVERIFIED,
-                costs.missing(), costs.full(), notice, addition, resume), List.of(), work, track);
+                costs.missing(), costs.full(), notice, addition, resume, null), List.of(), work, track);
     }
 
     private void incoming(Tab tab, int page, WorkCodec.Preview preview) {
@@ -288,7 +304,7 @@ public final class StudioPage {
             case CREATE, REVISE, FORK -> save(session, request);
             case ACCEPT -> accept(session, request.index());
             case ATTACH -> {
-                if (view.mode() != Mode.DETAIL || session.track == null) return;
+                if (view.mode() != Mode.DETAIL || session.track == null || session.track.fitted() != null) return;
                 if (!session.track.equals(db.state().trackFor(work, dimension))) {
                     player.sendOverlayMessage(Placement.text("expired"));
                     return;
@@ -297,7 +313,12 @@ public final class StudioPage {
             }
             case BUILD, EXPORT, PLAN -> {
                 if (view.mode() != Mode.DETAIL || db.shelf().match(work) != WorkShelf.Match.SAME) return;
-                if (request.action() == Action.PLAN && session.track != null && request.index() == -1) {
+                if (request.action() == Action.PLAN && request.index() == -1) {
+                    if (session.track == null || !work.key().equals(session.track.key())
+                            || !session.track.equals(db.state().trackFor(work, dimension))) {
+                        player.sendOverlayMessage(Placement.text("expired"));
+                        return;
+                    }
                     SiteEditor.start(player, db, session.track, true);
                 } else if (request.action() != Action.EXPORT) {
                     construct(session, request.index() & 3, (request.index() & Studio.ROAD_ONLY) != 0,
@@ -316,7 +337,7 @@ public final class StudioPage {
         var session = OPEN.get(server);
         boolean dropped = request.action() == Action.DROP && request.token().equals(Studio.DROP);
         if (!dropped && (session == null || session.player != player || !session.view.token().equals(request.token()))) return;
-        stop(server);
+        OPEN.remove(server);
         if (request.action() == Action.CLOSE || !Pages.ready(player)) return;
         if (!dropped && (session.level != player.level() || session.until < server.getTickCount())) {
             player.sendOverlayMessage(Placement.text("expired"));
