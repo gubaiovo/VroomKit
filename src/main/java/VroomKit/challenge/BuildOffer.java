@@ -2,6 +2,7 @@ package VroomKit.challenge;
 
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
+import VroomKit.challenge.Footprint.Edge;
 import java.util.UUID;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -10,20 +11,23 @@ import net.minecraft.resources.Identifier;
 
 /** The client can act only on the placement the server just inspected. */
 public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String title, Mode mode, Check check,
-                         int materials, int missing, boolean full, boolean canLayer) implements CustomPacketPayload {
+                         int materials, int missing, boolean full, boolean canLayer, Edge edge, int turns,
+                         UUID previous) implements CustomPacketPayload {
     public enum Mode {
         PLACE, RECOVER, MOVE, ROAD, ATTACH, STRIP;
         public boolean placing() { return this == PLACE || this == ROAD; }
         public boolean changing() { return this == ATTACH || this == STRIP; }
     }
-    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL, LAYER }
+    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL, LAYER, EDGE, UPDATE, BACK }
     public static final Type<BuildOffer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "placement"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BuildOffer> CODEC =
             StreamCodec.ofMember(BuildOffer::write, BuildOffer::new);
 
     private BuildOffer(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readUUID(), ToyLayout.read(in), in.readUtf(100), in.readEnum(Mode.class),
-                new Check(in), in.readVarInt(), in.readVarInt(), in.readBoolean(), in.readBoolean());
+                new Check(in), in.readVarInt(), in.readVarInt(), in.readBoolean(), in.readBoolean(),
+                in.readBoolean() ? in.readEnum(Edge.class) : null, in.readUnsignedByte(),
+                in.readBoolean() ? in.readUUID() : null);
     }
 
     private void write(RegistryFriendlyByteBuf out) {
@@ -37,6 +41,11 @@ public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String ti
         out.writeVarInt(missing);
         out.writeBoolean(full);
         out.writeBoolean(canLayer);
+        out.writeBoolean(edge != null);
+        if (edge != null) out.writeEnum(edge);
+        out.writeByte(turns);
+        out.writeBoolean(previous != null);
+        if (previous != null) out.writeUUID(previous);
     }
 
     public boolean ready() { return check.clear() && missing == 0 && !full; }

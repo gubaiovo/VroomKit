@@ -19,12 +19,21 @@ class CourseBookTest {
 
     @AfterEach void release() { buffer.release(); }
 
+    @Test void aBlockedPlayerGetsAnOptionalStandingCellWithoutChangingTheClick() {
+        var feet = new BlockPos(-3, 10, 6);
+        var check = new Check(Problem.SELF, feet, feet.north());
+        check.write(buffer);
+        assertEquals(check, new Check(buffer));
+        assertFalse(buffer.isReadable());
+    }
+
     @Test
     void rotatedSurveysKeepTheRightConflictCellAndSupportAnUnboundCatalog() {
         var blocked = new Check(Problem.OCCUPIED, new BlockPos(-27, 76, 10));
         for (var stage : Official.ALL) for (var origin : new BlockPos[]{null, new BlockPos(-31, 74, 3)}) {
             for (int turns = 0; turns < 4; turns++) {
-                var survey = new Survey(token, origin, Check.CLEAR, blocked, turns, origin != null, stage);
+                var survey = new Survey(token, origin, Check.CLEAR, blocked, turns, origin != null, stage,
+                        Footprint.Edge.SOUTH, origin == null ? null : UUID.randomUUID());
                 Survey.CODEC.encode(buffer, survey);
                 var site = new Site(origin, turns, origin != null, stage);
                 Site.CODEC.encode(buffer, site);
@@ -75,7 +84,8 @@ class CourseBookTest {
         var site = ToyLayout.at(new BlockPos(33, 45, -120), stage.design());
         for (var mode : BuildOffer.Mode.values()) {
             var offer = new BuildOffer(token, UUID.randomUUID(), site, "Testing", mode, Check.CLEAR,
-                    76, 3, false, mode == BuildOffer.Mode.RECOVER);
+                    76, 3, false, mode == BuildOffer.Mode.RECOVER, mode.placing() ? Footprint.Edge.WEST : null,
+                    3, mode.placing() ? UUID.randomUUID() : null);
             BuildOffer.CODEC.encode(buffer, offer);
             assertEquals(offer, BuildOffer.CODEC.decode(buffer));
             assertFalse(offer.ready());

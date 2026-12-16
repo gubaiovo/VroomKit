@@ -177,7 +177,7 @@ final class DriveSession {
                 if (++finishTicks >= 24) end(true);
                 return;
             }
-            var check = loan.site.inspect(owner, display, false);
+            var check = loan.site.inspect(owner, display, null);
             if (!held() || !check.clear() || owner.distanceTo(display) > permit.range().blocks()) {
                 End reason = End.RANGE;
                 if (!check.clear()) reason = End.BLOCKED;

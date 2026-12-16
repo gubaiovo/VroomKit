@@ -1,12 +1,9 @@
 package VroomKit.client;
 
-import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.Track;
-import VroomKit.challenge.Track.Layout;
 import VroomKit.challenge.Track.Part;
 import VroomKit.challenge.TrackShape;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import org.joml.Vector3f;
 
 /** Build road modules in the direction of travel. Local +X is forward, +Z is the driver's right. */
@@ -90,23 +87,6 @@ final class CourseMesh extends ToyMesh {
                 float z = sign * cross;
                 box(x + .02f, y + TOP, z - .022f, end, y + TOP + .003f, z + .022f, MINT);
             }
-        }
-    }
-
-    void outline(Layout layout, BlockPos origin, Check check) {
-        int color = check.clear() ? MINT : RED;
-        float w = layout.width(), d = layout.depth(), h = layout.height();
-        for (float y : new float[]{.01f, h - .02f}) {
-            for (float x : new float[]{0, w - .02f}) box(x, y, 0, x + .02f, y + .02f, d, color);
-            for (float z : new float[]{0, d - .02f}) box(0, y, z, w, y + .02f, z + .02f, color);
-        }
-        for (float x : new float[]{0, w - .02f}) {
-            for (float z : new float[]{0, d - .02f}) box(x, .03f, z, x + .02f, h - .02f, z + .02f, color);
-        }
-        if (!check.clear()) {
-            var offset = check.pos().subtract(origin);
-            float x = offset.getX(), y = offset.getY(), z = offset.getZ();
-            box(x - .01f, y - .01f, z - .01f, x + 1.01f, y + 1.01f, z + 1.01f, 0xA4FF4C47);
         }
     }
 

@@ -3,6 +3,7 @@ package VroomKit.client;
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.ToyLayout;
+import VroomKit.challenge.Footprint;
 import VroomKit.challenge.ToyLayout.Update;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,9 +68,11 @@ final class ToyRenderer {
                 mesh.move(start, 0, at.x() + .5f, at.y(), at.z() + .5f, 0);
             }
         }
-        if (preview != null) {
+        if (preview != null && layout.track() != null) {
+            int height = layout.clearance().stream().mapToInt(p -> p.getY() - layout.origin().getY() + 1).max().orElse(1);
+            SiteMarks.draw(mesh, layout.track(), Footprint.of(layout.track()), height, layout.origin(), preview);
+        } else if (preview != null) {
             for (var pin : layout.supports()) {
-                if (layout.track() != null && !pin.equals(layout.origin())) continue;
                 var at = pin.subtract(layout.origin());
                 mesh.box(at.getX() + .05f, at.getY() + .075f, at.getZ() + .05f, at.getX() + .95f,
                         at.getY() + .1f, at.getZ() + .95f, 0xA563FFE4);

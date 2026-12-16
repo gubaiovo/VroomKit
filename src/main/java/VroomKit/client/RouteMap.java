@@ -1,6 +1,6 @@
 package VroomKit.client;
 
-import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.Footprint;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.Track;
 import net.minecraft.client.gui.Font;
@@ -13,7 +13,7 @@ final class RouteMap {
     private static final int GREEN = 0xFF6FF498, GREY = 0xFFB1CAD9;
     private RouteMap() {}
 
-    static void draw(GuiGraphicsExtractor g, Font font, Official stage, int turns, int cx, int cy, BlockPos conflict) {
+    static void draw(GuiGraphicsExtractor g, Font font, Official stage, int turns, int cx, int cy, Footprint.Edge edge, BlockPos conflict) {
         var layout = stage.layout(turns);
         int step = Math.min(202 / layout.width(), 126 / layout.depth());
         int width = layout.width() * step, height = layout.depth() * step;
@@ -25,10 +25,15 @@ final class RouteMap {
         }
         g.outline(x0, y0, width + 1, height + 1, conflict == null ? 0xFF45847F : RED);
         road(g, font, stage, turns, x0, y0, step, -1, false);
-        var aim = CourseBook.anchor(stage, turns);
-        int u = x0 + aim.getX() * step, v = y0 + aim.getZ() * step;
-        if (aim.getX() > 0) g.fill(u, y0 - 3, u + step, y0 + 1, MINT);
-        else if (aim.getZ() > 0) g.fill(x0 - 3, v, x0 + 1, v + step, MINT);
+        if (edge != null) {
+            var aim = Footprint.of(layout).offset(edge);
+            int u = x0 + aim.getX() * step, v = y0 + aim.getZ() * step;
+            g.outline(u - 1, v - 1, step + 2, step + 2, MINT);
+            if (u == x0) g.fill(u - 3, v, u + 1, v + step, MINT);
+            if (u + step == x0 + width) g.fill(u + step, v, u + step + 4, v + step, MINT);
+            if (v == y0) g.fill(u, v - 3, u + step, v + 1, MINT);
+            if (v + step == y0 + height) g.fill(u, v + step, u + step, v + step + 4, MINT);
+        }
         if (conflict != null && conflict.getX() >= 0 && conflict.getX() < layout.width()
                 && conflict.getZ() >= 0 && conflict.getZ() < layout.depth()) {
             int x = x0 + conflict.getX() * step, y = y0 + conflict.getZ() * step;

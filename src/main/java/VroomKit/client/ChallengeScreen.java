@@ -2,28 +2,25 @@ package VroomKit.client;
 
 import VroomKit.challenge.CourseBook.*;
 import VroomKit.challenge.Official;
-import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.Footprint;
 import VroomKit.workshop.Materials;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.BlockPos;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-final class ChallengeScreen extends Screen {
+final class ChallengeScreen extends SitingScreen {
     private static final int W = 424, H = 266;
     private static final int INK = 0xFF0B1924, CARD = 0xFF193544, WHITE = 0xFFF3F7F1, GREY = 0xFFB2CAD3;
     private static final int MINT = 0xFF7CE5C6, GOLD = 0xFFFFC865, BAD = 0xFFFF9384;
     private final Official stage;
     private final ItemStack car;
-    private final Survey survey;
+    private Survey survey;
     private int turns, mx, my;
     private float left, top, scale;
     private boolean used, peek;
@@ -54,6 +51,22 @@ final class ChallengeScreen extends Screen {
     Check check() { return survey.check(turns); }
     private boolean selected() { return !used && survey.origin() != null; }
 
+    @Override boolean movable() { return selected(); }
+    @Override void recheck() { adjust(Action.UPDATE); }
+
+    void refresh(Survey next) {
+        if (!used && survey.token().equals(next.previous())) {
+            survey = next;
+            adjusting = false;
+        }
+    }
+
+    private void adjust(Action action) {
+        if (adjusting || !selected()) return;
+        adjusting = true;
+        ClientPacketDistributor.sendToServer(new Choice(survey.token(), turns, action));
+    }
+
     private void send(Action action) {
         if (!used && minecraft.getConnection() != null) {
             used = true;
@@ -61,7 +74,7 @@ final class ChallengeScreen extends Screen {
         }
     }
 
-    @Override public void removed() { send(Action.CLOSE); }
+    @Override public void removed() { super.removed(); send(Action.CLOSE); }
 
     @Override public void onFilesDrop(List<Path> files) {
         send(Action.CLOSE);
@@ -84,6 +97,7 @@ final class ChallengeScreen extends Screen {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, twice);
         point(event.x(), event.y());
         if (home()) showHome();
+        else if (adjusting) return true;
         else if (flip(300)) send(Action.PREVIOUS);
         else if (flip(386)) send(Action.NEXT);
         else if (!selected() && over(12, 212)) {
@@ -94,8 +108,9 @@ final class ChallengeScreen extends Screen {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
             else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(!hasBook() ? "recipe" : large() ? "middle" : "aim"));
             onClose();
-        } else if (selected() && over(12, 91)) turns = (turns + 1) & 3;
-        else if (selected() && over(109, 115)) peek = true;
+        } else if (selected() && over(12, 62)) turns = (turns + 1) & 3;
+        else if (selected() && over(78, 62)) adjust(Action.EDGE);
+        else if (selected() && over(144, 80)) peek = true;
         else return super.mouseClicked(event, twice);
         return true;
     }
@@ -117,8 +132,10 @@ final class ChallengeScreen extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (DriveKeys.HANDBOOK.matches(event)) showHome();
-        else if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
-            if (!event.repeat()) send(event.key() == InputConstants.KEY_LEFT ? Action.PREVIOUS : Action.NEXT);
+        else if (selected() && event.key() == InputConstants.KEY_G) {
+            if (!event.repeat()) adjust(Action.EDGE);
+        } else if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
+            if (!adjusting && !event.repeat()) send(event.key() == InputConstants.KEY_LEFT ? Action.PREVIOUS : Action.NEXT);
         } else if (selected() && event.key() == InputConstants.KEY_R) {
             if (!event.repeat()) turns = (turns + 1) & 3;
         }
@@ -135,9 +152,10 @@ final class ChallengeScreen extends Screen {
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
         point(g.mouseX(), g.mouseY());
-        if (peek) {
-            g.fill(0, 0, width, 22, 0xD00B1924);
-            center(g, t("looking", turns * 90), width / 2, 7, check().clear() ? MINT : BAD);
+        if (peek || walking()) {
+            g.fill(0, 0, width, 37, 0xD00B1924);
+            fit(g, t("looking", edge(survey.edge()), turns * 90), 9, 6, width - 18, MINT);
+            fit(g, check().clear() ? t("walk") : reason(check()), 9, 21, width - 18, check().clear() ? WHITE : BAD);
             return;
         }
         g.fill(0, 0, width, height, 0x85030C14);
@@ -161,7 +179,7 @@ final class ChallengeScreen extends Screen {
         g.pose().popMatrix();
     }
 
-    private boolean large() { return !CourseBook.anchor(stage, turns).equals(BlockPos.ZERO); }
+    private boolean large() { return Footprint.of(stage.layout(turns)).large(); }
 
     private void drawCourse(GuiGraphicsExtractor g) {
         var data = stage.manifest();
@@ -171,7 +189,8 @@ final class ChallengeScreen extends Screen {
         g.fill(12, 35, 224, 192, 0xFF102734);
         label(g, t("size", layout.width(), layout.height(), layout.depth()), 18, 40, WHITE);
         right(g, t("north", turns * 90), 218, 40, MINT);
-        RouteMap.draw(g, font, stage, turns, 118, 121, blocked ? check.pos().subtract(survey.corner(turns)) : null);
+        RouteMap.draw(g, font, stage, turns, 118, 121, selected() ? survey.edge() : null,
+                blocked ? check.pos().subtract(survey.corner(turns)) : null);
         g.fill(230, 35, 412, 114, CARD);
         var model = data.vehicle();
         var tuning = model.model.tuning();
@@ -189,16 +208,16 @@ final class ChallengeScreen extends Screen {
             fit(g, t("practice_car"), 231, 153, 180, GREY);
             fit(g, t("practice_end", DriveKeys.RELEASE.getTranslatedKeyMessage()), 231, 166, 180, GREY);
         }
-        fit(g, t(large() ? "stand" : "drop"), 231, 183, 180, MINT);
+        var hint = selected() ? t("on_edge", edge(survey.edge())) : t(large() ? "stand" : "drop");
+        fit(g, hint, 231, 183, 180, MINT);
         g.fill(12, 199, 412, 224, blocked ? 0xFF50272B : CARD);
-        var message = !selected() ? !hasBook() ? t("recipe") : t(large() ? "middle" : "pick") : blocked
-                ? t(check.problem().name().toLowerCase(Locale.ROOT), check.pos().toShortString())
-                : large() ? t(layout.width() >= layout.depth() ? "north_edge" : "west_edge", survey.origin().toShortString())
-                : t("clear", survey.corner(turns).toShortString());
+        var message = !selected() ? !hasBook() ? t("recipe") : t(large() ? "middle" : "pick")
+                : blocked ? reason(check()) : t("clear_here", edge(survey.edge()), survey.origin().toShortString());
         fit(g, message, 19, 207, 386, blocked ? BAD : WHITE);
         if (selected()) {
-            button(g, 12, 91, "rotate", false);
-            button(g, 109, 115, "peek", false);
+            button(g, 12, 62, "rotate", false);
+            button(g, 78, 62, "edge", false);
+            button(g, 144, 80, "peek", false);
             button(g, 230, 108, blocked ? "recheck" : "place", true);
         } else {
             button(g, 12, 212, "copy", false);

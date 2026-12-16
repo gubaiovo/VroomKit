@@ -8,16 +8,15 @@ import VroomKit.challenge.ToyLayout;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Keep the center of the world clear while choosing a support, rotation or recovery. */
-final class PlacementScreen extends Screen implements ToyRenderer.Preview {
+final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview {
     private static final int LIGHT = 0xFFF2F5E9, DARK = 0xEF0C1D2A, MINT = 0xFF79E6C0, BAD = 0xFFFF957A;
-    private final BuildOffer offer;
+    private BuildOffer offer;
     private boolean sent, peek;
     private int left, bar, span;
     private Action[] buttons;
@@ -35,26 +34,54 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
 
     @Override protected void init() {
         int count = offer.mode().changing() ? 1 : offer.layout().end() != null ? 2
-                : offer.mode().placing() ? 3 : offer.canLayer() ? 2 : 1;
+                : offer.mode().placing() ? offer.edge() != null ? 4 : 3 : offer.canLayer() ? 2 : 1;
         span = Math.min(112, (width - 20) / count);
         left = (width - span * count) / 2;
         bar = height - 31;
         buttons = new Action[count];
-        if (count == 3) buttons[0] = Action.ROTATE;
+        if (count >= 3) buttons[0] = Action.ROTATE;
+        if (count == 4) buttons[1] = Action.EDGE;
         if (count >= 2) buttons[count - 2] = offer.canLayer() ? Action.LAYER : Action.RETARGET;
         buttons[count - 1] = offer.ready() ? Action.CONFIRM : Action.RECHECK;
     }
 
-    @Override public void removed() { submit(Action.CANCEL); }
+    @Override public void removed() { super.removed(); submit(Action.CANCEL); }
+    @Override boolean movable() { return !sent && offer.mode() != Mode.RECOVER; }
+    @Override void recheck() { submit(Action.UPDATE); }
+
+    void refresh(BuildOffer next) {
+        if (sent || !offer.token().equals(next.previous())) return;
+        offer = next;
+        adjusting = false;
+        init();
+    }
+
+    private void home() {
+        onClose();
+        if (minecraft.player != null) minecraft.player.connection.sendCommand("vroomkit");
+    }
+
+    private boolean back() { return offer.layout().end() == null || offer.mode() == Mode.RECOVER; }
 
     private void submit(Action action) {
         if (sent || minecraft.getConnection() == null) return;
+        if (action == Action.UPDATE || action == Action.EDGE || action == Action.ROTATE) {
+            if (adjusting) return;
+            adjusting = true;
+            ClientPacketDistributor.sendToServer(new BuildOffer.Reply(offer.token(), action));
+            return;
+        }
+        if (adjusting && action != Action.CANCEL) return;
         sent = true;
         ClientPacketDistributor.sendToServer(new BuildOffer.Reply(offer.token(), action));
         if (action != Action.CANCEL) onClose();
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+        if (!peek && event.isLeftMouse() && event.y() >= 4 && event.y() < 24) {
+            if (event.x() >= 6 && event.x() < 64 && back()) { submit(Action.BACK); return true; }
+            if (event.x() >= width - 64 && event.x() < width - 6) { home(); return true; }
+        }
         if (!peek && event.isLeftMouse() && event.y() >= bar && event.y() < bar + 22) {
             int index = (int) Math.floor((event.x() - left) / span);
             if (index >= 0 && index < buttons.length) {
@@ -66,8 +93,11 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_SPACE) peek = true;
-        else if (event.key() == InputConstants.KEY_R && buttons.length == 3) {
+        if (DriveKeys.HANDBOOK.matches(event)) home();
+        else if (event.key() == InputConstants.KEY_SPACE) peek = true;
+        else if (event.key() == InputConstants.KEY_G && offer.edge() != null) {
+            if (!event.repeat()) submit(Action.EDGE);
+        } else if (event.key() == InputConstants.KEY_R && offer.mode().placing() && offer.layout().end() == null) {
             if (!event.repeat()) submit(Action.ROTATE);
         } else if (event.key() == InputConstants.KEY_RETURN) {
             if (!event.repeat()) submit(buttons[buttons.length - 1]);
@@ -84,10 +114,7 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
     private static Component t(String key, Object... args) { return Component.translatable("vroomkit.place." + key, args); }
 
     private Component status() {
-        if (!offer.check().clear()) {
-            return Component.translatable("vroomkit.course." + offer.check().problem().name().toLowerCase(Locale.ROOT),
-                    offer.check().pos().toShortString());
-        }
+        if (!offer.check().clear()) return reason(offer.check());
         if (offer.full()) return t("full");
         if (offer.missing() > 0) return t("missing", offer.missing());
         if (offer.mode() == Mode.MOVE) return t("unchanged");
@@ -111,22 +138,35 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
                 case ATTACH -> "confirm_add";
                 default -> "confirm";
             };
-            case CANCEL -> "cancelled";
+            case EDGE -> "edge";
+            case BACK -> "back";
+            case CANCEL, UPDATE -> "cancelled";
         });
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        if (peek) return;
         int center = width / 2;
         var plan = offer.layout();
-        g.fill(0, 0, width, plan.end() == null ? 28 : 46, DARK);
-        var headline = Component.empty().append(title).append("   ·   ").append(t("escape"));
-        center(g, headline, center, 9, width - 20, LIGHT);
+        if (peek) {
+            if (!offer.check().clear()) {
+                g.fill(0, 0, width, 24, DARK);
+                center(g, reason(offer.check()), center, 8, width - 18, BAD);
+            }
+            return;
+        }
+        g.fill(0, 0, width, 46, DARK);
+        if (back()) shortcut(g, 6, t("back"));
+        shortcut(g, width - 64, Results.text("home"));
+        center(g, title, center, 9, width - 142, LIGHT);
         if (plan.end() != null) {
             var bridge = plan.span();
             var detail = t("measure", String.format(Locale.ROOT, "%.1f", Math.max(0, bridge.gap())),
                     bridge.rise(), Math.round(100 * bridge.slope()));
             center(g, detail, center, 27, width - 16, MINT);
+        } else if (offer.edge() != null) {
+            center(g, t("near", edge(offer.edge()), offer.turns() * 90), center, 28, width - 16, MINT);
+        } else {
+            center(g, t("at", plan.origin().toShortString(), offer.turns() * 90), center, 28, width - 16, MINT);
         }
         g.fill(0, bar - 22, width, height, DARK);
         center(g, status(), center, bar - 16, width - 14, offer.ready() ? MINT : BAD);
@@ -137,6 +177,12 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
             g.fill(x + 2, bar, x + span - 2, bar + 22, last ? (over ? LIGHT : MINT) : over ? 0xFF3D657A : 0xFF214155);
             center(g, caption(buttons[i]), x + span / 2, bar + 7, span - 10, last ? 0xFF102736 : LIGHT);
         }
+    }
+
+    private void shortcut(GuiGraphicsExtractor g, int x, Component label) {
+        boolean hover = g.mouseX() >= x && g.mouseX() < x + 58 && g.mouseY() >= 4 && g.mouseY() < 24;
+        g.fill(x, 4, x + 58, 24, hover ? 0xFF3D657A : 0xFF214155);
+        center(g, label, x + 29, 10, 53, MINT);
     }
 
     private void center(GuiGraphicsExtractor g, Component message, int x, int y, int limit, int color) {

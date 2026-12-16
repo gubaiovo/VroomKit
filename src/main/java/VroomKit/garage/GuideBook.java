@@ -2,6 +2,8 @@ package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook.*;
 import VroomKit.challenge.Official;
+import VroomKit.challenge.Footprint;
+import VroomKit.challenge.Footprint.Edge;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +30,7 @@ final class GuideBook extends Item {
     private static final Map<MinecraftServer, Selection> SELECTED = new IdentityHashMap<>();
 
     private record Ticket(ServerPlayer owner, ServerLevel level, int slot, ItemStack book, UUID token, BlockPos origin,
-                          Official stage, int expires) {
+                          Official stage, Edge edge, int expires) {
         boolean held() {
             return owner.level() == level && owner.getInventory().getSelectedSlot() == slot
                     && owner.getMainHandItem() == book && book.getItem() instanceof GuideBook && DriveServer.allowed(owner)
@@ -91,6 +93,13 @@ final class GuideBook extends Item {
     }
 
     private static void survey(ServerPlayer player, BlockPos origin, int turns, Official stage) {
+        var area = Footprint.of(stage.layout(turns));
+        var edge = origin == null ? Edge.NORTH
+                : area.near(player.getX() - origin.getX() - .5, player.getZ() - origin.getZ() - .5);
+        survey(player, origin, turns, stage, edge, null);
+    }
+
+    private static void survey(ServerPlayer player, BlockPos origin, int turns, Official stage, Edge edge, UUID previous) {
         var level = player.level();
         var token = UUID.randomUUID();
         var server = level.getServer();
@@ -98,12 +107,13 @@ final class GuideBook extends Item {
         var even = Check.CLEAR;
         var odd = Check.CLEAR;
         if (origin != null) {
-            even = CourseSite.at(origin, 0, stage).inspect(player, null, true);
-            odd = CourseSite.at(origin, 1, stage).inspect(player, null, true);
+            even = CourseSite.at(origin, 0, stage, edge).preview(player, origin);
+            odd = CourseSite.at(origin, 1, stage, edge).preview(player, origin);
         }
         PENDING.put(server, new Ticket(player, level, player.getInventory().getSelectedSlot(),
-                player.getMainHandItem(), token, origin, stage, server.getTickCount() + 2400));
-        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns, CourseJournal.rewarding(player), stage));
+                player.getMainHandItem(), token, origin, stage, edge, server.getTickCount() + 2400));
+        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns,
+                CourseJournal.rewarding(player), stage, edge, previous));
     }
 
     static void choose(ServerPlayer player, Choice choice) {
@@ -129,12 +139,14 @@ final class GuideBook extends Item {
             if (choice.action() == Action.COPY) StudioPage.example(player, ticket.stage);
             return;
         }
-        var site = CourseSite.at(ticket.origin, choice.turns(), ticket.stage);
-        if (choice.action() == Action.CHECK || !site.inspect(player, null, true).clear()) {
-            survey(player, ticket.origin, choice.turns(), ticket.stage);
-            return;
+        var site = CourseSite.at(ticket.origin, choice.turns(), ticket.stage, ticket.edge);
+        if (choice.action() == Action.PLACE && site.inspect(player, null, ticket.origin).clear()) {
+            DriveServer.borrow(player, site);
+        } else {
+            var edge = choice.action() == Action.EDGE ? ticket.edge.next(false) : ticket.edge;
+            boolean updating = choice.action() == Action.EDGE || choice.action() == Action.UPDATE;
+            survey(player, ticket.origin, choice.turns(), ticket.stage, edge, updating ? ticket.token : null);
         }
-        if (choice.action() == Action.PLACE) DriveServer.borrow(player, site);
     }
 
     static void close(ServerPlayer player) {

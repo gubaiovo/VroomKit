@@ -1,5 +1,7 @@
 package VroomKit.client;
 
+import VroomKit.challenge.Footprint;
+
 import VroomKit.VroomKitMod;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Site;
@@ -74,7 +76,7 @@ final class CourseRenderer {
                 || cached.passed != passed || cached.finished != finished) {
             var layout = site.stage().layout(site.turns());
             var mesh = new CourseMesh(layout.track(), passed, finished, site.stage().manifest().checkpoints());
-            if (preview != null) mesh.outline(layout, site.origin(), preview);
+            if (preview != null) SiteMarks.draw(mesh, layout.track(), Footprint.of(layout), layout.height(), site.origin(), preview);
             cached = new Frame(site, preview, passed, finished, mesh);
         }
         event.getRenderState().setRenderData(KEY, cached);
@@ -92,7 +94,7 @@ final class CourseRenderer {
         var nodes = event.getSubmitNodeCollector();
         nodes.submitCustomGeometry(pose, RenderTypes.entitySolid(CarItemModel.WHITE),
                 (p, v) -> frame.mesh.draw(p, v, 0xF000F0, OverlayTexture.NO_OVERLAY, false));
-        if (frame.preview != null && !frame.preview.clear()) {
+        if (frame.preview != null) {
             nodes.submitCustomGeometry(pose, RenderTypes.entityTranslucent(CarItemModel.WHITE),
                     (p, v) -> frame.mesh.draw(p, v, 0xF000F0, OverlayTexture.NO_OVERLAY, true));
         }

@@ -1,6 +1,8 @@
 package VroomKit.garage;
 
-import VroomKit.challenge.CourseBook;
+import VroomKit.challenge.Footprint;
+import VroomKit.challenge.Footprint.Edge;
+import VroomKit.control.DrivingRange;
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
 import VroomKit.challenge.Official;
@@ -19,8 +21,8 @@ import net.minecraft.world.phys.AABB;
 record CourseSite(BlockPos origin, int turns, Official stage) {
     CourseSite(BlockPos origin, int turns) { this(origin, turns, Official.C01); }
 
-    static CourseSite at(BlockPos target, int turns, Official stage) {
-        return new CourseSite(target.subtract(CourseBook.anchor(stage, turns)), turns, stage);
+    static CourseSite at(BlockPos target, int turns, Official stage, Edge edge) {
+        return new CourseSite(Footprint.of(stage.layout(turns)).origin(target, edge), turns, stage);
     }
 
     Layout layout() { return stage.layout(turns); }
@@ -51,13 +53,16 @@ record CourseSite(BlockPos origin, int turns, Official stage) {
                 && z >= state.halfZ() && z + state.halfZ() <= layout().depth();
     }
 
-    Check inspect(ServerPlayer player, Entity except, boolean placing) {
+    Check preview(ServerPlayer player, BlockPos target) {
+        return SiteSpace.advise(inspect(player, null, target), player, target, origin, Footprint.of(layout()));
+    }
+
+    Check inspect(ServerPlayer player, Entity except, BlockPos clicked) {
         var level = player.level();
         var layout = layout();
         var end = origin.offset(layout.width() - 1, layout.height() - 1, layout.depth() - 1);
-        var target = origin.offset(CourseBook.anchor(stage, turns)).below();
-        if (placing && !player.isWithinBlockInteractionRange(target, 0)) {
-            return new Check(Problem.REACH, target);
+        if (clicked != null && !player.isWithinBlockInteractionRange(clicked.below(), 0)) {
+            return new Check(Problem.REACH, clicked);
         }
         if (!level.isInWorldBounds(origin.below())) return new Check(Problem.HEIGHT, origin.below());
         if (!level.isInWorldBounds(end)) return new Check(Problem.HEIGHT, end);
@@ -80,15 +85,22 @@ record CourseSite(BlockPos origin, int turns, Official stage) {
             if (pos.getY() < origin.getY()) {
                 if (block.hasBlockEntity() || !block.getFluidState().isEmpty()
                         || !block.isFaceSturdy(level, pos, Direction.UP)) {
-                    return new Check(Problem.GROUND, pos.immutable());
+                    return SiteSpace.obstacle(level, pos, Problem.GROUND);
                 }
             } else if (!block.isAir() || !block.getFluidState().isEmpty() || block.hasBlockEntity()) {
-                return new Check(Problem.OCCUPIED, pos.immutable());
+                return SiteSpace.obstacle(level, pos, Problem.OCCUPIED);
             }
         }
         var box = AABB.encapsulatingFullBlocks(origin, end);
         var occupants = level.getEntities(except, box, entity -> !entity.isSpectator());
-        if (!occupants.isEmpty()) return new Check(Problem.ENTITY, occupants.getFirst().blockPosition());
+        if (!occupants.isEmpty()) return SiteSpace.occupant(player, occupants.contains(player) ? player : occupants.getFirst());
+        if (clicked != null) {
+            var start = launch();
+            double range = DrivingRange.DEFAULT.blocks();
+            if (player.distanceToSqr(start.x(), start.y(), start.z()) > range * range) {
+                return new Check(Problem.FAR, BlockPos.containing(start.x(), start.y(), start.z()));
+            }
+        }
         return Check.CLEAR;
     }
 }

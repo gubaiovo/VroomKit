@@ -40,7 +40,7 @@ final class CourseLoan implements DrivePermit {
 
     @Override public boolean launch(ServerPlayer owner, DrivingSurface surface, CarDisplay display, State state) {
         driving = display.appearance.equals(site.car()) && site.launch().equals(state)
-                && site.inspect(owner, display, false).clear() && surface.safe(owner, state, display);
+                && site.inspect(owner, display, null).clear() && surface.safe(owner, state, display);
         if (!driving) owner.sendOverlayMessage(text("closed"));
         return driving;
     }

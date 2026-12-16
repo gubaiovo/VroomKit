@@ -15,7 +15,14 @@ import net.minecraft.resources.Identifier;
 /** Paginated labels or one validated design. No file paths, world inventories or vehicle IDs in requests. */
 public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, Mode mode, String document,
                      boolean revisable, boolean unverified, Map<String, Integer> missing, boolean full,
-                     String notice, Addition addition) implements CustomPacketPayload {
+                     String notice, Addition addition, Resume resume) implements CustomPacketPayload {
+    public Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, Mode mode, String document,
+                  boolean revisable, boolean unverified, Map<String, Integer> missing, boolean full, String notice,
+                  Addition addition) {
+        this(token, tab, page, pages, rows, mode, document, revisable, unverified, missing, full, notice, addition, null);
+    }
+
+    public record Resume(int turns, boolean roadOnly) {}
     public static final UUID DROP = new UUID(0, 0);
     public static final int PAGE = 5;
     public static final int ROAD_ONLY = 4;
@@ -45,7 +52,8 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
         this(in.readUUID(), in.readEnum(Tab.class), in.readVarInt(), in.readVarInt(), readRows(in),
                 in.readEnum(Mode.class), in.readUtf(DOCUMENT), in.readBoolean(), in.readBoolean(),
                 readBill(in), in.readBoolean(), in.readUtf(64),
-                in.readBoolean() ? new Addition(in.readBlockPos(), in.readVarInt()) : null);
+                in.readBoolean() ? new Addition(in.readBlockPos(), in.readVarInt()) : null,
+                in.readBoolean() ? new Resume(in.readUnsignedByte(), in.readBoolean()) : null);
     }
 
     private static List<Row> readRows(RegistryFriendlyByteBuf in) {
@@ -86,6 +94,11 @@ public record Studio(UUID token, Tab tab, int page, int pages, List<Row> rows, M
         if (addition != null) {
             out.writeBlockPos(addition.anchor());
             out.writeVarInt(addition.turns());
+        }
+        out.writeBoolean(resume != null);
+        if (resume != null) {
+            out.writeByte(resume.turns());
+            out.writeBoolean(resume.roadOnly());
         }
     }
 

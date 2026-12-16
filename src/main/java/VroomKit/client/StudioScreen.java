@@ -33,6 +33,9 @@ final class StudioScreen extends PanelScreen {
     private enum Page { LIST, DETAIL, EDIT, EXPORT }
     private record Cost(Component label, String quantity, int lack) {}
 
+    private static final Map<Tab, Row> selected = new java.util.EnumMap<>(Tab.class);
+    static void clearSelection() { selected.clear(); }
+
     private final Studio view;
     private final Runnable returnToCar;
     private final LocalWork work;
@@ -63,9 +66,12 @@ final class StudioScreen extends PanelScreen {
             if (view.addition() != null) {
                 adding = true;
                 turns = view.addition().turns();
+            } else if (view.resume() != null) turns = view.resume().turns();
+            if (view.resume() != null && view.resume().roadOnly()) layer(true);
+            else {
                 for (int i = 0; i < turns; i++) route = route.rotate();
+                estimate(work.design());
             }
-            estimate(work.design());
         }
     }
 
@@ -267,7 +273,10 @@ final class StudioScreen extends PanelScreen {
         final Row row;
         Entry(int i, int unit) {
             super("row" + i, Component.literal(view.rows().get(i).title()), left + 10, top + 35 + i * unit, w - 20,
-                    unit - 3, false, () -> submit(Action.PICK, i, ""));
+                    unit - 3, false, () -> {
+                        selected.put(view.tab(), view.rows().get(i));
+                        submit(Action.PICK, i, "");
+                    });
             row = view.rows().get(i);
         }
 
@@ -275,7 +284,9 @@ final class StudioScreen extends PanelScreen {
             int x = getX(), y = getY(), width = getWidth(), h = getHeight();
             int mid = y + h / 2;
             g.fill(x, y, x + width, y + h, isHighlighted() ? HOVER : CARD);
-            g.fill(x, y, x + 3, y + h, isHighlighted() ? GOLD : MINT);
+            boolean chosen = row.equals(selected.get(view.tab()));
+            if (chosen) g.outline(x, y, width, h, MINT);
+            g.fill(x, y, x + 3, y + h, isHighlighted() || chosen ? GOLD : MINT);
             int suffix = row.caption().isEmpty() ? 0 : Math.min(125, width / 3);
             var title = row.title().isEmpty() ? Component.translatable("item.vroomkit.span") : Component.literal(row.title());
             fit(g, t(row.kind()), x + 37, mid, 59, MINT);

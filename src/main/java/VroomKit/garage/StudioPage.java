@@ -109,6 +109,21 @@ public final class StudioPage {
         }
     }
 
+    static void resume(ServerPlayer player, Key key, Build site, int turns, boolean roadOnly) {
+        var page = new StudioPage(player);
+        if (key != null) {
+            var shelf = page.db.shelf();
+            var entry = shelf.find(key);
+            if (entry == null) return;
+            int number = shelf.entries().reversed().indexOf(entry) / Studio.PAGE;
+            page.show(Tab.SHELF, number, Mode.DETAIL, entry.work(), "", List.of(), new Resume(turns, roadOnly));
+        } else {
+            var sites = page.db.state().builds().reversed().stream()
+                    .filter(b -> page.dimension.equals(b.dimension())).toList();
+            page.list(Tab.SITES, site == null ? 0 : sites.indexOf(site) / Studio.PAGE, "");
+        }
+    }
+
     private void send(Studio view, List<?> items, LocalWork work, Build track) {
         OPEN.put(server, new Session(player, player.level(), server.getTickCount() + 18000, view, List.copyOf(items), work, track));
         PacketDistributor.sendToPlayer(player, view);
@@ -154,17 +169,21 @@ public final class StudioPage {
     }
 
     private void show(Tab tab, int page, Mode mode, LocalWork work, String notice, List<Row> alternatives) {
+        show(tab, page, mode, work, notice, alternatives, null);
+    }
+
+    private void show(Tab tab, int page, Mode mode, LocalWork work, String notice, List<Row> alternatives, Resume resume) {
         var shelf = db.shelf();
         var source = mode == Mode.DETAIL ? shelf : WorkShelf.empty(player.getUUID()).accept(work);
         var costs = db.quote(source, Build.make(work, dimension, BlockPos.ZERO, 0), false);
         // Only offer an in-place upgrade when a second route cannot be built from this inventory.
-        var track = mode == Mode.DETAIL && work.design() instanceof Road road && road.hasScenery()
+        var track = resume == null && mode == Mode.DETAIL && work.design() instanceof Road road && road.hasScenery()
                 && road.roadOnly().bill().keySet().stream().anyMatch(costs.missing()::containsKey)
                 ? db.state().trackFor(work, dimension) : null;
         var addition = track == null ? null : new Addition(track.anchor().pos(), track.turns());
         send(new Studio(UUID.randomUUID(), tab, page, 1, alternatives, mode, work.json(),
                 mode == Mode.DETAIL && shelf.canRevise(work), shelf.source(work) == WorkShelf.Source.UNVERIFIED,
-                costs.missing(), costs.full(), notice, addition), List.of(), work, track);
+                costs.missing(), costs.full(), notice, addition, resume), List.of(), work, track);
     }
 
     private void incoming(Tab tab, int page, WorkCodec.Preview preview) {

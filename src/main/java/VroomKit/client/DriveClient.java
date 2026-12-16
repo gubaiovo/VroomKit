@@ -85,7 +85,9 @@ public final class DriveClient {
             });
             event.register(CourseBook.Survey.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
-                if (game.player != null && driver == null) game.gui.setScreen(new ChallengeScreen(packet));
+                if (game.player == null || driver != null) return;
+                if (packet.previous() == null) game.gui.setScreen(new ChallengeScreen(packet));
+                else if (game.gui.screen() instanceof ChallengeScreen screen) screen.refresh(packet);
             });
             event.register(CarCard.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
@@ -98,7 +100,9 @@ public final class DriveClient {
             event.register(BuildOffer.Aiming.TYPE, (packet, context) -> aiming = packet.active());
             event.register(BuildOffer.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();
-                if (game.player != null && driver == null) game.gui.setScreen(new PlacementScreen(packet));
+                if (game.player == null || driver != null) return;
+                if (packet.previous() == null) game.gui.setScreen(new PlacementScreen(packet));
+                else if (game.gui.screen() instanceof PlacementScreen screen) screen.refresh(packet);
             });
             event.register(ToyLayout.Update.TYPE, (packet, context) -> ToyRenderer.update(packet));
             event.register(SeriesResult.TYPE, (packet, context) -> {
@@ -266,6 +270,7 @@ public final class DriveClient {
     }
 
     private static void disconnect() {
+        StudioScreen.clearSelection();
         CourseRenderer.clear();
         ToyRenderer.clear();
         reset();

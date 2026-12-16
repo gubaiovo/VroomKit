@@ -2,6 +2,7 @@ package VroomKit.garage;
 
 import VroomKit.challenge.CourseBook.Check;
 import VroomKit.challenge.CourseBook.Problem;
+import VroomKit.challenge.Footprint;
 import VroomKit.challenge.Span;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.ToyLayout.Update;
@@ -47,7 +48,7 @@ final class ToySites {
             deck = layout.deck();
         }
 
-        Check inspect(ServerPlayer player, boolean placing) {
+        Check inspect(ServerPlayer player, boolean placing, BlockPos target) {
             var level = player.level();
             if (layout.end() != null) {
                 var issue = layout.span().problem();
@@ -55,9 +56,9 @@ final class ToySites {
                     return new Check(issue == Span.Problem.LENGTH ? Problem.LENGTH : Problem.SLOPE, layout.end());
                 }
             }
-            if (placing && !player.isWithinBlockInteractionRange(supports.getFirst().below(), 0)
-                    && (layout.end() == null || !player.isWithinBlockInteractionRange(layout.end().below(), 0))) {
-                return new Check(Problem.REACH, layout.origin());
+            if (placing && (target != null ? !player.isWithinBlockInteractionRange(target.below(), 0)
+                    : supports.stream().noneMatch(p -> player.isWithinBlockInteractionRange(p.below(), 0)))) {
+                return new Check(Problem.REACH, target != null ? target : layout.origin());
             }
             for (var cell : cells) {
                 if (!level.isInWorldBounds(cell) || !level.isInWorldBounds(cell.below())) return new Check(Problem.HEIGHT, cell);
@@ -69,23 +70,25 @@ final class ToySites {
                 }
                 var state = level.getBlockState(cell);
                 if (!state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) {
-                    return new Check(Problem.OCCUPIED, cell);
+                    return SiteSpace.obstacle(level, cell, Problem.OCCUPIED);
                 }
-                if (placing && !level.getEntities((Entity) null, new AABB(cell), e -> !e.isSpectator()).isEmpty()) {
-                    return new Check(Problem.ENTITY, cell);
+                if (placing) {
+                    var occupants = level.getEntities((Entity) null, new AABB(cell), e -> !e.isSpectator());
+                    if (!occupants.isEmpty()) return SiteSpace.occupant(player,
+                            occupants.contains(player) ? player : occupants.getFirst());
                 }
             }
             for (var pin : supports) {
                 var at = pin.below();
                 var support = level.getBlockState(at);
                 if (support.hasBlockEntity() || !support.getFluidState().isEmpty()
-                        || !support.isFaceSturdy(level, at, Direction.UP)) return new Check(Problem.GROUND, at);
+                        || !support.isFaceSturdy(level, at, Direction.UP)) return SiteSpace.obstacle(level, at, Problem.GROUND);
             }
             return Check.CLEAR;
         }
 
         void refresh(ServerPlayer player) {
-            var issue = inspect(player, false);
+            var issue = inspect(player, false, null);
             if (issue.clear() == visible) return;
             visible = issue.clear();
             passed = 0;
@@ -163,8 +166,15 @@ final class ToySites {
     }
 
     static Check inspect(ServerPlayer player, ToyLayout layout, UUID moving) {
+        return inspect(player, layout, moving, null);
+    }
+
+    static Check inspect(ServerPlayer player, ToyLayout layout, UUID moving, BlockPos target) {
         var site = new Site(Update.CLEAR, layout);
-        var result = site.inspect(player, true);
+        var result = site.inspect(player, true, target);
+        if (target != null && layout.track() != null) {
+            result = SiteSpace.advise(result, player, target, layout.origin(), Footprint.of(layout.track()));
+        }
         if (!result.clear()) return result;
         if (layout.pins() == null) {
             var state = LOADED.get(player.level().getServer());
@@ -174,7 +184,7 @@ final class ToySites {
                 return new Check(Problem.OVERLAP, cell);
             }
         }
-        return Check.CLEAR;
+        return result;
     }
 
     static UUID find(ServerPlayer player, BlockPos pos) {
