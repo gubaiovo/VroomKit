@@ -370,7 +370,7 @@
   "vroomkit.course.again": "%s  再跑一圈     %s  收起套装",
   "vroomkit.course.signal": "遥控已中断，请按 %s 退出后重开。",
   "vroomkit.course.recover": "按 %s 扶正或退回安全点。",
-  "vroomkit.course.actions": "%s  视角    %s  复位    %s  重试    %s  退出",
+  "vroomkit.course.actions": "%s 视角   %s 复位   %s 重试   %s 退出   %s 鸣笛",
   "vroomkit.course.order": "漏过检查点，请先通过黄色标记。",
   "vroomkit.course.reverse": "方向反了，请沿箭头正向通过。",
   "vroomkit.course.edge": "G  换边",
@@ -1119,5 +1119,7 @@
   "vroomkit.ride.state.landed": "已落地 · %4$s 刹停  ·  %1$s + %2$s 再起飞",
   "vroomkit.ride.state.ceiling": "已到限高 · 松开 %2$s 平飞或按 %4$s 下降",
   "vroomkit.ride.state.edge": "抵达活动边界，已停住 · 按 %3$s 回起点",
-  "vroomkit.ride.state.blocked": "前方受阻，已停住 · 按 %3$s 回起点"
+  "vroomkit.ride.state.blocked": "前方受阻，已停住 · 按 %3$s 回起点",
+
+  "key.vroomkit.horn": "按响喇叭"
 }

@@ -161,6 +161,18 @@ class OfficialTest {
         assertThrows(IllegalArgumentException.class, () -> Official.validate("c03", blocked));
     }
 
+    @Test void discoveriesAreBoundToTheOfficialLandmarkAndFourIngredients() {
+        var boat = source("c02");
+        boat.getAsJsonObject("easterEgg").addProperty("item", "vroomkit:paper_plane");
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c02", boat));
+        var plane = source("c03");
+        plane.getAsJsonObject("easterEgg").getAsJsonArray("atXZ").remove(1);
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c03", plane));
+        var parts = source("c03");
+        parts.getAsJsonObject("easterEgg").getAsJsonArray("remakeAfterDiscovery").remove(0);
+        assertThrows(IllegalArgumentException.class, () -> Official.validate("c03", parts));
+    }
+
     private static JsonObject copyRoute() {
         var input = JsonParser.parseString("""
                 {"schema":1,"kind":"flat_route","workId":"sample","revision":1,"title":"C01","credit":"",

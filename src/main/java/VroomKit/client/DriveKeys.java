@@ -21,6 +21,7 @@ final class DriveKeys {
     static final KeyMapping EDGE = key("edge", InputConstants.KEY_G);
     static final KeyMapping UNDO = key("undo", InputConstants.KEY_Z);
     static final KeyMapping ROLL = key("tip", InputConstants.KEY_N);
+    static final KeyMapping HONK = key("horn", InputConstants.KEY_H);
 
     private DriveKeys() {}
 
@@ -37,6 +38,7 @@ final class DriveKeys {
         event.register(STORE);
         event.register(RESET);
         event.register(ROLL);
+        event.register(HONK);
         event.register(UNDO);
         event.register(EDGE);
     }

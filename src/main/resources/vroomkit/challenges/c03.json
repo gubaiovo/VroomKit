@@ -177,5 +177,9 @@
       "vroomkit:ridge": 8
     }
   },
-  "easterEgg": null
+  "easterEgg": {
+    "item": "vroomkit:paper_plane",
+    "atXZ": [4, 6],
+    "remakeAfterDiscovery": ["minecraft:paper", "minecraft:feather", "minecraft:iron_nugget", "minecraft:redstone"]
+  }
 }

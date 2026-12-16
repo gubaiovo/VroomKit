@@ -18,7 +18,7 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
     public static final int FORWARD = 1, REVERSE = 2, LEFT = 4, RIGHT = 8, BRAKE = 16, FAST = 32;
     public static final int CONFIRM = 64, EXIT = 128, PACK = 256, SUSPEND = 512;
     public static final int VIEW_EDGE = 1024, NO_VIEW = 2048;
-    public static final int RECOVER = 4096, TIP = 8192;
+    public static final int RECOVER = 4096, TIP = 8192, HORN = 16384;
     private static final int MOTION = FORWARD | REVERSE | LEFT | RIGHT | BRAKE | FAST | VIEW_EDGE | NO_VIEW;
 
     private DriveInput(RegistryFriendlyByteBuf in) {
@@ -38,7 +38,8 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
 
     public boolean validAfter(UUID current, int last) {
         return token.equals(current) && sequence > last && (isMotion()
-                || keys == CONFIRM || keys == EXIT || keys == PACK || keys == SUSPEND || keys == RECOVER || keys == TIP);
+                || keys == CONFIRM || keys == EXIT || keys == PACK || keys == SUSPEND || keys == RECOVER || keys == TIP
+                || keys == HORN);
     }
 
     public boolean isMotion() {

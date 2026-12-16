@@ -76,6 +76,7 @@ final class CourseRenderer {
                 || cached.passed != passed || cached.finished != finished) {
             var layout = site.stage().layout(site.turns());
             var mesh = new CourseMesh(layout.track(), passed, finished, site.stage().manifest().checkpoints());
+            if (preview == null) mesh.clue(site.stage(), layout.track());
             if (preview != null) SiteMarks.draw(mesh, layout.track(), Footprint.of(layout), layout.height(), site.origin(), preview);
             cached = new Frame(site, preview, passed, finished, mesh);
         }

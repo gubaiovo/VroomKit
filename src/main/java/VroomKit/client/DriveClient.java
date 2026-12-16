@@ -235,6 +235,7 @@ public final class DriveClient {
         boolean cycle = clicked(VIEW);
         boolean recover = clicked(RESET);
         boolean tip = clicked(ROLL);
+        boolean honk = clicked(HONK);
         boolean home = clicked(HANDBOOK);
         boolean undo = clicked(UNDO);
         boolean edge = clicked(EDGE);
@@ -294,6 +295,7 @@ public final class DriveClient {
             released = token;
         } else if (driver != null) {
             if (cycle) view = view.next();
+            if (honk) send(HORN);
             int keys = sample(game.options);
             if (recover) send(RECOVER);
             else if (tip) send(TIP);

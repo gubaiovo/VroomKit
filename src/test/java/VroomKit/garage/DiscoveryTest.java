@@ -1,0 +1,65 @@
+package VroomKit.garage;
+
+import VroomKit.challenge.Discovery;
+import VroomKit.challenge.Official;
+import VroomKit.motion.Chassis.State;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DiscoveryTest {
+    private static CourseSite site(Discovery prize, int turns) {
+        return new CourseSite(new BlockPos(-271, 67, 183), turns, Official.find(prize.stage, 1));
+    }
+
+    private static State at(CourseSite site, Discovery d, double offset, double side, double rise, double speed) {
+        var tiles = site.layout().tiles();
+        var spot = tiles.get(d.tile);
+        var prev = tiles.get(d.tile - 1);
+        int dx = spot.dx(prev), dz = spot.dz(prev);
+        return new State(site.origin().getX() + spot.x() + .5 + offset * dx - side * dz,
+                site.origin().getY() + StopLight.TOP + spot.low() + rise,
+                site.origin().getZ() + spot.z() + .5 + offset * dz + side * dx,
+                Math.atan2(dz, dx), speed, 0, true, site.car().tuning());
+    }
+
+    @Test void bridgeUsesTheInterpolatedCenterAtDeckHeightAndOnlyInTheForwardDirection() {
+        var d = Discovery.RIPPLE;
+        for (int turns = 0; turns < 4; turns++) {
+            var site = site(d, turns);
+            var a = at(site, d, -.05, .19, 0, 2);
+            var b = at(site, d, .05, .17, 0, 2);
+            var progress = new TrialProgress(site);
+            progress.step(a, b, false);
+            progress.step(b, a, true);
+            progress.step(at(site, d, -.05, .191, 0, 2), b, true);
+            progress.step(at(site, d, -.05, 0, -1, 2), at(site, d, .05, 0, -1, 2), true);
+            progress.step(at(site, d, -.05, 0, 0, -2), at(site, d, .05, 0, 0, -2), true);
+            progress.step(at(site, d, -1, 0, 0, 2), b, true);
+            assertNull(progress.found());
+            progress.step(a, b, true);
+            assertEquals(d, progress.found());
+            assertFalse(progress.finished());
+            assertNull(new TrialProgress(site).found());
+        }
+    }
+
+    @Test void theVaneRequiresAParkedCarAndOneHornInTheSameAttempt() {
+        var d = Discovery.VANE;
+        for (int turns = 0; turns < 4; turns++) {
+            var site = site(d, turns);
+            var progress = new TrialProgress(site);
+            var parked = at(site, d, 0, 0, 0, 0);
+            progress.horn(at(site, d, .42, 0, 0, 0));
+            progress.horn(at(site, d, 0, 0, 1, 0));
+            progress.horn(at(site, d, 0, 0, 0, .01));
+            progress.step(parked, parked, true);
+            assertNull(progress.found());
+            progress.horn(parked);
+            progress.horn(parked);
+            assertEquals(d, progress.found());
+            assertNull(new TrialProgress(site).found());
+        }
+    }
+}

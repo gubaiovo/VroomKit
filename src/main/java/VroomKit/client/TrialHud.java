@@ -40,7 +40,7 @@ final class TrialHud {
             controls = site.rewarding() ? t("delivering") : t("retry_survival");
         } else {
             var o = game.options;
-            controls = t("actions", key(VIEW), key(RESET), key(CONNECT), key(RELEASE));
+            controls = t("actions", key(VIEW), key(RESET), key(CONNECT), key(RELEASE), key(HONK));
             if (status.signal().braking()) feedback = t("signal", key(RELEASE));
             else if (status.condition() != DriveStatus.Condition.UPRIGHT) feedback = t("recover", key(RESET));
             else if (run.hint() != TrialStatus.Hint.DRIVE) {

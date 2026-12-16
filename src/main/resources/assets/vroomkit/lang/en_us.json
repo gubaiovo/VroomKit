@@ -370,7 +370,7 @@
   "vroomkit.course.again": "%s  Run again     %s  Clear course",
   "vroomkit.course.signal": "Signal lost. Press %s to exit and try again.",
   "vroomkit.course.recover": "Press %s to recover to a safe spot.",
-  "vroomkit.course.actions": "%s View    %s Recover    %s Retry    %s Exit",
+  "vroomkit.course.actions": "%s View   %s Recover   %s Retry   %s Exit   %s Horn",
   "vroomkit.course.order": "Missed a gate. Pass the gold marker first.",
   "vroomkit.course.reverse": "Wrong way. Cross in the direction of the arrows.",
   "vroomkit.course.edge": "G  Edge",
@@ -1119,5 +1119,7 @@
   "vroomkit.ride.state.landed": "Landed · %4$s Brake   %1$s + %2$s Lift off",
   "vroomkit.ride.state.ceiling": "Height limit · Release %2$s to level or %4$s to descend",
   "vroomkit.ride.state.edge": "Edge reached · Stopped. %3$s to return.",
-  "vroomkit.ride.state.blocked": "Path blocked · Stopped. %3$s to return."
+  "vroomkit.ride.state.blocked": "Path blocked · Stopped. %3$s to return.",
+
+  "key.vroomkit.horn": "Sound horn"
 }

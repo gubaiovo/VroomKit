@@ -22,7 +22,7 @@ class DriveInputTest {
 
     @Test
     void onlyOneCurrentOrderedCommandOrDrivingSampleIsAccepted() {
-        for (int action : new int[]{CONFIRM, EXIT, PACK, SUSPEND, TIP, RECOVER}) {
+        for (int action : new int[]{CONFIRM, EXIT, PACK, SUSPEND, TIP, RECOVER, HORN}) {
             var packet = new DriveInput(token, 4, action);
             assertTrue(packet.validAfter(token, 3));
             assertFalse(packet.isMotion());

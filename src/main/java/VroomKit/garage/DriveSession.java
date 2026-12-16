@@ -14,6 +14,8 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static VroomKit.control.DriveInput.*;
@@ -30,7 +32,7 @@ final class DriveSession {
     private State state;
     private Mode mode = Mode.PREVIEW;
     private UUID token = UUID.randomUUID();
-    private int sequence, ticks, visibility, finishTicks;
+    private int sequence, ticks, visibility, finishTicks, nextHorn;
     private Signal signal = Signal.CLEAR;
     private final ControlBuffer controls = new ControlBuffer();
 
@@ -86,6 +88,16 @@ final class DriveSession {
                 retry(loan);
                 return;
             }
+        }
+        if (packet.keys() == HORN && mode == Mode.DRIVE && !controls.needsNeutral()
+                && !signal.braking() && recovery.condition() == DriveStatus.Condition.UPRIGHT) {
+            if (ticks >= nextHorn) {
+                nextHorn = ticks + 6;
+                owner.level().playSound(null, owner, SoundEvents.NOTE_BLOCK_BIT, SoundSource.PLAYERS, .56f, 1.18f);
+                owner.level().playSound(null, owner, SoundEvents.NOTE_BLOCK_BIT, SoundSource.PLAYERS, .31f, 1.48f);
+                if (permit instanceof CourseLoan loan) loan.progress.horn(state);
+            }
+            return;
         }
         if (packet.keys() == PACK && deployed()) end(true);
         else if (packet.keys() == CONFIRM) connect();
@@ -264,7 +276,7 @@ final class DriveSession {
         controls.reset();
         visibility = 0;
         signal = Signal.CLEAR;
-        sequence = ticks = 0;
+        sequence = ticks = nextHorn = 0;
         sync();
     }
 

@@ -100,7 +100,6 @@ public final class Official {
         int version = number(root.get("version"));
         require(id.equals("vroomkit:" + key) && version == 1 && !text(root.get("title")).isBlank());
         LocalWork.printable(text(root.get("title")), 48);
-        require(root.get("easterEgg").isJsonNull());
         var size = array(root, "sizeXYZ", 3);
         var tiles = new ArrayList<Tile>();
         for (var element : array(root, "track", -1)) {
@@ -115,6 +114,7 @@ public final class Official {
                     Part.fromId(text(p.get("item")))));
         }
         var track = new Track(tiles, props);
+        Discovery.verify(id, root.get("easterEgg"), track);
         var layout = new Layout(number(size.get(0)), number(size.get(1)), number(size.get(2)), track);
         require(layout.height() >= 2 && layout.height() <= Track.HEIGHT);
         var gates = array(root, "checkpoints", -1).asList().stream().map(RouteJson::number).toList();

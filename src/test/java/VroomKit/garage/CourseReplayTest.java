@@ -48,6 +48,8 @@ class CourseReplayTest {
             assertEquals(origin.getY() + 1 + TrackShape.THICKNESS, peak);
             assertEquals(stage.manifest().checkpoints().size(), run.status().passed(), run.status().toString());
             assertTrue(run.finished(), car.toString());
+            if (key.equals("c02")) assertEquals(VroomKit.challenge.Discovery.RIPPLE, run.found());
+            else assertNull(run.found());
             assertTrue(StopLight.contains(site.finish(), car));
         }
     }

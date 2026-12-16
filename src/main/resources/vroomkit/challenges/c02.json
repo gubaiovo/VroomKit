@@ -69,5 +69,9 @@
       "vroomkit:lamp": 2
     }
   },
-  "easterEgg": null
+  "easterEgg": {
+    "item": "vroomkit:puddle_boat",
+    "atXZ": [6, 6],
+    "remakeAfterDiscovery": ["#minecraft:planks", "minecraft:copper_ingot", "minecraft:iron_nugget", "minecraft:redstone"]
+  }
 }

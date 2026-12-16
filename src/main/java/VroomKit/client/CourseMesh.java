@@ -1,5 +1,7 @@
 package VroomKit.client;
 
+import VroomKit.challenge.Discovery;
+import VroomKit.challenge.Official;
 import VroomKit.challenge.Track;
 import VroomKit.challenge.ToyLayout;
 import VroomKit.challenge.Track.Part;
@@ -59,6 +61,36 @@ final class CourseMesh extends ToyMesh {
             if (show.test(tiles.size() + i)) props.add(track.props().get(i));
         }
         SceneryMesh.add(this, props);
+    }
+
+    /** Only a live official course shows these landmarks. Blueprints remain ordinary toy parts. */
+    void clue(Official stage, Track track) {
+        var prize = Discovery.forStage(stage.manifest().id());
+        if (prize == null) return;
+        var tile = track.tiles().get(prize.tile);
+        var last = track.tiles().get(prize.tile - 1);
+        int first = mark();
+        if (prize == Discovery.RIPPLE) {
+            box(-.027f, TOP + .004f, -.42f, .027f, TOP + .012f, .42f, 0xff55bbff);
+            box(-.038f, TOP + .011f, -.18f, .038f, TOP + .015f, .18f, 0xffa0f8ff);
+            for (int side : new int[]{-1, 1}) for (int i = 0; i < 3; i++) {
+                float z = side * (.22f + .07f * i);
+                float x = .128f + .047f * i;
+                box(-x, TOP + .004f, z - .012f, x, TOP + .009f, z + .012f, 0xff80eaff);
+            }
+        } else {
+            box(-.025f, 2.85f, -.025f, .025f, 3.61f, .025f, BASE);
+            box(-.34f, 3.39f, -.026f, .34f, 3.435f, .026f, GOLD);
+            box(-.35f, 3.335f, -.031f, -.216f, 3.49f, .031f, RED);
+            box(.18f, 3.31f, -.032f, .278f, 3.508f, .032f, IVORY);
+            box(.27f, 3.36f, -.032f, .374f, 3.464f, .032f, IVORY);
+            box(-.043f, 3.59f, -.043f, .043f, 3.68f, .043f, GOLD);
+            // A matching pennant under the eave can be seen from the low chase camera.
+            box(-.49f, 1.78f, -.46f, -.434f, 2.01f, -.23f, RED);
+            box(-.49f, 1.80f, -.23f, -.434f, 2.01f, -.13f, GOLD);
+        }
+        move(first, (float) -Math.atan2(tile.dz(last), tile.dx(last)), tile.x() + .5f,
+                (float) tile.low(), tile.z() + .5f, 0);
     }
 
     private void straight(Part part, int stripe) {
