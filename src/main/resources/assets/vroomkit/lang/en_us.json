@@ -799,5 +799,16 @@
   "vroomkit.studio.occupied_bridge": "Clear any scenery beneath this bridge first.",
   "vroomkit.studio.invalid_bridge": "Choose a level straight with two spare tracks at each end.",
   "vroomkit.studio.support": "This supports another piece. Remove the outer pieces first.",
-  "vroomkit.studio.invalid_decor": "Check the support and clearance. Walls and lamps need two blocks."
+  "vroomkit.studio.invalid_decor": "Check the support and clearance. Walls and lamps need two blocks.",
+
+  "vroomkit.place.add": "Add scenery…",
+  "vroomkit.place.strip": "Lift scenery…",
+  "vroomkit.place.undo_all": "Pack up all",
+  "vroomkit.place.confirm_strip": "Lift scenery",
+  "vroomkit.place.confirm_add": "Add scenery",
+  "vroomkit.place.road_cost": "Track only  ·  Uses %s pieces.",
+  "vroomkit.place.add_cost": "Keep the track and add %s scenery pieces.",
+  "vroomkit.place.strip_cost": "Keep the track and return %s scenery pieces.",
+  "vroomkit.place.stripped": "Scenery packed. The track stays in place.",
+  "vroomkit.place.attached": "Scenery added to the existing track."
 }

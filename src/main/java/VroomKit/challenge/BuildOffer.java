@@ -10,16 +10,20 @@ import net.minecraft.resources.Identifier;
 
 /** The client can act only on the placement the server just inspected. */
 public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String title, Mode mode, Check check,
-                         int materials, int missing, boolean full) implements CustomPacketPayload {
-    public enum Mode { PLACE, RECOVER, MOVE }
-    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL }
+                         int materials, int missing, boolean full, boolean canLayer) implements CustomPacketPayload {
+    public enum Mode {
+        PLACE, RECOVER, MOVE, ROAD, ATTACH, STRIP;
+        public boolean placing() { return this == PLACE || this == ROAD; }
+        public boolean changing() { return this == ATTACH || this == STRIP; }
+    }
+    public enum Action { CONFIRM, ROTATE, RETARGET, RECHECK, CANCEL, LAYER }
     public static final Type<BuildOffer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "placement"));
     public static final StreamCodec<RegistryFriendlyByteBuf, BuildOffer> CODEC =
             StreamCodec.ofMember(BuildOffer::write, BuildOffer::new);
 
     private BuildOffer(RegistryFriendlyByteBuf in) {
         this(in.readUUID(), in.readUUID(), ToyLayout.read(in), in.readUtf(100), in.readEnum(Mode.class),
-                new Check(in), in.readVarInt(), in.readVarInt(), in.readBoolean());
+                new Check(in), in.readVarInt(), in.readVarInt(), in.readBoolean(), in.readBoolean());
     }
 
     private void write(RegistryFriendlyByteBuf out) {
@@ -32,6 +36,7 @@ public record BuildOffer(UUID token, UUID replacing, ToyLayout layout, String ti
         out.writeVarInt(materials);
         out.writeVarInt(missing);
         out.writeBoolean(full);
+        out.writeBoolean(canLayer);
     }
 
     public boolean ready() { return check.clear() && missing == 0 && !full; }

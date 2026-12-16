@@ -161,8 +161,9 @@ public final class StudioPage {
         show(Tab.SHELF, 0, Mode.DETAIL, stored, "saved");
     }
 
-    private void construct(Session session, int turns) {
+    private void construct(Session session, int turns, boolean roadOnly) {
         var work = session.work;
+        if (roadOnly && (!(work.design() instanceof Road road) || !road.hasScenery())) return;
         if (work.design() instanceof Body) {
             if (!session.view.missing().isEmpty() || session.view.full()
                     || !db.commit(Build.make(work, dimension, BlockPos.ZERO, 0), false)) {
@@ -172,8 +173,8 @@ public final class StudioPage {
         }
         if (player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP) {
-            Placement.design(player, db, work, hit.getBlockPos().above(), turns);
-        } else Placement.aim(player, work.key(), turns);
+            Placement.design(player, db, work, hit.getBlockPos().above(), turns, roadOnly);
+        } else Placement.aim(player, work.key(), turns, roadOnly);
     }
 
     private void act(Session session, Request request) throws IOException {
@@ -199,7 +200,7 @@ public final class StudioPage {
             }
             case BUILD, EXPORT -> {
                 if (view.mode() != Mode.DETAIL || db.shelf().match(work) != WorkShelf.Match.SAME) return;
-                if (request.action() == Action.BUILD) construct(session, request.index() & 3);
+                if (request.action() == Action.BUILD) construct(session, request.index() & 3, (request.index() & 4) != 0);
                 else {
                     files.export(work);
                     show(view.tab(), view.page(), Mode.DETAIL, work, "written");

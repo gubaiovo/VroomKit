@@ -799,5 +799,16 @@
   "vroomkit.studio.occupied_bridge": "请先移开桥下的场景件。",
   "vroomkit.studio.invalid_bridge": "请选择连续平直的路段，桥面两端各留两段直轨。",
   "vroomkit.studio.support": "这件还在支撑屋顶。请先从外侧往回拆。",
-  "vroomkit.studio.invalid_decor": "此处没有支撑或空间不足。屋墙和路灯需要两格高。"
+  "vroomkit.studio.invalid_decor": "此处没有支撑或空间不足。屋墙和路灯需要两格高。",
+
+  "vroomkit.place.add": "补搭场景…",
+  "vroomkit.place.strip": "只收场景…",
+  "vroomkit.place.undo_all": "整套收回",
+  "vroomkit.place.confirm_strip": "确认收回场景",
+  "vroomkit.place.confirm_add": "确认补搭",
+  "vroomkit.place.road_cost": "只搭路线，将扣 %s 件材料。",
+  "vroomkit.place.add_cost": "保留已有路线，补搭场景将扣 %s 件材料。",
+  "vroomkit.place.strip_cost": "保留已有路线，退回 %s 件场景。",
+  "vroomkit.place.stripped": "已收回场景，保留路线。",
+  "vroomkit.place.attached": "场景已搭好，原路线不变。"
 }

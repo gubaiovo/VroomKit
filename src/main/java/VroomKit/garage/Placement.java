@@ -37,7 +37,8 @@ final class Placement {
     }
 
     private record Selection(Session session, ItemStack kit, Consumer<BlockPos> place) {}
-    private record Offer(Session session, BuildOffer view, Build previous, BlockPos fixed, ItemStack kit, LocalWork.Key key, int turns) {}
+    private record Offer(Session session, BuildOffer view, Build previous, Build order, BlockPos fixed, ItemStack kit,
+                         LocalWork.Key key, int turns) {}
 
     private Placement() {}
 
@@ -114,12 +115,12 @@ final class Placement {
         target(new Selection(new Session(player), null, place));
     }
 
-    static void aim(ServerPlayer player, LocalWork.Key key, int turns) {
+    static void aim(ServerPlayer player, LocalWork.Key key, int turns, boolean roadOnly) {
         aim(player, at -> {
             try {
                 var db = new ProjectStore(player);
                 var entry = db.shelf().find(key);
-                if (entry != null) design(player, db, entry.work(), at, turns);
+                if (entry != null) design(player, db, entry.work(), at, turns, roadOnly);
             } catch (WorldFile.Fault fault) {
                 CourseJournal.report(player, fault);
             }
@@ -138,10 +139,15 @@ final class Placement {
         });
     }
 
-    static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns) {
+    static void design(ServerPlayer player, ProjectStore db, LocalWork work, BlockPos at, int turns, boolean roadOnly) {
         if (work.design() instanceof LocalWork.Body || db.shelf().match(work) != WorkShelf.Match.SAME) return;
         var build = Build.make(work, dimension(player), at, turns);
-        view(player, db, ToySites.layout(build, db.shelf()), Mode.PLACE, null, null, null, work.key(), turns);
+        if (roadOnly) {
+            if (!(work.design() instanceof LocalWork.Road road) || !road.hasScenery()) return;
+            build = build.switchLayer(db.shelf());
+        }
+        view(player, db, ToySites.layout(build, db.shelf()), roadOnly ? Mode.ROAD : Mode.PLACE,
+                null, null, null, work.key(), turns);
     }
 
     static void recover(ServerPlayer player, UUID id, BlockPos clicked) {
@@ -160,14 +166,18 @@ final class Placement {
 
     private static String dimension(ServerPlayer player) { return player.level().dimension().identifier().toString(); }
 
-    private static Build build(ServerPlayer player, ProjectStore db, ToyLayout layout, LocalWork.Key key, int turns) {
-        return key == null ? Build.bridge(dimension(player), layout.span())
-                : Build.make(db.shelf().find(key).work(), dimension(player), layout.origin(), turns);
+    private static Check check(ServerPlayer player, ToyLayout layout, Mode mode, Build old) {
+        if (mode == Mode.RECOVER || mode == Mode.STRIP) return Check.CLEAR;
+        return ToySites.inspect(player, layout, old == null ? null : old.id());
     }
 
-    private static Check check(ServerPlayer player, ToyLayout layout, Mode mode, Build old) {
-        if (mode == Mode.RECOVER) return Check.CLEAR;
-        return ToySites.inspect(player, layout, mode == Mode.MOVE ? old.id() : null);
+    private static Build order(ServerPlayer player, ProjectStore db, Mode mode, Build old, ToyLayout layout,
+                               LocalWork.Key key, int turns) {
+        if (mode == Mode.RECOVER) return old;
+        if (mode.changing()) return old.switchLayer(db.shelf());
+        if (key == null) return Build.bridge(dimension(player), layout.span());
+        var build = Build.make(db.shelf().find(key).work(), dimension(player), layout.origin(), turns);
+        return mode == Mode.ROAD ? build.switchLayer(db.shelf()) : build;
     }
 
     private static void view(ServerPlayer player, ProjectStore db, ToyLayout layout, Mode mode, Build old,
@@ -178,17 +188,19 @@ final class Placement {
         int count = 0, missing = 0;
         boolean full = false;
         String title = key == null ? "" : db.shelf().find(key).work().title();
+        Build order = null;
         if (mode != Mode.MOVE && issue.clear()) {
             boolean removing = mode == Mode.RECOVER;
-            var order = removing ? old : build(player, db, layout, key, turns);
+            order = order(player, db, mode, old, layout, key, turns);
             var q = db.quote(order, removing);
             full = q.full();
             missing = q.missing().values().stream().mapToInt(Integer::intValue).sum();
-            count = order.bill(db.shelf(), removing).values().stream().mapToInt(Math::abs).sum();
+            count = db.state().charge(order, removing).values().stream().mapToInt(Math::abs).sum();
         }
-        var replacing = mode == Mode.MOVE ? old.id() : ToyLayout.Update.CLEAR;
-        var view = new BuildOffer(UUID.randomUUID(), replacing, layout, title, mode, issue, count, missing, full);
-        OFFERS.put(server, new Offer(new Session(player), view, old, fixed, kit, key, turns));
+        boolean layers = mode == Mode.RECOVER && old.switchLayer(db.shelf()) != null;
+        var replacing = mode == Mode.MOVE || mode.changing() ? old.id() : ToyLayout.Update.CLEAR;
+        var view = new BuildOffer(UUID.randomUUID(), replacing, layout, title, mode, issue, count, missing, full, layers);
+        OFFERS.put(server, new Offer(new Session(player), view, old, order, fixed, kit, key, turns));
         PacketDistributor.sendToPlayer(player, view);
     }
 
@@ -211,24 +223,41 @@ final class Placement {
             }
             var layout = offer.view.layout();
             var mode = offer.view.mode();
-            if (reply.action() == Action.ROTATE && mode == Mode.PLACE && offer.key != null) {
-                design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (offer.turns + 1) & 3);
-            } else if (reply.action() == Action.RETARGET && (mode != Mode.RECOVER || offer.fixed != null)) {
-                if (offer.key != null) aim(player, offer.key, offer.turns);
+            if (reply.action() == Action.LAYER && mode == Mode.RECOVER && offer.view.canLayer()) {
+                var next = offer.previous.switchLayer(db.shelf());
+                if (next == null) {
+                    player.sendOverlayMessage(text("expired"));
+                    return;
+                }
+                view(player, db, ToySites.layout(next, db.shelf()), next.roadOnly() ? Mode.STRIP : Mode.ATTACH,
+                        offer.previous, null, null, next.key(), next.turns());
+            } else if (reply.action() == Action.ROTATE && mode.placing() && offer.key != null) {
+                design(player, db, db.shelf().find(offer.key).work(), layout.origin(), (offer.turns + 1) & 3, mode == Mode.ROAD);
+            } else if (reply.action() == Action.RETARGET && (mode.placing() || offer.fixed != null)) {
+                if (offer.key != null) aim(player, offer.key, offer.turns, mode == Mode.ROAD);
                 else target(bridge(player, offer.fixed, offer.previous, offer.kit));
             } else if (reply.action() == Action.CONFIRM && offer.view.ready()
                     && check(player, layout, mode, offer.previous).clear()) {
                 if (mode == Mode.MOVE) db.relocate(offer.previous, layout.span());
                 else {
                     boolean removing = mode == Mode.RECOVER;
-                    var order = removing ? offer.previous : build(player, db, layout, offer.key, offer.turns);
-                    if (!db.commit(order, removing)) {
+                    if (mode.changing() && !offer.order.equals(offer.previous.switchLayer(db.shelf()))) {
+                        player.sendOverlayMessage(text("expired"));
+                        return;
+                    }
+                    if (!db.commit(offer.order, removing)) {
                         player.sendSystemMessage(text("changed"));
                         return;
                     }
                 }
                 ToySites.reload(player, db.state());
-                player.sendSystemMessage(text(mode == Mode.RECOVER ? "returned" : mode == Mode.MOVE ? "moved" : "placed"));
+                player.sendSystemMessage(text(switch (mode) {
+                    case RECOVER -> "returned";
+                    case MOVE -> "moved";
+                    case STRIP -> "stripped";
+                    case ATTACH -> "attached";
+                    default -> "placed";
+                }));
             } else view(player, db, layout, mode, offer.previous, offer.fixed, offer.kit, offer.key, offer.turns);
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);

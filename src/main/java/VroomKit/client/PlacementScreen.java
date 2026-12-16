@@ -34,14 +34,14 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
     @Override public Check problem() { return offer.check(); }
 
     @Override protected void init() {
-        int count = offer.mode() == Mode.RECOVER && offer.layout().end() == null ? 1
-                : offer.mode() == Mode.PLACE && offer.layout().end() == null ? 3 : 2;
+        int count = offer.mode().changing() ? 1 : offer.layout().end() != null ? 2
+                : offer.mode().placing() ? 3 : offer.canLayer() ? 2 : 1;
         span = Math.min(112, (width - 20) / count);
         left = (width - span * count) / 2;
         bar = height - 31;
         buttons = new Action[count];
         if (count == 3) buttons[0] = Action.ROTATE;
-        if (count >= 2) buttons[count - 2] = Action.RETARGET;
+        if (count >= 2) buttons[count - 2] = offer.canLayer() ? Action.LAYER : Action.RETARGET;
         buttons[count - 1] = offer.ready() ? Action.CONFIRM : Action.RECHECK;
     }
 
@@ -91,6 +91,9 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
         if (offer.full()) return t("full");
         if (offer.missing() > 0) return t("missing", offer.missing());
         if (offer.mode() == Mode.MOVE) return t("unchanged");
+        if (offer.mode() == Mode.ATTACH) return t("add_cost", offer.materials());
+        if (offer.mode() == Mode.STRIP) return t("strip_cost", offer.materials());
+        if (offer.mode() == Mode.ROAD) return t("road_cost", offer.materials());
         if (offer.materials() == 0) return t("virtual");
         return t(offer.mode() == Mode.RECOVER ? "refund" : "charge", offer.materials());
     }
@@ -100,7 +103,14 @@ final class PlacementScreen extends Screen implements ToyRenderer.Preview {
             case RECHECK -> "recheck";
             case ROTATE -> "rotate";
             case RETARGET -> offer.layout().end() == null ? "retarget" : offer.mode() == Mode.RECOVER ? "adjust" : "repick";
-            case CONFIRM -> offer.mode() == Mode.MOVE ? "confirm_move" : offer.mode() == Mode.RECOVER ? "undo" : "confirm";
+            case LAYER -> offer.layout().track().props().isEmpty() ? "add" : "strip";
+            case CONFIRM -> switch (offer.mode()) {
+                case MOVE -> "confirm_move";
+                case RECOVER -> offer.canLayer() ? "undo_all" : "undo";
+                case STRIP -> "confirm_strip";
+                case ATTACH -> "confirm_add";
+                default -> "confirm";
+            };
             case CANCEL -> "cancelled";
         });
     }

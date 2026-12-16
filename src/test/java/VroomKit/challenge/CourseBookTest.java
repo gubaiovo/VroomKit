@@ -70,6 +70,19 @@ class CourseBookTest {
         assertTrue(grass.clearance().contains(base.east(5)));
     }
 
+    @Test void placementPacketDistinguishesFullRecoveryFromChangingOneLayer() {
+        var stage = LocalWork.example(Official.find("vroomkit:c03", 1));
+        var site = ToyLayout.at(new BlockPos(33, 45, -120), stage.design());
+        for (var mode : BuildOffer.Mode.values()) {
+            var offer = new BuildOffer(token, UUID.randomUUID(), site, "Testing", mode, Check.CLEAR,
+                    76, 3, false, mode == BuildOffer.Mode.RECOVER);
+            BuildOffer.CODEC.encode(buffer, offer);
+            assertEquals(offer, BuildOffer.CODEC.decode(buffer));
+            assertFalse(offer.ready());
+            assertFalse(buffer.isReadable());
+        }
+    }
+
     @Test
     void trialUpdatesPreserveGateStopAndFeedback() {
         for (var hint : TrialStatus.Hint.values()) {
