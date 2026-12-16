@@ -147,7 +147,15 @@ final class GarageScreen extends PanelScreen {
         }
     }
 
+    private void home() {
+        if (editing && (!name.getValue().equals(view.rows().get(view.index()).name()) || !paint.equals(car.paint())
+                || !author.getValue().equals(car.author()) || !note.getValue().equals(car.note()))) {
+            confirmDiscard(this, () -> navigate(""));
+        } else navigate("");
+    }
+
     private void form() {
+        button("home", Results.text("home"), left + 8, top + 5, 55, 19, false, this::home);
         int a = left + 13, full = w - 26;
         int nameWidth = view.creative() ? full - 95 : full;
         name = field(a, top + 53, nameWidth, 48, name == null ? view.rows().get(view.index()).name() : name.getValue(), t("name"));
@@ -194,8 +202,8 @@ final class GarageScreen extends PanelScreen {
             navigate(result);
             return true;
         }
-        if (!editing && DriveKeys.HANDBOOK.matches(event)) {
-            navigate("");
+        if (!(getFocused() instanceof EditBox) && DriveKeys.HANDBOOK.matches(event)) {
+            home();
             return true;
         }
         return super.keyPressed(event);
@@ -229,7 +237,7 @@ final class GarageScreen extends PanelScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
         frame(g);
         if (editing) {
-            line(g, t("plate"), left + 12, top + 10, w - 24, MINT);
+            line(g, t("plate"), left + 71, top + 10, w - 83, MINT);
             line(g, t("name"), left + 13, top + 40, w - 26, WHITE);
             line(g, t("author"), left + 13, top + 82, w - 26, WHITE);
             line(g, t("note"), left + 13, top + 124, w - 26, WHITE);

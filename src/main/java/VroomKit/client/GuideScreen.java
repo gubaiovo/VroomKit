@@ -42,7 +42,7 @@ final class GuideScreen extends PanelScreen {
         card(free ? 0 : 1, "garage", "starter_box", () -> navigate("garage"));
         card(free ? 1 : 2, "works", "straight", () -> navigate("works"));
         card(free ? 2 : 3, "sites", "launch", () -> navigate("works sites"));
-        card(free ? 3 : 4, "recipes", "brick", () -> minecraft.gui.setScreen(new RecipeScreen(book, this)));
+        card(free ? 3 : 4, "recipes", "brick", () -> minecraft.gui.setScreen(new RecipeScreen(book.mode(), false)));
     }
 
     private void card(int i, String key, String item, Runnable run) {

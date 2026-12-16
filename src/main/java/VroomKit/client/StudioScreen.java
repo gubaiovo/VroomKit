@@ -41,7 +41,9 @@ final class StudioScreen extends PanelScreen {
     private final LocalWork work;
     private final List<Cost> bill = new ArrayList<>();
     private Page page;
-    private RouteDraft route;
+    private RouteDraft route, beforeEditing;
+    private boolean detailRoadOnly, asking;
+    private int detailScroll;
     private StudioMap map;
     private RouteTools tools = new RouteTools();
     private EditBox name, credit;
@@ -144,15 +146,34 @@ final class StudioScreen extends PanelScreen {
 
     private void send(Action action) { submit(action, 0, ""); }
     private void list(Tab tab, int page) { submit(Action.valueOf(tab.name()), page, ""); }
-    @Override public void removed() { send(Action.CLOSE); }
+    @Override public void removed() { if (!asking) send(Action.CLOSE); }
+
+    private void home() {
+        boolean dirty = page == Page.EDIT && (!java.util.Objects.equals(beforeEditing, route)
+                || !name.getValue().equals(work == null ? "" : work.title())
+                || !credit.getValue().equals(view.revisable() ? work.credit() : ""));
+        if (!dirty) navigate("");
+        else {
+            // The same editing ticket must survive a cancelled prompt.
+            asking = true;
+            confirmDiscard(this, () -> navigate(""));
+            asking = false;
+        }
+    }
 
     private void change(Page next) {
-        if (roadOnly && next != Page.DETAIL) layer(false);
+        if (next == Page.EDIT || next == Page.EXPORT) {
+            detailRoadOnly = roadOnly;
+            detailScroll = scroll;
+            if (roadOnly) layer(false);
+            beforeEditing = route;
+        }
         page = next;
         tools = new RouteTools();
         raw = false;
         name = credit = null;
-        scroll = maxScroll = 0;
+        maxScroll = 0;
+        scroll = next == Page.DETAIL ? detailScroll : 0;
         error = "";
         drag = false;
         rebuildWidgets();
@@ -168,7 +189,7 @@ final class StudioScreen extends PanelScreen {
             route = null;
             change(Page.LIST);
         } else {
-            if (work.design() instanceof Road) layer(roadOnly);
+            if (work.design() instanceof Road) layer(detailRoadOnly);
             else if (car == null) {
                 route = RouteDraft.of(work.design());
                 for (int i = 0; i < turns; i++) route = route.rotate();
@@ -188,7 +209,7 @@ final class StudioScreen extends PanelScreen {
             return;
         }
         button("back", t("back"), left + 6, top + 5, 47, 19, false, this::back);
-        if (page != Page.EDIT) button("home", Results.text("home"), right - 63, top + 5, 55, 19, false, () -> navigate(""));
+        button("home", Results.text("home"), page == Page.EDIT ? left + 57 : right - 63, top + 5, 55, 19, false, this::home);
         if (page == Page.EXPORT) {
             json = font.split(Component.literal(view.document()), w - 37);
             footer(0, 2, raw ? "summary" : "source", () -> {
@@ -196,7 +217,7 @@ final class StudioScreen extends PanelScreen {
                 scroll = maxScroll = 0;
                 rebuildWidgets();
             });
-            footer(1, 2, "write", () -> send(Action.EXPORT));
+            footer(1, 2, "write", () -> submit(Action.EXPORT, turns | (detailRoadOnly ? Studio.ROAD_ONLY : 0), ""));
             return;
         }
         if (page == Page.DETAIL && view.addition() != null) {
@@ -240,7 +261,7 @@ final class StudioScreen extends PanelScreen {
             }
             case IMPORT, SUBSTITUTE -> footer(0, 1,
                     roadOnly ? "take_road" : view.mode() == Mode.SUBSTITUTE ? "replace" : "accept",
-                    () -> submit(Action.ACCEPT, roadOnly ? Studio.ROAD_ONLY : 0, ""));
+                    () -> submit(Action.ACCEPT, turns | (roadOnly ? Studio.ROAD_ONLY : 0), ""));
             case CONFLICT -> footer(0, 1, "fork", () -> change(Page.EDIT));
             default -> throw new IllegalStateException();
         }
@@ -462,8 +483,8 @@ final class StudioScreen extends PanelScreen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
-        if (page != Page.EDIT && DriveKeys.HANDBOOK.matches(event)) {
-            navigate("");
+        if (!(getFocused() instanceof EditBox) && DriveKeys.HANDBOOK.matches(event)) {
+            home();
             return true;
         }
         if (event.isEscape() && page != Page.LIST) {
@@ -508,7 +529,9 @@ final class StudioScreen extends PanelScreen {
                         : route.layers() == null ? "flat_route" : "scene_route");
                 default -> Component.literal(work.title());
             };
-            line(g, heading, left + 63, top + 10, page == Page.EDIT ? canBuild() ? w / 2 - 64 : w - 75 : w - 132, WHITE);
+            if (page == Page.EDIT) fit(g, heading, (left + 117 + (canBuild() ? divider : right)) / 2,
+                    top + 14, (canBuild() ? w / 2 : w) - 120, WHITE);
+            else line(g, heading, left + 63, top + 10, w - 132, WHITE);
             if (page == Page.EXPORT) export(g);
             else {
                 preview(g);

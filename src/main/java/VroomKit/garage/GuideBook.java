@@ -26,7 +26,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class GuideBook extends Item {
     private static final Map<MinecraftServer, Ticket> PENDING = new IdentityHashMap<>();
 
-    private record Selection(Official stage, int turns) {}
+    private record Selection(Official stage, int turns, Check even, Check odd) {
+        Selection(Official stage, int turns) { this(stage, turns, Check.CLEAR, Check.CLEAR); }
+
+        Selection turn(int rotation) { return new Selection(stage, rotation, even, odd); }
+    }
     private static final Map<MinecraftServer, Selection> SELECTED = new IdentityHashMap<>();
 
     private record Ticket(ServerPlayer owner, ServerLevel level, int slot, ItemStack book, UUID token, BlockPos origin,
@@ -103,16 +107,17 @@ final class GuideBook extends Item {
         var level = player.level();
         var token = UUID.randomUUID();
         var server = level.getServer();
-        SELECTED.put(server, new Selection(stage, turns));
-        var even = Check.CLEAR;
-        var odd = Check.CLEAR;
+        // In the catalog the previous checks are a hint only. Starting always requires a new site ticket.
+        var selection = SELECTED.get(server);
         if (origin != null) {
-            even = CourseSite.at(origin, 0, stage, edge).preview(player, origin);
-            odd = CourseSite.at(origin, 1, stage, edge).preview(player, origin);
-        }
+            selection = new Selection(stage, turns, CourseSite.at(origin, 0, stage, edge).preview(player, origin),
+                    CourseSite.at(origin, 1, stage, edge).preview(player, origin));
+        } else if (selection == null || selection.stage != stage) selection = new Selection(stage, turns);
+        else selection = selection.turn(turns);
+        SELECTED.put(server, selection);
         PENDING.put(server, new Ticket(player, level, player.getInventory().getSelectedSlot(),
                 player.getMainHandItem(), token, origin, stage, edge, server.getTickCount() + 2400));
-        PacketDistributor.sendToPlayer(player, new Survey(token, origin, even, odd, turns,
+        PacketDistributor.sendToPlayer(player, new Survey(token, origin, selection.even, selection.odd, turns,
                 CourseJournal.rewarding(player), stage, edge, previous));
     }
 
@@ -128,8 +133,12 @@ final class GuideBook extends Item {
             player.sendOverlayMessage(Component.translatable("vroomkit.course.expired"));
             return;
         }
-        SELECTED.put(server, new Selection(ticket.stage, choice.turns()));
+        SELECTED.computeIfPresent(server, (key, selection) -> selection.turn(choice.turns()));
         if (choice.action() == Action.CLOSE) return;
+        if (choice.action() == Action.BACK && ticket.origin != null) {
+            survey(player, null, choice.turns(), ticket.stage);
+            return;
+        }
         if (choice.action() == Action.NEXT || choice.action() == Action.PREVIOUS) {
             int delta = choice.action() == Action.NEXT ? 1 : -1;
             survey(player, ticket.origin, choice.turns(), ticket.stage.page(delta));

@@ -1,8 +1,10 @@
 package VroomKit.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -21,6 +23,14 @@ abstract class PanelScreen extends Screen {
         if (minecraft.player == null || minecraft.gui.screen() != this) return;
         super.onClose();
         minecraft.player.connection.sendCommand(command.isEmpty() ? "vroomkit" : "vroomkit " + command);
+    }
+
+    static void confirmDiscard(Screen owner, Runnable leave) {
+        var game = Minecraft.getInstance();
+        game.gui.setScreen(new ConfirmScreen(discard -> {
+            game.gui.setScreen(owner);
+            if (discard) leave.run();
+        }, Results.text("discard_title"), Results.text("discard_hint"), Results.text("discard"), Results.text("keep")));
     }
 
     void homeButton() {

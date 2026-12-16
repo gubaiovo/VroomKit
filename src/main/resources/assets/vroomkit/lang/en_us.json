@@ -350,7 +350,7 @@
   "vroomkit.course.choose": "Pick a site",
   "vroomkit.course.place": "Place and try",
   "vroomkit.course.recheck": "Check again",
-  "vroomkit.course.back": "Cancel",
+  "vroomkit.course.back": "Courses",
   "vroomkit.course.expired": "Site expired. Use the guide on the ground again.",
   "vroomkit.course.closed": "Course cleared. Hold the guide and keep the area clear.",
   "vroomkit.course.reach": "Move closer to the selected position at %s and check again.",
@@ -516,7 +516,7 @@
   "vroomkit.studio.empty.sites": "No layouts in this dimension.",
   "vroomkit.studio.hint.shelf": "Saving a design costs nothing. Only builds use materials.",
   "vroomkit.studio.hint.files": "Game folder / vroomkit / blueprints",
-  "vroomkit.studio.hint.sites": "Choose a layout to recover it or move a bridge endpoint.",
+  "vroomkit.studio.hint.sites": "Pick a build to locate, edit or recover it. Span ends can be moved.",
   "vroomkit.studio.file": "File",
   "vroomkit.studio.span": "Span",
   "vroomkit.studio.flat_route": "Track",
@@ -904,7 +904,7 @@
   "vroomkit.guide.build_next": "Open Rewards to rebuild this course.",
 
   "vroomkit.course.recipe": "No book yet. Craft with 1 paper, 1 plank and 1 redstone in any order.",
-  "vroomkit.course.craft_book": "Return to craft",
+  "vroomkit.course.craft_book": "View guide recipe",
 
   "vroomkit.rewards.back": "‹ Result",
 
@@ -1003,5 +1003,14 @@
   "vroomkit.edit.fixed": "No compatible replacement here. You can still remove this piece.",
   "vroomkit.edit.bill": "Remaining parts    Have / need / missing",
   "vroomkit.edit.select_level": "Aim at a piece before opening Tools to fill its level.",
-  "vroomkit.edit.big_hint": "Only missing pieces cost parts. Return to site to build one at a time."
+  "vroomkit.edit.big_hint": "Only missing pieces cost parts. Return to site to build one at a time.",
+
+  "vroomkit.course.last_site": "Last site · %s",
+
+  "vroomkit.rewards.discard_title": "Discard unsaved changes?",
+  "vroomkit.rewards.discard_hint": "Returning home discards this draft. The original and your inventory stay unchanged.",
+  "vroomkit.rewards.discard": "Discard and go home",
+  "vroomkit.rewards.keep": "Keep editing",
+
+  "vroomkit.workshop.home_hint": "Return home. Unsaved changes require confirmation."
 }

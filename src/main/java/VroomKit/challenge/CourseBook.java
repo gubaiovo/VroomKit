@@ -89,7 +89,7 @@ public final class CourseBook {
         @Override public Type<Survey> type() { return TYPE; }
     }
 
-    public enum Action { CHECK, PLACE, CLOSE, PREVIOUS, NEXT, COPY, EDGE, UPDATE }
+    public enum Action { CHECK, PLACE, CLOSE, PREVIOUS, NEXT, COPY, EDGE, UPDATE, BACK }
 
     public record Choice(UUID token, int turns, Action action) implements CustomPacketPayload {
         public static final Type<Choice> TYPE = id("choice");

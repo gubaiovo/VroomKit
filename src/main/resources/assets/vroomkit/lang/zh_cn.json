@@ -350,7 +350,7 @@
   "vroomkit.course.choose": "去选址",
   "vroomkit.course.place": "放置并试跑",
   "vroomkit.course.recheck": "重新检查",
-  "vroomkit.course.back": "取消",
+  "vroomkit.course.back": "返回选关",
   "vroomkit.course.expired": "选址已失效，请重新右键地面。",
   "vroomkit.course.closed": "已收起套装。请手持挑战册并保持场地空闲。",
   "vroomkit.course.reach": "离选址点 %s 太远，请走近后再检查。",
@@ -516,7 +516,7 @@
   "vroomkit.studio.empty.sites": "当前维度没有已搭建的作品。",
   "vroomkit.studio.hint.shelf": "只保存设计。搭建时才消耗材料。",
   "vroomkit.studio.hint.files": "游戏目录 / vroomkit / blueprints",
-  "vroomkit.studio.hint.sites": "点一项即可预览回收。双点桥还可移动支点。",
+  "vroomkit.studio.hint.sites": "选择场地来定位、续搭或收回。双点桥可以移动支点。",
   "vroomkit.studio.file": "文件",
   "vroomkit.studio.span": "桥",
   "vroomkit.studio.flat_route": "轨道",
@@ -904,7 +904,7 @@
   "vroomkit.guide.build_next": "下一步   在奖励记录里查看图纸，搭回场地。",
 
   "vroomkit.course.recipe": "还没有挑战册。背包合成栏放入纸、木板、红石粉各 1 份，位置不限。",
-  "vroomkit.course.craft_book": "返回游戏 · 去合成",
+  "vroomkit.course.craft_book": "查看挑战册配方",
 
   "vroomkit.rewards.back": "‹ 本场",
 
@@ -1003,5 +1003,14 @@
   "vroomkit.edit.fixed": "这里没有合适的替换件，可以单独拆回。",
   "vroomkit.edit.bill": "待补材料    已有 / 所需 / 缺少",
   "vroomkit.edit.select_level": "对准一件再打开工具，可只补它所在的高度层。",
-  "vroomkit.edit.big_hint": "只扣未搭部分。缺料时回现场，可继续逐件放置。"
+  "vroomkit.edit.big_hint": "只扣未搭部分。缺料时回现场，可继续逐件放置。",
+
+  "vroomkit.course.last_site": "上次选址 · %s",
+
+  "vroomkit.rewards.discard_title": "放弃未保存的修改？",
+  "vroomkit.rewards.discard_hint": "回到首页会丢弃这次修改。原件和背包不变。",
+  "vroomkit.rewards.discard": "放弃修改，回首页",
+  "vroomkit.rewards.keep": "继续编辑",
+
+  "vroomkit.workshop.home_hint": "返回首页。有未保存修改时会先询问。"
 }

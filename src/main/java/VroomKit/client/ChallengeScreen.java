@@ -103,10 +103,14 @@ final class ChallengeScreen extends SitingScreen {
         else if (!selected() && over(12, 212)) {
             send(Action.COPY);
             onClose();
-        } else if (selected() && over(344, 68)) onClose();
+        } else if (selected() && over(344, 68)) send(Action.BACK);
         else if (over(230, selected() ? 108 : 182)) {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
-            else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(!hasBook() ? "recipe" : large() ? "middle" : "aim"));
+            else if (!hasBook()) {
+                var mode = survey.rewarding() ? VroomKit.Handbook.Mode.SURVIVAL : VroomKit.Handbook.Mode.PRACTICE;
+                minecraft.gui.setScreen(new RecipeScreen(mode, true));
+                return true;
+            } else if (minecraft.player != null) minecraft.player.sendOverlayMessage(t(large() ? "middle" : "aim"));
             onClose();
         } else if (selected() && over(12, 62)) turns = (turns + 1) & 3;
         else if (selected() && over(78, 62)) adjust(Action.EDGE);
@@ -211,7 +215,8 @@ final class ChallengeScreen extends SitingScreen {
         var hint = selected() ? t("on_edge", edge(survey.edge())) : t(large() ? "stand" : "drop");
         fit(g, hint, 231, 183, 180, MINT);
         g.fill(12, 199, 412, 224, blocked ? 0xFF50272B : CARD);
-        var message = !selected() ? !hasBook() ? t("recipe") : t(large() ? "middle" : "pick")
+        var message = !selected() ? !hasBook() ? t("recipe") : !check.clear() ? t("last_site", reason(check()))
+                : t(large() ? "middle" : "pick")
                 : blocked ? reason(check()) : t("clear_here", edge(survey.edge()), survey.origin().toShortString());
         fit(g, message, 19, 207, 386, blocked ? BAD : WHITE);
         if (selected()) {

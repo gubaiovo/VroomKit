@@ -2,7 +2,9 @@ package VroomKit.client;
 
 import VroomKit.challenge.RewardReport;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 
 /** Use the real inventory so space can be made without leaving the award flow. */
@@ -12,6 +14,23 @@ final class RewardInventory extends InventoryScreen {
     RewardInventory(LocalPlayer player, RewardReport report) {
         super(player);
         this.report = report;
+    }
+
+    @Override protected void init() {
+        super.init();
+        addRenderableWidget(Button.builder(Results.text("home"), button -> home()).bounds(5, 4, 51, 18).build());
+    }
+
+    private void home() {
+        super.onClose();
+        if (minecraft.player != null && minecraft.hasSingleplayerServer()) minecraft.player.connection.sendCommand("vroomkit");
+    }
+
+    @Override public boolean keyPressed(KeyEvent event) {
+        if (super.keyPressed(event)) return true;
+        if (!DriveKeys.HANDBOOK.matches(event)) return false;
+        home();
+        return true;
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {

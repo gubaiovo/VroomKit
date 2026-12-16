@@ -72,6 +72,7 @@ final class WorkshopScreen extends Screen {
         draft = new Draft(view.body(), view.tuning());
         setup = new WorkshopSetup(draft);
         controls = List.of(
+                new Control("home", 9, 5, 52, 19, this::home),
                 new Control("undo", 393, 5, 52, 19, draft::undo),
                 new Control("redo", 450, 5, 52, 19, draft::redo),
                 new Control("align", 134, 35, 79, 16, () -> camera = camera.equals(WorkshopCamera.PLAN)
@@ -89,6 +90,17 @@ final class WorkshopScreen extends Screen {
                 new Control("close", 10, 285, 76, 21, this::onClose),
                 new Control("save", 405, 285, 97, 21, this::save));
         refresh();
+    }
+
+    private void home() {
+        if (!draft.current().equals(view.body()) || !draft.tuning().equals(view.tuning()) || setup.comparing()) {
+            PanelScreen.confirmDiscard(this, this::openHome);
+        } else openHome();
+    }
+
+    private void openHome() {
+        super.onClose();
+        if (minecraft.player != null) minecraft.player.connection.sendCommand("vroomkit");
     }
 
     @Override public void onClose() {
@@ -393,6 +405,10 @@ final class WorkshopScreen extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (pending) return true;
+        if (DriveKeys.HANDBOOK.matches(event)) {
+            if (!event.repeat()) home();
+            return true;
+        }
         int code = event.key();
         if (setup.comparing()) {
             if (code == InputConstants.KEY_ESCAPE) {
@@ -440,14 +456,10 @@ final class WorkshopScreen extends Screen {
         g.fill(0, 0, W, H, DARK);
         g.outline(0, 0, W, H, 0xFF547480);
         g.fill(1, 1, W - 1, 28, PANEL);
-        g.fill(11, 11, 26, 19, 0xFFDE8739);
-        g.fill(11, 11, 26, 16, GOLD);
-        g.fill(13, 8, 17, 11, GOLD);
-        g.fill(20, 8, 24, 11, GOLD);
-        label(g, t("title"), 33, 10, PAPER);
+        label(g, t("title"), 69, 10, PAPER);
         label(g, Component.literal("#" + view.code()), 224, 10, MUTED);
         fit(g, Appearance.summary(setup.tuning()), 287, 10, 99, MUTED);
-        int nameX = 43 + font.width(t("title"));
+        int nameX = 78 + font.width(t("title"));
         if (nameX < 208) label(g, Component.literal(font.plainSubstrByWidth(view.name(), 208 - nameX)), nameX, 10, MINT);
 
         var target = tool == Tool.BUILD && grid() && !dragging && !pending && placed == null ? cursor() : null;
@@ -705,6 +717,7 @@ final class WorkshopScreen extends Screen {
         int ink = !enabled ? 0xFF7994A2 : color == RIM ? PAPER : DARK;
         button(g, c.x, c.y, c.width, c.height, color);
         var caption = switch (c.key) {
+            case "home" -> Results.text("home");
             case "align" -> t(active ? "reset" : "align");
             default -> t(c.key);
         };

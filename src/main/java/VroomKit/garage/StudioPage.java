@@ -197,7 +197,8 @@ public final class StudioPage {
         show(tab, page, Mode.SUBSTITUTE, preview.work(), "", rows);
     }
 
-    private void accept(Session session, boolean roadOnly) {
+    private void accept(Session session, int choice) {
+        boolean roadOnly = (choice & Studio.ROAD_ONLY) != 0;
         var view = session.view;
         if (view.mode() != Mode.IMPORT && view.mode() != Mode.SUBSTITUTE) return;
         var work = session.work;
@@ -207,7 +208,14 @@ public final class StudioPage {
             work = shelf.copyOf(work, roadOnly ? road.roadOnly() : road);
             if (shelf.match(work) == WorkShelf.Match.NEW) db.save(shelf.create(work));
         } else db.save(shelf.accept(work));
-        show(Tab.SHELF, 0, Mode.DETAIL, work, roadOnly ? "road_imported" : "imported");
+        detail(work, 0, roadOnly ? "road_imported" : "imported", choice & 3);
+    }
+
+    private void detail(LocalWork work, int page, String notice, int choice) {
+        boolean roadOnly = (choice & Studio.ROAD_ONLY) != 0 && work.design() instanceof Road road && road.hasScenery();
+        int turns = work.design() instanceof LocalWork.Body ? 0 : choice & 3;
+        var resume = turns == 0 && !roadOnly ? null : new Resume(turns, roadOnly);
+        show(Tab.SHELF, page, Mode.DETAIL, work, notice, List.of(), resume);
     }
 
     private void incoming(Tab tab, int page, LocalWork work) {
@@ -278,7 +286,7 @@ public final class StudioPage {
             }
             case DROP -> incoming(view.tab(), view.page(), WorkCodec.preview(request.document()));
             case CREATE, REVISE, FORK -> save(session, request);
-            case ACCEPT -> accept(session, request.index() == Studio.ROAD_ONLY);
+            case ACCEPT -> accept(session, request.index());
             case ATTACH -> {
                 if (view.mode() != Mode.DETAIL || session.track == null) return;
                 if (!session.track.equals(db.state().trackFor(work, dimension))) {
@@ -296,7 +304,7 @@ public final class StudioPage {
                             request.action() == Action.PLAN);
                 } else {
                     files.export(work);
-                    show(view.tab(), view.page(), Mode.DETAIL, work, "written");
+                    detail(work, view.page(), "written", request.index());
                 }
             }
             case CLOSE -> {}

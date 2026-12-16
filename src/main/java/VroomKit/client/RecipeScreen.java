@@ -22,33 +22,35 @@ final class RecipeScreen extends PanelScreen {
         }
     }
 
-    private final Handbook book;
+    private final Handbook.Mode mode;
     private Section section = Section.START;
     private List<Recipe> recipes;
     private CarItemModel.Frame model;
     private int content, foot, inner;
-    private final GuideScreen home;
+    private final boolean fromChallenge;
 
-    RecipeScreen(Handbook book, GuideScreen home) {
+    RecipeScreen(Handbook.Mode mode, boolean fromChallenge) {
         super(Component.literal("VroomKit"));
-        this.book = book;
-        this.home = home;
+        this.mode = mode;
+        this.fromChallenge = fromChallenge;
     }
 
     private static Component t(String key, Object... args) {
         return Component.translatable("vroomkit.guide." + key, args);
     }
 
-    @Override public void onClose() { minecraft.gui.setScreen(home); }
+    @Override public void onClose() { navigate(fromChallenge ? "challenge" : ""); }
 
     @Override protected void init() {
         size(474, 285);
         inner = w - 20;
         content = top + 59;
         foot = bottom - 8;
-        button("home", Results.text("home"), left + 8, top + 5, 55, 19, false, this::onClose);
+        homeButton();
+        if (fromChallenge) button("back", Component.translatable("vroomkit.course.back"),
+                right - 70, top + 5, 62, 19, false, this::onClose);
         for (var group : Section.values()) {
-            if (group != Section.PRIZES || !book.mode().freePlay()) addRenderableWidget(new Tab(group));
+            if (group != Section.PRIZES || !mode.freePlay()) addRenderableWidget(new Tab(group));
         }
         recipes = section.items.stream().map(Recipe::of).toList();
         model = section == Section.PRIZES
@@ -56,7 +58,7 @@ final class RecipeScreen extends PanelScreen {
                 : CarItemModel.workshop(Shell.STOCK, "amber", Tires.ROAD, WorkshopPlan.AUTO);
     }
 
-    private int columns() { return Section.values().length - (book.mode().freePlay() ? 1 : 0); }
+    private int columns() { return Section.values().length - (mode.freePlay() ? 1 : 0); }
 
     private final class Tab extends Choice {
         Tab(Section group) {
@@ -79,7 +81,7 @@ final class RecipeScreen extends PanelScreen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (DriveKeys.HANDBOOK.matches(event)) {
-            onClose();
+            navigate("");
             return true;
         }
         return super.keyPressed(event);
@@ -87,7 +89,7 @@ final class RecipeScreen extends PanelScreen {
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
         frame(g);
-        line(g, t("recipes"), left + 73, top + 10, w - 85, MINT);
+        line(g, t("recipes"), left + 73, top + 10, w - (fromChallenge ? 148 : 85), MINT);
         int x = left + 10;
         if (section == Section.START || section == Section.PRIZES) {
             int unit = (inner + 4) / 2;
@@ -100,7 +102,7 @@ final class RecipeScreen extends PanelScreen {
                 hint(g, textX, width, 1, tall, t("drive", DriveKeys.CONNECT.getTranslatedKeyMessage(),
                         DriveKeys.STORE.getTranslatedKeyMessage()), WHITE);
                 hint(g, textX, width, 2, tall, t("edit"), GREY);
-                if (book.mode().freePlay()) {
+                if (mode.freePlay()) {
                     hint(g, textX, width, 3, tall, t("collect"), MINT);
                     hint(g, textX, width, 4, tall, t("collect_hint"), WHITE);
                     recipe(g, recipes.getFirst(), x, foot - 35, inner, 28);
@@ -111,7 +113,7 @@ final class RecipeScreen extends PanelScreen {
                     recipe(g, recipes.getLast(), textX, foot - 35, width, 28);
                 }
             } else {
-                hint(g, textX, width, 0, tall, t(book.mode() == Handbook.Mode.SURVIVAL ? "win" : "practice"), GOLD);
+                hint(g, textX, width, 0, tall, t(mode == Handbook.Mode.SURVIVAL ? "win" : "practice"), GOLD);
                 hint(g, textX, width, 1, tall, t("finish"), WHITE);
                 hint(g, textX, width, 2, tall, t("prize_car"), MINT);
                 hint(g, textX, width, 3, tall, t("prize_parts"), WHITE);
@@ -126,7 +128,7 @@ final class RecipeScreen extends PanelScreen {
             for (int i = 0; i < recipes.size(); i++) {
                 recipe(g, recipes.get(i), x + (i % 2) * unit, content + (i / 2) * step, unit - 4, step - 2);
             }
-            String key = section == Section.BOX && !book.mode().scenes() ? "plain" : section.name().toLowerCase(Locale.ROOT);
+            String key = section == Section.BOX && !mode.scenes() ? "plain" : section.name().toLowerCase(Locale.ROOT);
             fit(g, t("tip." + key), left + w / 2, foot - 13, inner, GREY);
         }
         super.extractRenderState(g);
