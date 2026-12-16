@@ -423,7 +423,7 @@
   "vroomkit.garage.color.mint": "Mint",
   "vroomkit.course.training": "Practice  ·  No rewards",
   "vroomkit.course.verified": "All gates cleared!",
-  "vroomkit.course.delivering": "Packing up and delivering rewards",
+  "vroomkit.course.delivering": "Settling up. Car to garage, overflow ready to claim later.",
 
   "item.vroomkit.series_key": "Series key",
   "vroomkit.guide.recipe.series_key": "Series key × 1\nStick + iron nugget + redstone",
@@ -950,7 +950,7 @@
   "vroomkit.place.locate": "Locate",
   "vroomkit.place.located": "Stop locating",
   "vroomkit.place.position": "Origin %s · %s blocks away · %s°",
-  "vroomkit.place.toward": "Press %s toward the marker. Drag to turn, Esc stops guidance.",
+  "vroomkit.place.toward": "%s toward the marker · %s jump · Drag to turn · Esc stops guidance.",
 
   "vroomkit.edit.expired": "Editing ended. Resume from Installed.",
   "vroomkit.edit.empty": "Drawing closed. No pieces remain on site.",
@@ -1018,5 +1018,11 @@
   "vroomkit.studio.outstanding": "To finish",
   "vroomkit.studio.in_progress": "%s · %s / %s built. Resume at this site. Only new pieces cost materials.",
   "vroomkit.studio.new_site": "This list is for a new build. Your site at %s is preserved.",
-  "vroomkit.studio.refund": "Last return · %1$s (%2$s) · %3$s parts back in your inventory."
+  "vroomkit.studio.refund": "Last return · %1$s (%2$s) · %3$s parts back in your inventory.",
+
+  "vroomkit.place.arrived": "At the origin. Esc stops guidance.",
+  "vroomkit.place.above": "The origin is about %s blocks above. Esc stops guidance.",
+  "vroomkit.place.below": "The origin is about %s blocks below. Esc stops guidance.",
+
+  "vroomkit.rewards.find_case": "Check where you stored the case before opening it."
 }

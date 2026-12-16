@@ -4,6 +4,7 @@ import VroomKit.challenge.RewardReport;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -19,6 +20,14 @@ final class RewardInventory extends InventoryScreen {
     @Override protected void init() {
         super.init();
         addRenderableWidget(Button.builder(Results.text("home"), button -> home()).bounds(5, 4, 51, 18).build());
+    }
+
+    @Override public void containerTick() {
+        if (!minecraft.player.hasInfiniteMaterials()) super.containerTick();
+        else {
+            // Vanilla switches to the creative catalog here. Keep showing the actual slot and the way back.
+            for (var child : children()) if (child instanceof RecipeBookComponent<?> recipes) recipes.tick();
+        }
     }
 
     private void home() {

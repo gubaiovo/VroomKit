@@ -50,8 +50,11 @@ final class GarageScreen extends PanelScreen {
 
     private void run(String command) {
         if (sent || waiting > 0 || minecraft.player == null) return;
-        sent = true;
-        super.onClose();
+        if (command.startsWith("select ") || command.startsWith("page ")) waiting = 40;
+        else {
+            sent = true;
+            super.onClose();
+        }
         minecraft.player.connection.sendCommand("vroomkit garage " + command);
     }
 
@@ -72,7 +75,9 @@ final class GarageScreen extends PanelScreen {
         var connection = game.getConnection();
         String id = parent.vehicle();
         return () -> {
-            if (connection != null && game.getConnection() == connection) connection.sendCommand("vroomkit garage select " + id);
+            if (connection == null || game.getConnection() != connection) return;
+            if (parent.result != null) game.gui.setScreen(parent);
+            connection.sendCommand("vroomkit garage select " + id);
         };
     }
 
@@ -190,7 +195,7 @@ final class GarageScreen extends PanelScreen {
         }
         sent = true;
         ClientPacketDistributor.sendToServer(new CarCard.Inscription(view.token(), label, alias, message, paint));
-        super.onClose();
+        if (result == null) super.onClose();
     }
 
     @Override public boolean keyPressed(KeyEvent event) {

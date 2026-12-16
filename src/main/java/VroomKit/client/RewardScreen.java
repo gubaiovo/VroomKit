@@ -52,7 +52,7 @@ final class RewardScreen extends PanelScreen {
                     () -> navigate(take ? "rewards 0 " + report.revision() + " " + report.id() + " -1 256" : "rewards"));
         } else if (report.kind() == Kind.PAID) {
             button("blueprint", text("blueprint"), split, foot, rightWidth, 22, true,
-                    () -> navigate("works course " + report.course().page()));
+                    () -> minecraft.player.connection.sendCommand("vroomkit works course " + report.course().page()));
         } else if (report.kind() == Kind.DRAW) {
             button("album", text("collection"), split, foot, rightWidth, 22, false, () -> navigate("album"));
         } else {
@@ -160,7 +160,11 @@ final class RewardScreen extends PanelScreen {
         String hint = switch (report.notice()) {
             case STALE -> "stale";
             case RECEIVED -> "done";
-            default -> report.remaining() > 0 ? "space" : report.delivered(Item.BOX) && !report.opened() ? "key" : "saved";
+            default -> {
+                if (report.remaining() > 0) yield "space";
+                if (!report.delivered(Item.BOX) || report.opened()) yield "saved";
+                yield Results.caseSlot(report) < 0 ? "find_case" : "key";
+            }
         };
         fit(g, text(hint), mid, foot - 14, rightWidth, report.remaining() > 0 ? GOLD : GREY);
     }

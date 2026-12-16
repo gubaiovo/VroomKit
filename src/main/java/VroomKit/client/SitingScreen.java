@@ -27,6 +27,7 @@ abstract class SitingScreen extends Screen {
     SitingScreen(Component title) { super(title); }
 
     abstract boolean movable();
+    boolean canJump() { return false; }
     abstract void recheck();
 
     static Component edge(Edge side) {
@@ -54,10 +55,10 @@ abstract class SitingScreen extends Screen {
     }
 
     private static final class Walk extends ClientInput {
-        boolean forward, back, left, right;
+        boolean forward, back, left, right, jump;
 
         @Override public void tick() {
-            keyPresses = new Input(forward, back, left, right, false, false, false);
+            keyPresses = new Input(forward, back, left, right, jump, false, false);
             moveVector = new Vec2(axis(left, right), axis(forward, back)).normalized();
         }
 
@@ -73,8 +74,9 @@ abstract class SitingScreen extends Screen {
         else if (keys.keyDown.matches(event)) walk.back = pressed;
         else if (keys.keyLeft.matches(event)) walk.left = pressed;
         else if (keys.keyRight.matches(event)) walk.right = pressed;
+        else if (canJump() && keys.keyJump.matches(event)) walk.jump = pressed;
         else return false;
-        if (!walk.forward && !walk.back && !walk.left && !walk.right) stop();
+        if (!walk.forward && !walk.back && !walk.left && !walk.right && !walk.jump) stop();
         else if (walker == null) {
             walker = minecraft.player;
             previous = walker.input;
@@ -83,8 +85,8 @@ abstract class SitingScreen extends Screen {
         return true;
     }
 
-    private void stop() {
-        walk.forward = walk.back = walk.left = walk.right = false;
+    final void stop() {
+        walk.forward = walk.back = walk.left = walk.right = walk.jump = false;
         if (walker != null && walker.input == walk) walker.input = previous;
         walker = null;
         previous = null;

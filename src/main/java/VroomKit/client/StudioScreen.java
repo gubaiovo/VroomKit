@@ -39,6 +39,7 @@ final class StudioScreen extends PanelScreen {
 
     private final Studio view;
     private final Runnable returnToCar;
+    private final String returnToSource;
     private final LocalWork work;
     private final List<Cost> bill = new ArrayList<>();
     private Page page;
@@ -60,6 +61,9 @@ final class StudioScreen extends PanelScreen {
         super(t("title"));
         this.view = view;
         this.returnToCar = returnToCar;
+        var previous = Minecraft.getInstance().gui.screen();
+        returnToSource = previous instanceof RewardScreen receipt ? receipt.backCommand()
+                : previous instanceof ChallengeScreen course ? course.backCommand() : null;
         work = view.document().isEmpty() ? null : LocalWork.read(view.document());
         page = work == null ? Page.LIST : view.mode() == Mode.SHELL ? Page.EDIT : Page.DETAIL;
         if (work != null) {
@@ -197,6 +201,7 @@ final class StudioScreen extends PanelScreen {
             onClose();
             returnToCar.run();
         } else if (page == Page.LIST) onClose();
+        else if (page == Page.DETAIL && returnToSource != null) navigate(returnToSource);
         else if (page == Page.DETAIL) list(view.tab(), view.page());
         else if (work == null) {
             route = null;

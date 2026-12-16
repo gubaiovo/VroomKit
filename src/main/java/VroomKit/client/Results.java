@@ -46,7 +46,8 @@ final class Results {
             case INCOMPLETE -> text("end." + report.end().name().toLowerCase(Locale.ROOT));
             case EMPTY -> text("first");
             case REVIEW -> Component.translatable("vroomkit.course.review");
-            case PAID, DRAW -> report.remaining() > 0 ? balance(report) : text("all_sent");
+            case PAID -> report.remaining() > 0 ? balance(report) : text("all_sent");
+            case DRAW -> report.remaining() > 0 ? balance(report) : text("saved");
         };
     }
 

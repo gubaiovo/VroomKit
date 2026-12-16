@@ -55,6 +55,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
 
     @Override public void removed() { super.removed(); submit(Action.CANCEL); }
     @Override boolean movable() { return !sent; }
+    @Override boolean canJump() { return locating; }
     @Override void recheck() { if (offer.mode() != Mode.RECOVER) submit(Action.UPDATE); }
 
     void refresh(BuildOffer next) {
@@ -74,6 +75,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
     private void submit(Action action) {
         if (sent || minecraft.getConnection() == null) return;
         if (action == Action.LOCATE) {
+            stop();
             locating = !locating;
             return;
         }
@@ -106,8 +108,8 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (DriveKeys.HANDBOOK.matches(event)) home();
-        else if (event.isEscape() && locating) locating = false;
-        else if (event.key() == InputConstants.KEY_SPACE) peek = true;
+        else if (event.isEscape() && locating) submit(Action.LOCATE);
+        else if (!locating && event.key() == InputConstants.KEY_SPACE) peek = true;
         else if (event.key() == InputConstants.KEY_G && offer.edge() != null) {
             if (!event.repeat()) submit(Action.EDGE);
         } else if (event.key() == InputConstants.KEY_R && offer.mode().placing() && offer.layout().end() == null) {
@@ -119,12 +121,24 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
     }
 
     @Override public boolean keyReleased(KeyEvent event) {
-        if (event.key() != InputConstants.KEY_SPACE) return super.keyReleased(event);
+        if (!peek || event.key() != InputConstants.KEY_SPACE) return super.keyReleased(event);
         peek = false;
         return true;
     }
 
     private static Component t(String key, Object... args) { return Component.translatable("vroomkit.place." + key, args); }
+
+    private Component guidance() {
+        var target = offer.layout().origin();
+        var player = minecraft.player;
+        double distance = Math.hypot(player.getX() - target.getX() - .5, player.getZ() - target.getZ() - .5);
+        if (distance < 1.5) {
+            int height = target.getY() - player.getBlockY();
+            if (Math.abs(height) <= 1) return t("arrived");
+            return t(height > 0 ? "above" : "below", Math.abs(height));
+        }
+        return t("toward", direction(target), minecraft.options.keyJump.getTranslatedKeyMessage());
+    }
 
     private Component status() {
         if (!offer.check().clear()) return reason(offer.check());
@@ -189,7 +203,7 @@ final class PlacementScreen extends SitingScreen implements ToyRenderer.Preview 
             center(g, t("at", plan.origin().toShortString(), offer.turns() * 90), center, 28, width - 16, MINT);
         }
         g.fill(0, bar - 22, width, height, DARK);
-        var text = locating ? t("toward", direction(plan.origin())) : status();
+        var text = locating ? guidance() : status();
         center(g, text, center, bar - 16, width - 14, locating || offer.canEdit() && offer.check().clear()
                 && !offer.full() || offer.ready() ? MINT : BAD);
         for (int i = 0; i < buttons.length; i++) {

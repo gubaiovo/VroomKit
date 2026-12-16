@@ -102,7 +102,6 @@ final class ChallengeScreen extends SitingScreen {
         else if (flip(386)) send(Action.NEXT);
         else if (!selected() && over(12, 212)) {
             send(Action.COPY);
-            onClose();
         } else if (selected() && over(344, 68)) send(Action.BACK);
         else if (over(230, selected() ? 108 : 182)) {
             if (selected()) send(check().clear() ? Action.PLACE : Action.CHECK);
@@ -118,6 +117,8 @@ final class ChallengeScreen extends SitingScreen {
         else return super.mouseClicked(event, twice);
         return true;
     }
+
+    String backCommand() { return "challenge " + stage.page() + " " + turns; }
 
     private void showHome() {
         onClose();

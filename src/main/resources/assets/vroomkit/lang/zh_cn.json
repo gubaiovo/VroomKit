@@ -423,7 +423,7 @@
   "vroomkit.garage.color.mint": "薄荷绿",
   "vroomkit.course.training": "练习模式  ·  本场不发奖",
   "vroomkit.course.verified": "已通过全部检查点！",
-  "vroomkit.course.delivering": "正在收场，奖励将自动放入背包",
+  "vroomkit.course.delivering": "正在结算。车进车库，背包装不下的可稍后领取。",
 
   "item.vroomkit.series_key": "系列钥匙",
   "vroomkit.guide.recipe.series_key": "系列钥匙 × 1\n木棍 + 铁粒 + 红石粉",
@@ -950,7 +950,7 @@
   "vroomkit.place.locate": "定位",
   "vroomkit.place.located": "停止指引",
   "vroomkit.place.position": "发车点 %s  ·  相距 %s 格 · %s°",
-  "vroomkit.place.toward": "按 %s 靠近标记。拖动鼠标转身，Esc 停止指引。",
+  "vroomkit.place.toward": "按 %s 靠近，%s 跳跃，拖动转身。Esc 停止指引。",
 
   "vroomkit.edit.expired": "本次编辑已结束。已装的零件可以从「已搭建」继续改。",
   "vroomkit.edit.empty": "已收起图纸，现场没有投入的零件。",
@@ -1018,5 +1018,11 @@
   "vroomkit.studio.outstanding": "续搭用料",
   "vroomkit.studio.in_progress": "%s 已搭 %s / %s 件。点「续搭」回到原场地，只扣新放的件。",
   "vroomkit.studio.new_site": "当前显示另搭一套的清单。%s 的原场地仍保留。",
-  "vroomkit.studio.refund": "上次退料 · %1$s（%2$s）已退回背包 %3$s 件。"
+  "vroomkit.studio.refund": "上次退料 · %1$s（%2$s）已退回背包 %3$s 件。",
+
+  "vroomkit.place.arrived": "已到达起点附近。Esc 停止指引。",
+  "vroomkit.place.above": "起点在上方约 %s 格。Esc 停止指引。",
+  "vroomkit.place.below": "起点在下方约 %s 格。Esc 停止指引。",
+
+  "vroomkit.rewards.find_case": "检查存放过箱子的容器。找回后再开箱。"
 }
