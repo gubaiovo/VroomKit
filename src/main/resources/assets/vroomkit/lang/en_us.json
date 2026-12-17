@@ -1159,5 +1159,18 @@
   "vroomkit.ride.state.rear": "Rear blocked · %1$s forward or %3$s reset",
 
   "vroomkit.ride.unsafe": "Seat obstructed. You dismounted and packed the toy.",
-  "vroomkit.ride.onboard_drop": "Pack the ride before dropping it."
+  "vroomkit.ride.onboard_drop": "Pack the ride before dropping it.",
+  "vroomkit.course.align.forward": "Rear outside the tile · Move forward a little",
+  "vroomkit.course.align.back": "Nose past the tile · Back up a little",
+  "vroomkit.course.align.left": "Too far right · Line up a little to the left",
+  "vroomkit.course.align.right": "Too far left · Line up a little to the right",
+  "vroomkit.course.align.stop": "In position · Stop completely, then press %s",
+  "vroomkit.course.align.land": "Settle on the road under the gatehouse",
+  "vroomkit.course.align.honk": "Parked under the vane · Honk now with %s",
+  "vroomkit.course.align.wait": "Horn recharging · Try %s again in a moment",
+  "vroomkit.course.align.retry": "Restarted · Trigger the clue again this run",
+  "vroomkit.course.found.first": "%s discovered · Finish this run to claim it",
+  "vroomkit.course.found.waiting": "%s discovered · Your earlier gift is waiting",
+  "vroomkit.course.found.known": "%s already earned · Normal rewards still apply",
+  "vroomkit.course.found.practice": "%s clue triggered · Practice has no rewards"
 }

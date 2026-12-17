@@ -13,10 +13,17 @@ final class StopLight {
         return held == 10;
     }
 
+    static boolean supported(BlockPos tray, State state) {
+        return state.grounded() && Math.abs(state.y() - tray.getY() - TOP) < 1e-6;
+    }
+
+    static boolean fits(double offset, double halfSize) {
+        return Math.abs(offset) + halfSize <= .5 + 1e-6;
+    }
+
     static boolean contains(BlockPos tray, State state) {
-        return state.grounded() && Math.abs(state.speed()) < .01
-                && Math.abs(state.y() - tray.getY() - TOP) < 1e-6
-                && Math.abs(state.x() - tray.getX() - .5) + state.halfX() <= .5 + 1e-6
-                && Math.abs(state.z() - tray.getZ() - .5) + state.halfZ() <= .5 + 1e-6;
+        return supported(tray, state) && Math.abs(state.speed()) < .01
+                && fits(state.x() - tray.getX() - .5, state.halfX())
+                && fits(state.z() - tray.getZ() - .5, state.halfZ());
     }
 }

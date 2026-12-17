@@ -64,6 +64,7 @@ final class DriveSession {
 
     void input(DriveInput packet) {
         if (!packet.validAfter(token, sequence)) return;
+        if (packet.keys() == HORN && permit instanceof CourseLoan loan) loan.trace("horn", "received");
         sequence = packet.sequence();
         if (packet.keys() == EXIT) {
             if (mode == Mode.PREVIEW || permit instanceof CourseLoan) end(true);
@@ -89,13 +90,26 @@ final class DriveSession {
                 return;
             }
         }
-        if (packet.keys() == HORN && mode == Mode.DRIVE && !controls.needsNeutral()
-                && !signal.braking() && recovery.condition() == DriveStatus.Condition.UPRIGHT) {
+        if (packet.keys() == HORN) {
+            if (mode != Mode.DRIVE || controls.needsNeutral() || signal.braking()
+                    || recovery.condition() != DriveStatus.Condition.UPRIGHT) {
+                if (permit instanceof CourseLoan loan) loan.trace("result", "controls_unavailable");
+                return;
+            }
             if (ticks >= nextHorn) {
                 nextHorn = ticks + 6;
                 owner.level().playSound(null, owner, SoundEvents.NOTE_BLOCK_BIT, SoundSource.PLAYERS, .56f, 1.18f);
                 owner.level().playSound(null, owner, SoundEvents.NOTE_BLOCK_BIT, SoundSource.PLAYERS, .31f, 1.48f);
-                if (permit instanceof CourseLoan loan) loan.progress.horn(state);
+                if (permit instanceof CourseLoan loan) {
+                    loan.progress.horn(state);
+                    var result = loan.progress.status();
+                    loan.trace("result", result.discovered() ? result.finding() : result.alignment());
+                    loan.sync(owner);
+                }
+            } else if (permit instanceof CourseLoan loan) {
+                loan.progress.waitForHorn(state, nextHorn - ticks);
+                loan.trace("result", "cooldown");
+                loan.sync(owner);
             }
             return;
         }
@@ -124,7 +138,7 @@ final class DriveSession {
         display.moveTo(start, 0);
         recovery = new CarRecovery(owner, surface, display);
         recovery.remember(start);
-        loan.progress = new TrialProgress(loan.site);
+        loan.restart();
         change(Mode.DRIVE);
         loan.sync(owner);
     }
@@ -250,6 +264,7 @@ final class DriveSession {
                             return;
                         }
                         loan.journal.confirm(loan.progress.status(), loan.progress.found());
+                        loan.trace("finish", loan.progress.status().finding());
                     } catch (WorldFile.Fault fault) {
                         end(true);
                         CourseJournal.report(owner, fault);

@@ -18,6 +18,7 @@ final class CourseLoan implements DrivePermit {
     private final int slot;
     private boolean driving;
     private TrialStatus sent;
+    private int attempt = 1;
     TrialProgress progress;
 
     CourseLoan(ServerPlayer owner, CourseSite site) {
@@ -25,7 +26,8 @@ final class CourseLoan implements DrivePermit {
         journal = CourseJournal.begin(owner, site);
         controller = owner.getMainHandItem();
         slot = owner.getInventory().getSelectedSlot();
-        progress = new TrialProgress(site);
+        progress = new TrialProgress(site, journal.entitlement());
+        trace("start", journal.entitlement());
     }
 
     @Override public String code() { return site.stage().code(); }
@@ -63,9 +65,25 @@ final class CourseLoan implements DrivePermit {
         sync(owner);
     }
 
+    void restart() {
+        trace("retry", "K");
+        attempt++;
+        progress = progress.retry(site);
+        trace("start", progress.status().alignment());
+    }
+
+    /** No world, identity, inventory contents or absolute coordinates in play-test logs. */
+    void trace(String event, Object result) {
+        if (Boolean.getBoolean("vroomkit.traceTrial")) {
+            com.mojang.logging.LogUtils.getLogger().info("[VroomKit trial] {} attempt={} {}={} gates={}",
+                    code(), attempt, event, result, progress.status().passed());
+        }
+    }
+
     void sync(ServerPlayer owner) {
         var next = progress.status();
         if (next.equals(sent)) return;
+        if (next.discovered() && (sent == null || !sent.discovered())) trace("found", next.finding());
         sent = next;
         PacketDistributor.sendToPlayer(owner, next);
     }

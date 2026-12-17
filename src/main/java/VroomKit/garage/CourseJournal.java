@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 final class CourseJournal {
     private final WorldFile<CourseRun> file;
     private CourseRun run;
+    // Display hint for this loan only. Settlement still reads the persisted receipts.
+    private TrialStatus.Finding entitlement = TrialStatus.Finding.PRACTICE;
 
     CourseJournal(WorldFile<CourseRun> file) {
         this.file = file;
@@ -36,7 +38,13 @@ final class CourseJournal {
         var journal = open(player.level().getServer());
         journal.recover(player);
         boolean pay = rewarding(player);
-        if (pay) new Inbox(player); // Recover or reject a conflicting receipt before starting a paid run.
+        if (pay) {
+            var account = new Inbox(player).account(); // Resolve any interrupted claim first.
+            var prize = Discovery.forStage(site.stage().manifest().id());
+            var prior = prize == null ? null : account.discovered(prize);
+            journal.entitlement = prior == null ? TrialStatus.Finding.FIRST
+                    : prior.remaining() > 0 ? TrialStatus.Finding.WAITING : TrialStatus.Finding.KNOWN;
+        }
         journal.prepare(CourseRun.prepare(player.getUUID(), player.level().dimension().identifier().toString(),
                 site, pay));
         return journal;
@@ -92,6 +100,8 @@ final class CourseJournal {
                     ? "find_sent" : "find_waiting", name));
         }
     }
+
+    TrialStatus.Finding entitlement() { return entitlement; }
 
     CourseRun current() { return run; }
 

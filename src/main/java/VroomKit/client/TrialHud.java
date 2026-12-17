@@ -1,6 +1,7 @@
 package VroomKit.client;
 
 import VroomKit.challenge.CourseBook.Site;
+import VroomKit.challenge.Discovery;
 import VroomKit.challenge.Track.Part;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.control.DriveStatus;
@@ -36,20 +37,27 @@ final class TrialHud {
         } else if (run.finished()) {
             color = GREEN;
             goal = t("finished");
-            feedback = t(site.rewarding() ? "verified" : "practice");
+            feedback = run.discovered() ? finding(site, run) : t(site.rewarding() ? "verified" : "practice");
             controls = site.rewarding() ? t("delivering") : t("retry_survival");
         } else {
             var o = game.options;
             controls = t("actions", key(VIEW), key(RESET), key(CONNECT), key(RELEASE), key(HONK));
             if (status.signal().braking()) feedback = t("signal", key(RELEASE));
             else if (status.condition() != DriveStatus.Condition.UPRIGHT) feedback = t("recover", key(RESET));
-            else if (run.hint() != TrialStatus.Hint.DRIVE) {
+            else if (run.alignment() != TrialStatus.Alignment.NONE) {
+                var alignment = run.alignment();
+                feedback = t("align." + alignment.name().toLowerCase(Locale.ROOT), key(HONK));
+                color = alignment == TrialStatus.Alignment.HONK ? MINT : GOLD;
+            } else if (run.hint() != TrialStatus.Hint.DRIVE) {
                 feedback = t(run.hint().name().toLowerCase(Locale.ROOT));
                 color = run.hint() == TrialStatus.Hint.RESET ? MINT : RED;
             } else if (status.needsNeutral()) feedback = Component.translatable("vroomkit.drive.neutral").getString();
             else if (run.held() != 0) feedback = t("steady", run.held() * 100 / TrialStatus.REQUIRED);
             else if (status.notice() != DriveStatus.Notice.NONE) feedback = DriveHud.notice(status);
-            else {
+            else if (run.discovered()) {
+                color = GREEN;
+                feedback = finding(site, run);
+            } else {
                 color = MINT;
                 feedback = t("drive", key(o.keyUp), key(o.keyDown), key(o.keyLeft), key(o.keyRight), key(o.keyJump));
             }
@@ -71,6 +79,13 @@ final class TrialHud {
         g.fill(2, 62, 2 + (w - 2) * steps / ((gates.size() + 1) * TrialStatus.REQUIRED), 64, run.finished() ? GREEN : MINT);
         g.pose().popMatrix();
         map(g, status.display(), site, run);
+    }
+
+    private static String finding(Site site, TrialStatus run) {
+        var discovery = Discovery.forStage(site.stage().manifest().id());
+        if (discovery == null) return t("verified");
+        var name = Component.translatable("item.vroomkit." + discovery.ride.id);
+        return t("found." + run.finding().name().toLowerCase(Locale.ROOT), name);
     }
 
     private static String goal(Site site, int passed) {

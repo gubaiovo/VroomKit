@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 final class CourseRenderer {
     private static final ContextKey<Frame> KEY = new ContextKey<>(
             Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "course"));
-    private record Frame(Site site, Check preview, int passed, boolean finished, CourseMesh mesh) {}
+    private record Frame(Site site, Check preview, int passed, boolean finished, boolean lit, CourseMesh mesh) {}
     private static Site active;
     private static List<AABB> obstacles = List.of();
     private static Frame cached;
@@ -72,13 +72,14 @@ final class CourseRenderer {
         }
         int passed = progress == null ? 0 : progress.passed();
         boolean finished = progress != null && progress.finished();
+        boolean lit = preview == null && progress != null && progress.discovered();
         if (cached == null || !site.equals(cached.site) || !Objects.equals(preview, cached.preview)
-                || cached.passed != passed || cached.finished != finished) {
+                || cached.passed != passed || cached.finished != finished || cached.lit != lit) {
             var layout = site.stage().layout(site.turns());
             var mesh = new CourseMesh(layout.track(), passed, finished, site.stage().manifest().checkpoints());
-            if (preview == null) mesh.clue(site.stage(), layout.track());
+            if (preview == null) mesh.clue(site.stage(), layout.track(), lit);
             if (preview != null) SiteMarks.draw(mesh, layout.track(), Footprint.of(layout), layout.height(), site.origin(), preview);
-            cached = new Frame(site, preview, passed, finished, mesh);
+            cached = new Frame(site, preview, passed, finished, lit, mesh);
         }
         event.getRenderState().setRenderData(KEY, cached);
     }

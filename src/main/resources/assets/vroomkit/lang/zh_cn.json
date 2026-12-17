@@ -1159,5 +1159,18 @@
   "vroomkit.ride.state.rear": "车后受阻 · 按 %1$s 前进或按 %3$s 复位",
 
   "vroomkit.ride.unsafe": "座位被挡住，已离座并收起载具。",
-  "vroomkit.ride.onboard_drop": "乘坐时不能丢出手中的载具，请先收起。"
+  "vroomkit.ride.onboard_drop": "乘坐时不能丢出手中的载具，请先收起。",
+  "vroomkit.course.align.forward": "车尾还在格外，往前一点",
+  "vroomkit.course.align.back": "车头超出门楼，稍微倒一点",
+  "vroomkit.course.align.left": "车身偏右，向左对准门楼中央",
+  "vroomkit.course.align.right": "车身偏左，向右对准门楼中央",
+  "vroomkit.course.align.stop": "已入格，请先停稳再按 %s 鸣笛",
+  "vroomkit.course.align.land": "先让车轮落在门楼下的路面上",
+  "vroomkit.course.align.honk": "整车已停正，现在按 %s 鸣笛",
+  "vroomkit.course.align.wait": "刚鸣过笛，请稍等再按 %s",
+  "vroomkit.course.align.retry": "已重试，本趟需重新触发线索",
+  "vroomkit.course.found.first": "%s已发现 · 本次完赛可领取",
+  "vroomkit.course.found.waiting": "%s已发现 · 上次赠品仍在待领",
+  "vroomkit.course.found.known": "%s此前已获 · 本场仍有普通奖励",
+  "vroomkit.course.found.practice": "已触发%s线索 · 练习不发奖"
 }

@@ -3,6 +3,8 @@ package VroomKit.garage;
 import VroomKit.challenge.Discovery;
 import VroomKit.challenge.Official;
 import VroomKit.challenge.TrialStatus;
+import VroomKit.challenge.TrialStatus.Alignment;
+import VroomKit.challenge.TrialStatus.Finding;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
@@ -114,6 +116,66 @@ class DiscoveryTest {
             assertEquals(d, progress.found());
             assertFalse(progress.finished());
             assertNull(new TrialProgress(site).found());
+        }
+    }
+
+    @Test void gatehouseHelpIsRelativeToTheDriverAndNeverTurnsParkingIntoAnAutomaticHorn() {
+        var d = Discovery.VANE;
+        for (int turns = 0; turns < 4; turns++) {
+            var site = site(d, turns);
+            var progress = new TrialProgress(site);
+            var middle = at(site, d, 0, 0, 0, 0);
+            progress.step(middle, middle, true);
+            assertEquals(Alignment.NONE, progress.status().alignment());
+            progress.horn(at(site, d, -2, 0, 0, 0));
+            assertEquals(Alignment.NONE, progress.status().alignment());
+            progress.horn(at(site, d, -.46, 0, 0, 0));
+            assertEquals(Alignment.FORWARD, progress.status().alignment());
+            progress.horn(at(site, d, .26, 0, 0, 0));
+            assertEquals(Alignment.BACK, progress.status().alignment());
+            progress.horn(at(site, d, 0, .36, 0, 0));
+            assertEquals(Alignment.LEFT, progress.status().alignment());
+            progress.horn(at(site, d, 0, -.36, 0, 0));
+            assertEquals(Alignment.RIGHT, progress.status().alignment());
+            progress.horn(at(site, d, 0, 0, .03, 0));
+            assertEquals(Alignment.LAND, progress.status().alignment());
+            for (double speed : new double[]{.01, -.01}) {
+                progress.horn(at(site, d, 0, 0, 0, speed));
+                assertEquals(Alignment.STOP, progress.status().alignment());
+            }
+            progress.step(middle, middle, true);
+            assertEquals(Alignment.HONK, progress.status().alignment());
+            progress.waitForHorn(middle, 2);
+            assertEquals(Alignment.WAIT, progress.status().alignment());
+            progress.step(middle, middle, true);
+            progress.step(middle, middle, true);
+            assertEquals(Alignment.HONK, progress.status().alignment());
+            assertNull(progress.found());
+            progress.horn(middle);
+            assertEquals(Discovery.VANE, progress.found());
+            assertEquals(Finding.FIRST, progress.status().finding());
+            assertEquals(Alignment.NONE, progress.status().alignment());
+            var retry = progress.retry(site);
+            assertNull(retry.found());
+            assertEquals(Alignment.RETRY, retry.status().alignment());
+            for (int i = 0; i < 70; i++) retry.step(middle, middle, true);
+            assertEquals(new TrialStatus(0, 0, TrialStatus.Hint.DRIVE), retry.status());
+        }
+    }
+
+    @Test void aLatchedClueReportsTheRightEntitlementAcrossRetriesAndRepeatedHorns() {
+        for (var result : List.of(Finding.FIRST, Finding.PRACTICE, Finding.KNOWN, Finding.WAITING)) {
+            var site = site(Discovery.VANE, 0);
+            var parked = at(site, Discovery.VANE, 0, 0, 0, 0);
+            var run = new TrialProgress(site, result);
+            for (int i = 0; i < 2; i++) {
+                assertFalse(run.status().discovered());
+                run.horn(parked);
+                run.horn(at(site, Discovery.VANE, .26, 0, 0, 0));
+                assertEquals(result, run.status().finding());
+                assertEquals(Alignment.NONE, run.status().alignment());
+                run = run.retry(site);
+            }
         }
     }
 

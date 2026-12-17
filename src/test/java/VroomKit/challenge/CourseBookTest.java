@@ -112,6 +112,13 @@ class CourseBookTest {
 
     @Test
     void trialUpdatesPreserveGateStopAndFeedback() {
+        for (var alignment : TrialStatus.Alignment.values()) {
+            for (var finding : TrialStatus.Finding.values()) {
+                var trial = new TrialStatus(5, 0, TrialStatus.Hint.DRIVE, alignment, finding);
+                TrialStatus.CODEC.encode(buffer, trial);
+                assertEquals(trial, TrialStatus.CODEC.decode(buffer));
+            }
+        }
         for (var hint : TrialStatus.Hint.values()) {
             var state = new TrialStatus(2, TrialStatus.REQUIRED, hint);
             TrialStatus.CODEC.encode(buffer, state);
