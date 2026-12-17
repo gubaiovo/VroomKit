@@ -31,6 +31,57 @@ class PaperPlaneTest {
         }
     }
 
+    private static void hold(PaperPlane plane, int keys, int ticks) {
+        for (int i = 0; i < ticks; i++) plane.tick(keys);
+    }
+
+    private static PaperPlane level(int mode) {
+        var plane = new PaperPlane(Vec3.ZERO, 0, FIELD);
+        hold(plane, mode | FORWARD | BRAKE, 26);
+        hold(plane, mode | FORWARD, 8);
+        assertEquals(FLY, plane.pose().state());
+        assertEquals(0, plane.pose().pitch());
+        return plane;
+    }
+
+    @Test void manualControlsKeepTheirPitchAndGlideWhenSwitchingBack() {
+        int[] keys = {FORWARD | BRAKE, FORWARD, 0, BRAKE, REVERSE, FORWARD | BRAKE | REVERSE};
+        int[] pitch = {26, 0, -11, -11, -20, -20};
+        for (int i = 0; i < keys.length; i++) {
+            var plane = level(0);
+            hold(plane, keys[i], 8);
+            assertEquals(pitch[i], plane.pose().pitch());
+        }
+        var plane = level(AUTO_CRUISE);
+        hold(plane, 0, 8);
+        assertEquals(-11, plane.pose().pitch());
+    }
+
+    @Test void cruiseClimbsAndDescendsWithoutThrottleAndBrakesOnlyAfterLanding() {
+        var p = new PaperPlane(Vec3.ZERO, 0, FIELD);
+        hold(p, AUTO_CRUISE | BRAKE, 25);
+        assertEquals(TAXI, p.pose().state());
+        assertEquals(0, p.pose().speed());
+        p = level(AUTO_CRUISE);
+        double altitude = p.pose().at().y;
+        hold(p, AUTO_CRUISE | REVERSE, 8);
+        assertEquals(altitude, p.pose().at().y);
+        assertEquals(0, p.pose().pitch());
+        hold(p, AUTO_CRUISE | BRAKE, 8);
+        assertEquals(26, p.pose().pitch());
+        assertTrue(p.pose().at().y > altitude);
+        hold(p, AUTO_CRUISE, 8);
+        assertEquals(0, p.pose().pitch());
+        hold(p, AUTO_CRUISE | FLY_DOWN, 8);
+        assertEquals(-20, p.pose().pitch());
+        for (int t = 0; t < 100 && p.pose().state() != LANDED; t++) p.tick(AUTO_CRUISE | FLY_DOWN);
+        assertEquals(LANDED, p.pose().state());
+        assertTrue(p.pose().speed() > 0);
+        hold(p, AUTO_CRUISE | REVERSE, 8);
+        assertEquals(0, p.pose().speed());
+        assertEquals(0, p.pose().at().y);
+    }
+
     @Test void warnsBeforeTheBoundaryAndNeverTestsRemoteTerrain() {
         var plane = new PaperPlane(Vec3.ZERO, 0, new RideMotion.Terrain() {
             public boolean supports(Vec3 p, double radius) { return p.y == 0; }

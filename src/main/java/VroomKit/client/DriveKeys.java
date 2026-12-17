@@ -22,6 +22,8 @@ final class DriveKeys {
     static final KeyMapping UNDO = key("undo", InputConstants.KEY_Z);
     static final KeyMapping ROLL = key("tip", InputConstants.KEY_N);
     static final KeyMapping HONK = key("horn", InputConstants.KEY_H);
+    static final KeyMapping FLIGHT_MODE = key("flight_mode", InputConstants.KEY_M);
+    static final KeyMapping LOWER = key("descend", InputConstants.KEY_C);
 
     private DriveKeys() {}
 
@@ -39,6 +41,8 @@ final class DriveKeys {
         event.register(RESET);
         event.register(ROLL);
         event.register(HONK);
+        event.register(FLIGHT_MODE);
+        event.register(LOWER);
         event.register(UNDO);
         event.register(EDGE);
     }
@@ -55,7 +59,17 @@ final class DriveKeys {
                 | (o.keySprint.isDown() ? FAST : 0) | (o.keyJump.isDown() ? BRAKE : 0);
     }
 
+    static boolean descendOnSneak(Options o) {
+        return !LOWER.isUnbound() && LOWER.getKey().equals(o.keyShift.getKey());
+    }
+
+    static int flight(Options o) {
+        boolean lower = LOWER.isDown() || descendOnSneak(o) && o.keyShift.isDown();
+        return (sample(o) & ~FAST) | AUTO_CRUISE | (lower ? FLY_DOWN : 0);
+    }
+
     static void clear(Options o) {
+        LOWER.setDown(false);
         o.keyUp.setDown(false);
         o.keyDown.setDown(false);
         o.keyLeft.setDown(false);

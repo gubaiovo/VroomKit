@@ -32,7 +32,7 @@ final class RideClient {
     private static final RideTimeline TIMELINE = new RideTimeline();
     private static final RideCamera CAMERA = new RideCamera();
     private static Frame frame;
-    private static boolean onboard;
+    private static boolean onboard, cruise;
     private static RideStatus current;
 
     private RideClient() {}
@@ -71,10 +71,15 @@ final class RideClient {
         frame = null;
         current = null;
         onboard = false;
+        cruise = false;
     }
 
     static RideStatus status() { return current; }
     static boolean active() { return current != null; }
+    static boolean cruising() { return cruise; }
+    static void toggleCruise() {
+        if (current.kind() == RideKind.PLANE) cruise = !cruise;
+    }
     static boolean detached() { return current != null && !onboard && !CAMERA.close(); }
     static void cycle() {
         onboard = !onboard;
@@ -96,14 +101,25 @@ final class RideClient {
     static void hud(GuiGraphicsExtractor g) {
         var pose = current.pose();
         var options = Minecraft.getInstance().options;
-        var phase = Component.translatable("item.vroomkit." + current.kind().id);
-        var hint = text("state." + pose.state().name().toLowerCase(Locale.ROOT),
+        Component phase = Component.translatable("item.vroomkit." + current.kind().id);
+        boolean plane = current.kind() == RideKind.PLANE;
+        if (plane) phase = text(cruise ? "cruise.label" : "manual.label", phase);
+        boolean assisted = cruise && switch (pose.state()) {
+            case TAXI, LIFT, FLY, DESCEND, LANDED, CEILING -> true;
+            default -> false;
+        };
+        var hint = text((assisted ? "cruise." : "state.") + pose.state().name().toLowerCase(Locale.ROOT),
                 options.keyUp.getTranslatedKeyMessage(), options.keyJump.getTranslatedKeyMessage(),
                 DriveKeys.RESET.getTranslatedKeyMessage(), options.keyDown.getTranslatedKeyMessage(),
                 options.keyLeft.getTranslatedKeyMessage(), options.keyRight.getTranslatedKeyMessage(),
-                options.keySprint.getTranslatedKeyMessage());
+                options.keySprint.getTranslatedKeyMessage(), DriveKeys.LOWER.getTranslatedKeyMessage());
         var keys = text(onboard ? "onboard" : "steady", DriveKeys.VIEW.getTranslatedKeyMessage(),
                 DriveKeys.RESET.getTranslatedKeyMessage(), DriveKeys.STORE.getTranslatedKeyMessage());
+        if (plane) {
+            keys = text(cruise ? "manual.switch" : "cruise.switch", DriveKeys.FLIGHT_MODE.getTranslatedKeyMessage(),
+                    DriveKeys.VIEW.getTranslatedKeyMessage(), DriveKeys.RESET.getTranslatedKeyMessage(),
+                    DriveKeys.STORE.getTranslatedKeyMessage());
+        }
         boolean attention = switch (pose.state()) {
             case MISSED, LIMIT, BANK, BEACHED, EDGE, BLOCKED, CEILING, IMPACT, REAR -> true;
             default -> false;

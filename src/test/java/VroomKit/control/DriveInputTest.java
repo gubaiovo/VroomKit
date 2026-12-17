@@ -41,6 +41,23 @@ class DriveInputTest {
     }
 
     @Test
+    void cruiseAndDescentAreOrderedPlaneSamplesOnly() {
+        for (int keys : new int[]{AUTO_CRUISE, AUTO_CRUISE | FLY_DOWN | LEFT, AUTO_CRUISE | REVERSE,
+                AUTO_CRUISE | BRAKE | FORWARD | RIGHT}) {
+            var input = new DriveInput(token, 8, keys);
+            assertTrue(input.validFlightAfter(token, 7));
+            assertFalse(input.validFlightAfter(token, 8));
+            assertFalse(input.validFlightAfter(UUID.randomUUID(), 7));
+            assertFalse(input.validAfter(token, 7));
+            assertThrows(IllegalStateException.class, input::motion);
+        }
+        for (int bad : new int[]{FLY_DOWN, AUTO_CRUISE | RECOVER, AUTO_CRUISE | EXIT, AUTO_CRUISE | HORN,
+                AUTO_CRUISE | PACK, AUTO_CRUISE | NO_VIEW, AUTO_CRUISE | FAST, -1}) {
+            assertFalse(new DriveInput(token, 8, bad).validFlightAfter(token, 7));
+        }
+    }
+
+    @Test
     void viewReportsNeverChangeThrottleOrSteering() {
         var normal = new DriveInput(token, 1, FORWARD | LEFT);
         for (int flag : new int[]{NO_VIEW, VIEW_EDGE}) {

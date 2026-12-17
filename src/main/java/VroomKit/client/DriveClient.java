@@ -242,6 +242,8 @@ public final class DriveClient {
         boolean recover = clicked(RESET);
         boolean tip = clicked(ROLL);
         boolean honk = clicked(HONK);
+        boolean changeFlight = clicked(FLIGHT_MODE);
+        clicked(LOWER);
         boolean home = clicked(HANDBOOK);
         boolean undo = clicked(UNDO);
         boolean edge = clicked(EDGE);
@@ -251,8 +253,11 @@ public final class DriveClient {
             else {
                 suspended = false;
                 if (cycle) RideClient.cycle();
-                if (exit || pack || game.options.keyShift.isDown()) send(PACK);
-                else send(recover ? RECOVER : sample(game.options));
+                if (changeFlight) RideClient.toggleCruise();
+                boolean cruise = RideClient.cruising();
+                boolean dismount = game.options.keyShift.isDown() && !(cruise && descendOnSneak(game.options));
+                if (exit || pack || dismount) send(PACK);
+                else send(recover ? RECOVER : cruise ? flight(game.options) : sample(game.options));
             }
             return;
         }

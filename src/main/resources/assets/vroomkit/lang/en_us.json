@@ -1122,6 +1122,8 @@
   "vroomkit.ride.state.blocked": "Path blocked · Stopped. %3$s to return.",
 
   "key.vroomkit.horn": "Sound horn",
+  "key.vroomkit.flight_mode": "Switch plane controls (manual / cruise)",
+  "key.vroomkit.descend": "Descend in cruise",
 
   "vroomkit.rewards.discovery": "First discovery · %s",
   "vroomkit.rewards.ordinary": "View %s rewards",
@@ -1210,5 +1212,15 @@
   "vroomkit.rewards.need_materials": "More materials needed",
   "vroomkit.rewards.another": "Remake another…",
   "vroomkit.rewards.preview_hint": "Remake shows materials first. Confirm to spend them.",
-  "vroomkit.rewards.remake_survival": "Switch to survival to remake from this run."
+  "vroomkit.rewards.remake_survival": "Switch to survival to remake from this run.",
+  "vroomkit.ride.manual.label": "%s · Manual",
+  "vroomkit.ride.cruise.label": "%s · Cruise",
+  "vroomkit.ride.cruise.switch": "%1$s Cruise  ·  %2$s View  ·  %3$s Reset  ·  %4$s Pack",
+  "vroomkit.ride.manual.switch": "%1$s Manual  ·  %2$s View  ·  %3$s Reset  ·  %4$s Pack",
+  "vroomkit.ride.cruise.taxi": "Hold %1$s + %2$s to take off. Release to cruise.",
+  "vroomkit.ride.cruise.lift": "%2$s Climb  ·  Release to level  ·  %8$s Descend",
+  "vroomkit.ride.cruise.fly": "%2$s Climb  ·  %8$s Descend  ·  %5$s / %6$s Turn",
+  "vroomkit.ride.cruise.descend": "Hold %8$s to descend, release to level  ·  %4$s Brake on ground",
+  "vroomkit.ride.cruise.landed": "Landed  ·  %4$s Brake  ·  %1$s + %2$s Take off",
+  "vroomkit.ride.cruise.ceiling": "Ceiling  ·  Release %2$s to level or press %8$s to descend"
 }

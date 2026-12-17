@@ -32,7 +32,10 @@ public final class PaperPlane implements RideMotion {
     @Override public void tick(int keys) {
         if (pose.state() == BLOCKED || pose.state() == EDGE) return;
         int turn = axis(keys, RIGHT, LEFT);
-        boolean power = (keys & FORWARD) != 0, down = (keys & REVERSE) != 0;
+        boolean assisted = (keys & AUTO_CRUISE) != 0;
+        boolean cruise = assisted && airborne;
+        boolean power = cruise || (keys & FORWARD) != 0;
+        boolean down = (keys & (cruise ? FLY_DOWN : REVERSE)) != 0;
         boolean up = !down && (keys & BRAKE) != 0;
         if (!airborne) {
             speed = approach(speed, down || !power ? 0 : .222, down ? .026 : power ? .012 : .006);
@@ -73,7 +76,7 @@ public final class PaperPlane implements RideMotion {
         }
         var state = !airborne ? landed ? LANDED : TAXI : ceiling ? CEILING
                 : pitch > 2 ? LIFT : pitch < -2 ? DESCEND : FLY;
-        if (radius >= RANGE - 6) state = LIMIT;
+        if (radius >= RANGE - 6 && !(assisted && landed)) state = LIMIT;
         pose = new RidePose(next, yaw, pitch, bank, speed, state);
     }
 }

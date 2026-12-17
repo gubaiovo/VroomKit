@@ -19,6 +19,8 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
     public static final int CONFIRM = 64, EXIT = 128, PACK = 256, SUSPEND = 512;
     public static final int VIEW_EDGE = 1024, NO_VIEW = 2048;
     public static final int RECOVER = 4096, TIP = 8192, HORN = 16384;
+    public static final int AUTO_CRUISE = 32768, FLY_DOWN = 65536;
+    private static final int FLIGHT = AUTO_CRUISE | FLY_DOWN | FORWARD | REVERSE | LEFT | RIGHT | BRAKE;
     private static final int MOTION = FORWARD | REVERSE | LEFT | RIGHT | BRAKE | FAST | VIEW_EDGE | NO_VIEW;
 
     private DriveInput(RegistryFriendlyByteBuf in) {
@@ -40,6 +42,11 @@ public record DriveInput(UUID token, int sequence, int keys) implements CustomPa
         return token.equals(current) && sequence > last && (isMotion()
                 || keys == CONFIRM || keys == EXIT || keys == PACK || keys == SUSPEND || keys == RECOVER || keys == TIP
                 || keys == HORN);
+    }
+
+    /** A cruise sample is accepted only by a mounted plane, never as a ground control or command. */
+    public boolean validFlightAfter(UUID current, int last) {
+        return token.equals(current) && sequence > last && (keys & AUTO_CRUISE) != 0 && (keys & ~FLIGHT) == 0;
     }
 
     public boolean isMotion() {

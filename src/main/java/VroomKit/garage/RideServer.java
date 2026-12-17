@@ -125,14 +125,15 @@ final class RideServer {
     }
 
     void input(DriveInput in) {
-        if (!in.validAfter(token, sequence)) return;
+        boolean flight = kind == RideKind.PLANE && in.validFlightAfter(token, sequence);
+        if (!flight && !in.validAfter(token, sequence)) return;
         sequence = in.sequence();
         if (in.keys() == EXIT || in.keys() == PACK) {
             close(true, "packed");
         } else if (in.keys() == SUSPEND) {
             suspended = true;
             keys = 0;
-        } else if (in.keys() == RECOVER || in.isMotion()) {
+        } else if (in.keys() == RECOVER || in.isMotion() || flight) {
             if (suspended) reset = true;
             suspended = false;
             silence = 0;
