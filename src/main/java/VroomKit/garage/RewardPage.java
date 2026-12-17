@@ -33,6 +33,8 @@ public final class RewardPage {
                 .then(literal("record").then(argument("id", word()).executes(c ->
                         show(c.getSource().getPlayerOrException(), history -> history.select(
                                 UUID.fromString(getString(c, "id")), Notice.NONE)))))
+                .then(literal("claim").then(argument("revision", word()).then(argument("run", word()).executes(c ->
+                        claim(c.getSource().getPlayerOrException(), getString(c, "revision"), getString(c, "run"))))))
                 .then(argument("page", integer(0)).executes(c -> open(c.getSource().getPlayerOrException(),
                         getInteger(c, "page")))
                         .then(argument("revision", word()).then(argument("parcel", word())
@@ -47,6 +49,21 @@ public final class RewardPage {
                 .executes(c -> GuideBook.browse(c.getSource().getPlayerOrException(), -1, 0))
                 .then(argument("stage", integer(0)).then(argument("turns", integer(0, 3)).executes(c ->
                         GuideBook.browse(c.getSource().getPlayerOrException(), getInteger(c, "stage"), getInteger(c, "turns")))));
+    }
+
+    private static int claim(ServerPlayer player, String revision, String id) {
+        if (!ready(player) || !LocalRules.challenges(player)) return 0;
+        try {
+            var run = UUID.fromString(id);
+            int left = new Inbox(player).claimRun(UUID.fromString(revision), run);
+            var notice = left < 0 ? Notice.STALE : left == 0 ? Notice.RECEIVED : Notice.SPACE;
+            return show(player, history -> history.select(run, notice));
+        } catch (IllegalArgumentException malformed) {
+            return 0;
+        } catch (WorldFile.Fault fault) {
+            CourseJournal.report(player, fault);
+            return 0;
+        }
     }
 
     private static int take(ServerPlayer player, String revision, String id, int line, int count) {

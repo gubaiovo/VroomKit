@@ -29,14 +29,14 @@ final class RideWorkshop {
         try {
             var account = new Inbox(player).account();
             int mask = 0;
-            for (var find : Discovery.values()) if (account.discovered(find) != null) mask |= 1 << find.ordinal();
+            for (var find : Discovery.values()) if (account.received(find)) mask |= 1 << find.ordinal();
             if (request.product().isEmpty() && RideCatalog.OPEN.equals(request.token())) {
                 send(player, mask, Result.OPEN);
                 return;
             }
             var find = Discovery.forSource(request.product());
             if (!request.token().equals(ticket)) send(player, mask, Result.STALE);
-            else if (find == null || account.discovered(find) == null) send(player, mask, Result.LOCKED);
+            else if (find == null || !account.received(find)) send(player, mask, Result.LOCKED);
             else send(player, mask, make(player, find));
         } catch (WorldFile.Fault fault) {
             CourseJournal.report(player, fault);

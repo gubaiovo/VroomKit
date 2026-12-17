@@ -1,5 +1,7 @@
 package VroomKit.garage;
 
+import VroomKit.challenge.Discovery;
+import VroomKit.challenge.Official;
 import VroomKit.challenge.Sprout;
 import VroomKit.challenge.TrialStatus;
 import VroomKit.garage.InventoryCommit.Slot;
@@ -68,6 +70,43 @@ class InboxTest {
                 assertThrows(IllegalArgumentException.class, () -> new Parcel(grant.id(), player, "vroomkit:c01",
                         1, grant.car(), grant.box(), grant.lines()));
             }
+        }
+    }
+
+    @Test void oneRunCanClaimBothReceiptsButNeverTheBonusOfAnotherWin() {
+        for (var prize : Discovery.values()) {
+            var stage = Official.find(prize.stage, 1);
+            var site = new CourseSite(BlockPos.ZERO, 0, stage);
+            var win = new TrialStatus(stage.manifest().checkpoints().size(), 20, TrialStatus.Hint.DRIVE);
+            var first = CourseRun.prepare(player, "minecraft:overworld", site, true).activate().confirm(win, prize).cleared();
+            var replay = CourseRun.prepare(player, "minecraft:overworld", site, true).activate().confirm(win, prize).cleared();
+            var bill = Parcel.course(first);
+            var gift = Parcel.discovery(first);
+            var other = Parcel.course(replay);
+            var account = Inbox.Account.empty(player).grant(bill).grant(gift).grant(other);
+            var token = account.revision();
+            assertFalse(account.received(prize));
+            assertEquals(List.of(first.id(), replay.id()), account.waitingRuns());
+            assertEquals(List.of(bill, gift), account.forClaim(token, first.id()));
+            assertEquals(List.of(other), account.forClaim(token, replay.id()));
+            assertTrue(account.forClaim(token, gift.id()).isEmpty());
+            assertTrue(account.forClaim(token, UUID.randomUUID()).isEmpty());
+            var slots = new java.util.ArrayList<Slot>();
+            for (var line : bill.lines()) slots.add(new Slot(slots.size(), line.item(), 0, line.due()));
+            var batch = new InventoryCommit(UUID.randomUUID(), slots);
+            var pending = account.prepare(token, first.id(), batch);
+            assertTrue(pending.forClaim(pending.revision(), first.id()).isEmpty());
+            var paid = pending.finish(batch.id());
+            assertTrue(paid.forClaim(token, first.id()).isEmpty());
+            assertFalse(paid.received(prize));
+            assertEquals(List.of(gift), paid.forClaim(paid.revision(), first.id()));
+            assertEquals(List.of(first.id(), replay.id()), paid.waitingRuns());
+            var last = payment(new Slot(5, prize.ride.id, 0, 1));
+            var done = paid.prepare(paid.revision(), gift.id(), last).finish(last.id());
+            assertTrue(done.received(prize));
+            assertEquals(List.of(replay.id()), done.waitingRuns());
+            assertTrue(done.forClaim(done.revision(), first.id()).isEmpty());
+            assertNull(done.bonus(replay));
         }
     }
 

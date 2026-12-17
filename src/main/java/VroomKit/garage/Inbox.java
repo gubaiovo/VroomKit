@@ -53,6 +53,35 @@ final class Inbox {
             return parcels.stream().filter(p -> p.source().equals(discovery.source())).findFirst().orElse(null);
         }
 
+        boolean received(Discovery discovery) {
+            var gift = discovered(discovery);
+            return gift != null && gift.remaining() == 0;
+        }
+
+        UUID runOf(Parcel parcel) {
+            var prize = Discovery.forSource(parcel.source());
+            if (prize == null) return parcel.id();
+            return parcels.stream().filter(p -> p.source().equals(prize.stage)
+                    && prize.receipt(p.id()).equals(parcel.id())).findFirst().orElseThrow().id();
+        }
+
+        List<UUID> waitingRuns() {
+            return parcels.stream().filter(p -> p.remaining() > 0).map(this::runOf).distinct().toList();
+        }
+
+        // Resolve the second receipt on the server. Never accept a child id from an unrelated run.
+        List<Parcel> forClaim(UUID expected, UUID id) {
+            if (!revision.equals(expected) || pending != null) return List.of();
+            var parent = parcels.stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
+            if (parent == null || Discovery.forSource(parent.source()) != null) return List.of();
+            var prize = Discovery.forStage(parent.source());
+            var child = prize == null ? null : discovered(prize);
+            var result = new ArrayList<Parcel>(2);
+            if (parent.remaining() != 0) result.add(parent);
+            if (child != null && child.remaining() != 0 && prize.receipt(id).equals(child.id())) result.add(child);
+            return List.copyOf(result);
+        }
+
         // A resumed withdrawal may already have posted either receipt. A later win only pays its normal bill.
         Parcel bonus(CourseRun run) {
             var d = run.discovery();
@@ -125,6 +154,19 @@ final class Inbox {
         var posted = state.grant(incoming);
         if (posted != state) write(posted);
         return state.get(incoming.id());
+    }
+
+    // Each delivery keeps its own crash-safe checkpoint, including when only the gift still fits.
+    int claimRun(UUID expected, UUID id) {
+        var bills = state.forClaim(expected, id);
+        if (bills.isEmpty()) return -1;
+        int left = 0;
+        for (var bill : bills) {
+            var result = claim(state.revision(), bill.id(), -1, Integer.MAX_VALUE);
+            if (result == null) return -1;
+            left += result.remaining();
+        }
+        return left;
     }
 
     Parcel claim(UUID revision, UUID id, int index, int requested) {
