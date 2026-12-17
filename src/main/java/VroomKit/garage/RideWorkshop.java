@@ -3,14 +3,11 @@ package VroomKit.garage;
 import VroomKit.challenge.Discovery;
 import VroomKit.ride.RideCatalog;
 import VroomKit.ride.RideCatalog.Result;
+import VroomKit.ride.RideIngredients;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A survival remake is a single inventory exchange. It never edits or reclaims the first receipt. */
@@ -50,23 +47,14 @@ final class RideWorkshop {
         PacketDistributor.sendToPlayer(player, new RideCatalog(ticket, mask, result));
     }
 
-    private static ItemStack sample(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
-    }
-
     private static Result make(ServerPlayer player, Discovery find) {
         var plan = new InventoryCommit.Plan(player);
         for (var id : find.ingredients) {
-            if (id.equals("#minecraft:planks")) {
-                if (!plan.takeOne(stack -> stack.is(ItemTags.PLANKS))) return Result.MISSING;
-            } else {
-                var item = sample(id).getItem();
-                if (!plan.takeOne(stack -> stack.is(item))) return Result.MISSING;
-            }
+            if (!plan.takeOne(stack -> RideIngredients.matches(id, stack))) return Result.MISSING;
         }
-        if (plan.add(find.source(), sample(find.source()), 1) != 1) return Result.FULL;
+        if (plan.add(find.source(), RideIngredients.icon(find.source()), 1) != 1) return Result.FULL;
         var batch = plan.batch();
-        batch.apply(player, RECEIPT, InventoryCommit.receipt(player, RECEIPT), RideWorkshop::sample, () -> {});
+        batch.apply(player, RECEIPT, InventoryCommit.receipt(player, RECEIPT), RideIngredients::icon, () -> {});
         player.inventoryMenu.broadcastChanges();
         return Result.MADE;
     }

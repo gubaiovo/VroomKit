@@ -81,7 +81,7 @@ final class GuideScreen extends PanelScreen {
             action(y, locate ? 1 : 0, "car", t("view_car", Results.model(recent)),
                     () -> navigate("garage select " + recent.car()));
             if (locate) action(y, 2, "case", t("find_case"),
-                    () -> minecraft.gui.setScreen(new RewardInventory(minecraft.player, recent)));
+                    () -> minecraft.gui.setScreen(new RewardInventory(minecraft.player, recent, false, true)));
         } else if (recent.kind() == Kind.EMPTY) {
             if (Materials.available(minecraft.player.getInventory(), "guide") == 0) {
                 action(y, 0, "guide", t("get_guide"), () -> minecraft.gui.setScreen(new RecipeScreen(book.mode(), false)));
@@ -151,8 +151,8 @@ final class GuideScreen extends PanelScreen {
             } else {
                 fact = t("sent", recent.course().code(), Results.model(recent), recent.due(Item.PART));
                 detail = Results.location(recent);
-                if (!recent.related().equals(RewardReport.NONE)) {
-                    detail = Component.empty().append(Results.find(recent)).append("  ·  ").append(detail);
+                if (recent.find() != RewardReport.Find.NONE) {
+                    detail = Component.empty().append(Results.discovery(recent)).append("  ·  ").append(detail);
                 }
             }
         } else if (recent.kind() == Kind.EMPTY) {

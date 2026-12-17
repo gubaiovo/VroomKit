@@ -93,7 +93,10 @@ final class GarageScreen extends PanelScreen {
             return;
         }
         if (result == null) homeButton();
-        else button("back", Results.text("back"), left + 8, top + 5, 55, 19, false, () -> navigate(result));
+        else {
+            button("back", Results.text("back"), left + 8, top + 5, 55, 19, false, () -> navigate(result));
+            button("home", Results.text("home"), left + 67, top + 5, 48, 19, false, this::home);
+        }
         button("done", Component.literal("×"), right - 30, top + 5, 23, 19, false, this::onClose);
         int column = right - 35;
         if (view.creative()) button("new", t("new"), column -= 71, top + 5, 68, 19, false, () -> run("new"));
@@ -248,8 +251,9 @@ final class GarageScreen extends PanelScreen {
             line(g, t("note"), left + 13, top + 124, w - 26, WHITE);
             fit(g, t(error ? "invalid" : "plate_hint"), left + w / 2, bottom - 51, w - 24, error ? BAD : GREY);
         } else {
-            int available = w - 110 - (view.creative() ? 71 : 0) - (view.archive() ? 71 : 0);
-            fit(g, t("total", view.total()), left + 70 + Math.min(available, font.width(t("total", view.total()))) / 2,
+            int offset = result == null ? 70 : 122;
+            int available = w - offset - 40 - (view.creative() ? 71 : 0) - (view.archive() ? 71 : 0);
+            fit(g, t("total", view.total()), left + offset + Math.min(available, font.width(t("total", view.total()))) / 2,
                     top + 14, available, MINT);
             if (car == null) {
                 fit(g, t(view.creative() ? "empty" : "empty_readonly"), left + w / 2, top + h / 2 - 8, w - 32, WHITE);

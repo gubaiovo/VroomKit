@@ -100,9 +100,9 @@ abstract class PanelScreen extends Screen {
         @Override protected void extractContents(GuiGraphicsExtractor g) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             boolean focus = active && isHighlighted();
-            g.fill(x, y, x + w, y + h, primary ? (focus ? WHITE : MINT) : !active ? WELL : focus ? HOVER : CARD);
+            g.fill(x, y, x + w, y + h, !active ? WELL : primary ? (focus ? WHITE : MINT) : focus ? HOVER : CARD);
             if (isFocused()) g.outline(x, y, w, h, GOLD);
-            fit(g, label, x + w / 2, y + h / 2, w - 8, primary ? INK : active ? WHITE : GREY);
+            fit(g, label, x + w / 2, y + h / 2, w - 8, !active ? GREY : primary ? INK : WHITE);
         }
     }
 }

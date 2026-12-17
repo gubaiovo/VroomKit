@@ -11,12 +11,20 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** One read-only page. Navigation never submits a balance or creates an entitlement. */
+/** A bounded run list plus one expanded result. Browsing never creates an entitlement. */
 public record RewardReport(Mode mode, Kind kind, End end, boolean survival, String stage, int turns,
                            UUID id, UUID revision, int index, int total, int waiting, String car, UUID box,
-                           boolean opened, List<Line> lines, Notice notice, UUID related) implements CustomPacketPayload {
+                           boolean opened, List<Line> lines, Notice notice, UUID firstRun, List<Row> rows) implements CustomPacketPayload {
     public static final UUID NONE = new UUID(0, 0);
-    public enum Kind { EMPTY, PRACTICE, INCOMPLETE, PAID, DRAW, REVIEW, DISCOVERY }
+    public static final int WINDOW = 4;
+    public enum Kind { EMPTY, PRACTICE, INCOMPLETE, PAID, DRAW, REVIEW }
+    public enum Find { NONE, MISSED, SENT, WAITING, PRIOR, PRIOR_WAITING }
+
+    public record Row(UUID id, Kind kind, String stage, int win, int parts, int left, Find find) {
+        public Row {
+            if (win < 0 || parts < 0 || left < 0) throw new IllegalArgumentException("Bad reward summary");
+        }
+    }
     public enum Notice { NONE, FINISH, STALE, SPACE, RECEIVED }
     public enum Item { PART, CAR, BOX, RIDE }
 
@@ -29,14 +37,20 @@ public record RewardReport(Mode mode, Kind kind, End end, boolean survival, Stri
 
     public RewardReport {
         lines = List.copyOf(lines);
+        rows = List.copyOf(rows);
         if (lines.size() > 32 || turns < 0 || turns > 3 || index < 0 || total < 0 || index >= Math.max(1, total)
-                || waiting < 0 || waiting > total) throw new IllegalArgumentException("Invalid result page");
+                || waiting < 0 || waiting > total || rows.size() != Math.min(WINDOW, total - index / WINDOW * WINDOW)
+                || total > 0 && !rows.get(index % WINDOW).id().equals(id)) {
+            throw new IllegalArgumentException("Invalid result page");
+        }
     }
 
     public static RewardReport empty(Mode mode, Kind kind) {
         return new RewardReport(mode, kind, End.UNKNOWN, false, "", 0, NONE, NONE, 0, 0, 0, "", NONE, false,
-                List.of(), Notice.NONE, NONE);
+                List.of(), Notice.NONE, NONE, List.of());
     }
+
+    public Find find() { return rows.isEmpty() ? Find.NONE : rows.get(index % WINDOW).find(); }
 
     public Official course() { return stage.isEmpty() ? null : Official.find(stage, 1); }
 
@@ -60,7 +74,19 @@ public record RewardReport(Mode mode, Kind kind, End end, boolean survival, Stri
     private RewardReport(RegistryFriendlyByteBuf in) {
         this(in.readEnum(Mode.class), in.readEnum(Kind.class), in.readEnum(End.class), in.readBoolean(),
                 in.readUtf(40), in.readUnsignedByte(), in.readUUID(), in.readUUID(), in.readVarInt(), in.readVarInt(),
-                in.readVarInt(), in.readUtf(36), in.readUUID(), in.readBoolean(), readLines(in), in.readEnum(Notice.class), in.readUUID());
+                in.readVarInt(), in.readUtf(36), in.readUUID(), in.readBoolean(), readLines(in), in.readEnum(Notice.class),
+                in.readUUID(), readRows(in));
+    }
+
+    private static List<Row> readRows(RegistryFriendlyByteBuf in) {
+        int count = in.readUnsignedByte();
+        if (count > WINDOW) throw new IllegalArgumentException("Bad reward window");
+        var rows = new ArrayList<Row>(count);
+        for (int i = 0; i < count; i++) {
+            rows.add(new Row(in.readUUID(), in.readEnum(Kind.class), in.readUtf(40), in.readVarInt(),
+                    in.readVarInt(), in.readVarInt(), in.readEnum(Find.class)));
+        }
+        return rows;
     }
 
     private static List<Line> readLines(RegistryFriendlyByteBuf in) {
@@ -96,7 +122,17 @@ public record RewardReport(Mode mode, Kind kind, End end, boolean survival, Stri
             out.writeVarInt(line.received);
         }
         out.writeEnum(notice);
-        out.writeUUID(related);
+        out.writeUUID(firstRun);
+        out.writeByte(rows.size());
+        for (var row : rows) {
+            out.writeUUID(row.id);
+            out.writeEnum(row.kind);
+            out.writeUtf(row.stage, 40);
+            out.writeVarInt(row.win);
+            out.writeVarInt(row.parts);
+            out.writeVarInt(row.left);
+            out.writeEnum(row.find);
+        }
     }
 
     @Override public Type<RewardReport> type() { return TYPE; }

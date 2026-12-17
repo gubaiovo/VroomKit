@@ -123,7 +123,9 @@ public final class DriveClient {
             event.register(DriveStatus.TYPE, (packet, context) -> receive(packet));
             event.register(RideStatus.TYPE, (packet, context) -> receive(packet));
             event.register(RideCatalog.TYPE, (packet, context) -> {
-                if (Minecraft.getInstance().gui.screen() instanceof RecipeScreen screen) screen.receive(packet);
+                var screen = Minecraft.getInstance().gui.screen();
+                if (screen instanceof RecipeScreen recipes) recipes.receive(packet);
+                else if (screen instanceof RewardScreen rewards) rewards.receive(packet);
             });
             event.register(Workbench.View.TYPE, (packet, context) -> {
                 var game = Minecraft.getInstance();

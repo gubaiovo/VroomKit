@@ -57,7 +57,7 @@ final class CourseJournal {
             new SeriesLedger(player); // Resume a committed debit before another award can reuse its slots.
             var journal = open(player.level().getServer());
             journal.recover(player);
-            var waiting = new Inbox(player).account().waiting();
+            var waiting = new Inbox(player).account().waitingRuns();
             if (!waiting.isEmpty()) player.sendSystemMessage(RewardPage.text("waiting", waiting.size()));
         } catch (WorldFile.Fault fault) {
             report(player, fault);
