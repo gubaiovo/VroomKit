@@ -23,7 +23,7 @@ final class RideCamera {
     Vec3 target() { return target; }
     Vec3 clipped() { return clipped; }
 
-    double distance(double desired, double clear, long now) {
+    double distance(RideKind kind, double desired, double clear, long now) {
         if (desired <= 1e-6) return 0;
         double dt = Math.clamp((now - last) * 1e-9, 0, .05);
         last = now;
@@ -33,8 +33,9 @@ final class RideCamera {
         double result = Math.min(allowed, current + Math.max(0, lift));
         if (allowed - result < .001) result = allowed;
         fraction = result / desired;
-        // Avoid drawing the local avatar over the lens, without flickering at the threshold.
-        close = fraction < (close ? .55 : .40);
+        // Only the kart has a full-size driver. Its head covers the road well before the lens reaches the seat.
+        double threshold = kind == RideKind.KART ? (close ? .92 : .82) : (close ? .55 : .40);
+        close = fraction < threshold;
         return result;
     }
 
@@ -44,7 +45,7 @@ final class RideCamera {
         target = aim.position();
         clipped = DriveCamera.clipped(player, pivot, target);
         double length = pivot.distanceTo(target);
-        double safe = distance(length, pivot.distanceTo(clipped), now);
+        double safe = distance(ride.kind(), length, pivot.distanceTo(clipped), now);
         var eye = length <= 1e-6 ? pivot : pivot.lerp(target, safe / length);
         return new DriveCamera.Pose(eye, aim.yaw(), aim.pitch());
     }

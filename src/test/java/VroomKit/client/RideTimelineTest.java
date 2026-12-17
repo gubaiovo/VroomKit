@@ -70,22 +70,43 @@ class RideTimelineTest {
         assertEquals(point(-45), t.sample(6 * TICK_NS, false).pose());
     }
 
+    @Test void aLowCeilingHidesTheKartDriverUntilThereIsRoomToSeePastTheirHead() {
+        var camera = new RideCamera();
+        for (double clipped : new double[]{2.69, 3.30}) {
+            camera.reset();
+            camera.distance(RideKind.KART, 4.22, clipped, TICK_NS);
+            assertTrue(camera.close());
+            for (int i = 2; i < 20; i++) {
+                double visible = camera.distance(RideKind.KART, 4.22, 4.22, i * TICK_NS);
+                assertEquals(visible < .92 * 4.22, camera.close());
+            }
+            assertFalse(camera.close());
+        }
+        for (var kind : new RideKind[]{RideKind.LOOP, RideKind.BOAT, RideKind.PLANE}) {
+            camera.reset();
+            camera.distance(kind, 3, 1.9, TICK_NS);
+            assertFalse(camera.close());
+            camera.distance(kind, 3, 1, 2 * TICK_NS);
+            assertTrue(camera.close());
+        }
+    }
+
     @Test void shortenImmediatelyButReleaseGraduallyAndRestartAfterSwitchingView() {
         var camera = new RideCamera();
-        assertEquals(4, camera.distance(4, 4, TICK_NS));
-        assertEquals(.8, camera.distance(4, .8, 2 * TICK_NS));
+        assertEquals(4, camera.distance(RideKind.KART, 4, 4, TICK_NS));
+        assertEquals(.8, camera.distance(RideKind.KART, 4, .8, 2 * TICK_NS));
         assertTrue(camera.close());
         double previous = .8;
         for (int i = 3; i < 48; i++) {
-            double distance = camera.distance(4, 4, i * TICK_NS);
+            double distance = camera.distance(RideKind.KART, 4, 4, i * TICK_NS);
             assertTrue(distance >= previous && distance <= 4 && distance - previous <= .141);
             previous = distance;
         }
         assertEquals(4, previous);
         assertFalse(camera.close());
-        assertEquals(.01, camera.distance(4, .01, 49 * TICK_NS));
+        assertEquals(.01, camera.distance(RideKind.KART, 4, .01, 49 * TICK_NS));
         camera.reset();
-        assertEquals(2, camera.distance(2, 2, 50 * TICK_NS));
+        assertEquals(2, camera.distance(RideKind.KART, 2, 2, 50 * TICK_NS));
         assertFalse(camera.close());
     }
 }
