@@ -1222,5 +1222,6 @@
   "vroomkit.ride.cruise.fly": "%2$s Climb  ·  %8$s Descend  ·  %5$s / %6$s Turn",
   "vroomkit.ride.cruise.descend": "Hold %8$s to descend, release to level  ·  %4$s Brake on ground",
   "vroomkit.ride.cruise.landed": "Landed  ·  %4$s Brake  ·  %1$s + %2$s Take off",
-  "vroomkit.ride.cruise.ceiling": "Ceiling  ·  Release %2$s to level or press %8$s to descend"
+  "vroomkit.ride.cruise.ceiling": "Ceiling  ·  Release %2$s to level or press %8$s to descend",
+  "vroomkit.course.align.goal": "Wind vane · Park fully inside the gold outline and honk"
 }

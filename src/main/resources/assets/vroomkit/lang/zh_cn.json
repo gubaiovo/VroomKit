@@ -1222,5 +1222,6 @@
   "vroomkit.ride.cruise.fly": "%2$s 爬升  ·  %8$s 下降  ·  %5$s / %6$s 转弯",
   "vroomkit.ride.cruise.descend": "按住 %8$s 下降，松开改平  ·  落地按 %4$s 刹停",
   "vroomkit.ride.cruise.landed": "已落地  ·  %4$s 刹停  ·  %1$s + %2$s 起飞",
-  "vroomkit.ride.cruise.ceiling": "已到限高  ·  松开 %2$s 改平或按 %8$s 下降"
+  "vroomkit.ride.cruise.ceiling": "已到限高  ·  松开 %2$s 改平或按 %8$s 下降",
+  "vroomkit.course.align.goal": "风向标门楼 · 整车停进金框再鸣笛"
 }

@@ -21,6 +21,10 @@ public record TrialStatus(int passed, int held, Hint hint, Alignment alignment, 
         this(passed, held, hint, Alignment.NONE, Finding.NONE);
     }
 
+    public boolean parking() {
+        return !discovered() && !finished() && alignment != Alignment.NONE && alignment != Alignment.RETRY;
+    }
+
     public boolean discovered() { return finding != Finding.NONE; }
 
     public boolean finished() { return held == REQUIRED; }

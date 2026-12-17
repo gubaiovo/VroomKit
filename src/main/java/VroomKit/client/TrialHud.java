@@ -45,6 +45,7 @@ final class TrialHud {
             if (status.signal().braking()) feedback = t("signal", key(RELEASE));
             else if (status.condition() != DriveStatus.Condition.UPRIGHT) feedback = t("recover", key(RESET));
             else if (run.alignment() != TrialStatus.Alignment.NONE) {
+                if (run.parking()) goal = t("align.goal");
                 var alignment = run.alignment();
                 feedback = t("align." + alignment.name().toLowerCase(Locale.ROOT), key(HONK));
                 color = alignment == TrialStatus.Alignment.HONK ? MINT : GOLD;

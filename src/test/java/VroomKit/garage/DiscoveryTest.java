@@ -129,8 +129,10 @@ class DiscoveryTest {
             assertEquals(Alignment.NONE, progress.status().alignment());
             progress.horn(at(site, d, -2, 0, 0, 0));
             assertEquals(Alignment.NONE, progress.status().alignment());
+            assertFalse(progress.status().parking());
             progress.horn(at(site, d, -.46, 0, 0, 0));
             assertEquals(Alignment.FORWARD, progress.status().alignment());
+            assertTrue(progress.status().parking());
             progress.horn(at(site, d, .26, 0, 0, 0));
             assertEquals(Alignment.BACK, progress.status().alignment());
             progress.horn(at(site, d, 0, .36, 0, 0));
@@ -155,7 +157,9 @@ class DiscoveryTest {
             assertEquals(Discovery.VANE, progress.found());
             assertEquals(Finding.FIRST, progress.status().finding());
             assertEquals(Alignment.NONE, progress.status().alignment());
+            assertFalse(progress.status().parking());
             var retry = progress.retry(site);
+            assertFalse(retry.status().parking());
             assertNull(retry.found());
             assertEquals(Alignment.RETRY, retry.status().alignment());
             for (int i = 0; i < 70; i++) retry.step(middle, middle, true);

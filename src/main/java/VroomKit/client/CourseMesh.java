@@ -64,7 +64,7 @@ final class CourseMesh extends ToyMesh {
     }
 
     /** Only a live official course shows these landmarks. Blueprints remain ordinary toy parts. */
-    void clue(Official stage, Track track, boolean lit) {
+    void clue(Official stage, Track track, boolean lit, boolean parking) {
         var prize = Discovery.forStage(stage.manifest().id());
         if (prize == null) return;
         var tile = track.tiles().get(prize.tile);
@@ -88,11 +88,15 @@ final class CourseMesh extends ToyMesh {
             if (lit) {
                 box(-.085f, 3.56f, -.085f, .085f, 3.73f, .085f, GREEN);
                 box(-.053f, 3.60f, -.09f, .053f, 3.70f, .09f, IVORY);
-                for (int side : new int[]{-1, 1}) {
-                    float z = side * .44f;
-                    box(-.49f, TOP + .012f, z - .024f, .49f, TOP + .022f, z + .024f, GREEN);
-                }
             } else box(-.043f, 3.59f, -.043f, .043f, 3.68f, .043f, GOLD);
+            if (lit || parking) {
+                int color = lit ? GREEN : GOLD;
+                for (int side : new int[]{-1, 1}) {
+                    float edge = side * .476f;
+                    box(-.498f, TOP + .012f, edge - .022f, .498f, TOP + .022f, edge + .022f, color);
+                    box(edge - .022f, TOP + .012f, -.454f, edge + .022f, TOP + .022f, .454f, color);
+                }
+            }
             // A matching pennant under the eave can be seen from the low chase camera.
             box(-.49f, 1.78f, -.46f, -.434f, 2.01f, -.23f, flag);
             box(-.49f, 1.80f, -.23f, -.434f, 2.01f, -.13f, GOLD);
