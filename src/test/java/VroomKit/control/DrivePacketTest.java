@@ -49,7 +49,7 @@ class DrivePacketTest {
         for (var kind : RideKind.values()) for (var state : RidePose.State.values()) {
             var pose = new RidePose(origin.add(0, 3.75, 4.25), -90, 185, 12.5, .125, state);
             for (boolean end : new boolean[]{false, true}) {
-                var packet = new RideStatus(token, kind, origin, -90, pose, end);
+                var packet = new RideStatus(token, kind, origin, -90, pose, 4_294_967_312L, !end, end);
                 RideStatus.CODEC.encode(buffer, packet);
                 assertEquals(packet, RideStatus.CODEC.decode(buffer));
                 assertFalse(buffer.isReadable());

@@ -29,7 +29,9 @@ final class RideClient {
     private static final ContextKey<Frame> KEY = new ContextKey<>(Identifier.fromNamespaceAndPath(VroomKitMod.MOD_ID, "ride"));
     private static final RideMesh RAILS = RideMesh.rails(), CAR = RideMesh.racer(), BOAT = RideMesh.boat();
     private static final RideMesh PLANE = RideMesh.plane(), KART = RideMesh.kart();
-    private static RidePose previous;
+    private static final RideTimeline TIMELINE = new RideTimeline();
+    private static final RideCamera CAMERA = new RideCamera();
+    private static Frame frame;
     private static boolean onboard;
     private static RideStatus current;
 
@@ -45,9 +47,15 @@ final class RideClient {
     }
 
     static void receive(RideStatus next) {
-        previous = current == null ? next.pose() : current.pose();
+        long now = System.nanoTime();
+        if (!TIMELINE.push(next.tick(), next.pose(), now, next.reset())) return;
+        RideTrace.received(next, now);
+        var previous = current;
         current = next;
-        if (previous.state() != next.pose().state()) {
+        if (next.reset() || previous == null) {
+            frame = null;
+            CAMERA.reset();
+        } else if (previous.pose().state() != next.pose().state()) {
             if (next.pose().state() == RidePose.State.CAUGHT) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME, 1.25f, .45f));
             } else if (next.pose().state() == RidePose.State.MISSED) {
@@ -57,42 +65,32 @@ final class RideClient {
     }
 
     static void reset() {
-        previous = null;
+        TIMELINE.clear();
+        CAMERA.reset();
+        RideTrace.reset();
+        frame = null;
         current = null;
         onboard = false;
     }
 
     static RideStatus status() { return current; }
     static boolean active() { return current != null; }
-    static boolean detached() { return current != null && !onboard; }
-    static void cycle() { onboard = !onboard; }
-    static float roll(float t) { return onboard ? (float) previous.between(current.pose(), t).bank() : 0; }
+    static boolean detached() { return current != null && !onboard && !CAMERA.close(); }
+    static void cycle() {
+        onboard = !onboard;
+        CAMERA.reset();
+    }
 
-    static DriveCamera.Pose camera(LocalPlayer player, float t) {
-        var p = previous.between(current.pose(), t);
-        var pivot = current.kind().seat(p);
-        if (onboard) {
-            boolean kart = current.kind() == RideKind.KART;
-            var eye = kart ? p.offset(0, 1.345, -.235) : p.offset(0, .462, .085);
-            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, eye), (float) p.yaw(),
-                    (kart ? 17 : 8) - (float) p.pitch());
-        }
-        if (current.kind() == RideKind.KART) {
-            var target = RidePose.local(pivot, p.yaw(), .56, 2.05, -3.65);
-            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw() + 8, 19);
-        }
-        if (current.kind() == RideKind.PLANE) {
-            var target = RidePose.local(pivot, p.yaw(), 0, 1.05, -3.04);
-            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw(), 9);
-        }
-        if (current.kind() != RideKind.LOOP) {
-            var target = RidePose.local(pivot, p.yaw(), .32, 1.02, -2.25);
-            return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), (float) p.yaw() + 7, 15);
-        }
-        double rise = 1.18 - .43 * (pivot.y - current.anchor().y() - .29);
-        var target = RidePose.local(pivot, current.heading(), 1.78, rise, -2.65);
-        float pitch = (float) Math.toDegrees(Math.atan2(rise, 3.19)) - 10;
-        return new DriveCamera.Pose(DriveCamera.clipped(player, pivot, target), current.heading() + 32, pitch);
+    static float roll() { return onboard && frame != null ? (float) frame.pose.bank() : 0; }
+
+    // Camera alignment runs before extraction. Freeze its exact sample for bank, rider and mesh.
+    static DriveCamera.Pose camera(LocalPlayer player) {
+        long now = System.nanoTime();
+        var sample = TIMELINE.sample(now, Minecraft.getInstance().isPaused());
+        frame = new Frame(current, sample.pose());
+        var view = CAMERA.view(player, current, sample.pose(), onboard, now);
+        RideTrace.camera(now, sample, onboard, CAMERA);
+        return view;
     }
 
     static void hud(GuiGraphicsExtractor g) {
@@ -120,13 +118,12 @@ final class RideClient {
     private static void extract(ExtractLevelRenderStateEvent event) {
         if (!active() || Minecraft.getInstance().player == null) return;
         var level = event.getRenderState();
-        var t = event.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        var pose = previous.between(current.pose(), t);
-        var frame = new Frame(current, pose);
+        if (frame == null) return;
+        RideTrace.extracted(frame.ride, frame.pose, level.cameraRenderState.pos);
         level.setRenderData(KEY, frame);
         for (var state : level.entityRenderStates) {
             if (state instanceof AvatarRenderState rider && rider.id == Minecraft.getInstance().player.getId()) {
-                var seat = current.kind().seat(pose);
+                var seat = frame.ride.kind().seat(frame.pose);
                 rider.x = seat.x;
                 rider.y = seat.y - rider.scale * .6;
                 rider.z = seat.z;

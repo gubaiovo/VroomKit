@@ -21,7 +21,7 @@ abstract class CameraHook {
         var pose = DriveClient.camera(partialTicks);
         if (pose == null) return;
         detached = DriveClient.seatedView();
-        setRotation(pose.yaw(), pose.pitch(), DriveClient.bank(partialTicks));
+        setRotation(pose.yaw(), pose.pitch(), DriveClient.bank());
         setPosition(pose.position());
     }
 }

@@ -363,12 +363,12 @@ public final class DriveClient {
     }
 
     public static boolean seatedView() { return RideClient.detached(); }
-    public static float bank(float partial) { return RideClient.roll(partial); }
+    public static float bank() { return RideClient.roll(); }
 
     public static DriveCamera.Pose camera(float partialTick) {
         var game = Minecraft.getInstance();
         if (driver == null || driver != game.player || game.level == null) return null;
-        if (RideClient.active()) return RideClient.camera(driver, partialTick);
+        if (RideClient.active()) return RideClient.camera(driver);
         var entity = game.level.getEntity(status.display());
         return DriveCamera.pose(view, driver, entity instanceof Display.ItemDisplay car ? car : null, partialTick);
     }

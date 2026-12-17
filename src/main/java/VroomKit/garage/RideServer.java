@@ -38,7 +38,8 @@ final class RideServer {
     private final float heading;
     private RideMotion motion;
     private int sequence, keys, silence;
-    private boolean suspended;
+    private long tick;
+    private boolean suspended, reset = true;
 
     private static final class Seat extends Display.ItemDisplay {
         Seat(ServerLevel level) {
@@ -132,6 +133,7 @@ final class RideServer {
             suspended = true;
             keys = 0;
         } else if (in.keys() == RECOVER || in.isMotion()) {
+            if (suspended) reset = true;
             suspended = false;
             silence = 0;
             if (in.keys() == RECOVER) {
@@ -140,6 +142,7 @@ final class RideServer {
                     return;
                 }
                 motion = deploy();
+                reset = true;
                 keys = 0;
             } else keys = in.keys();
         }
@@ -182,6 +185,8 @@ final class RideServer {
             close(true, "closed");
             return;
         }
+        // The ride clock advances only with the simulation, never for packets or suspended menus.
+        tick++;
         motion.tick(silence <= 5 ? keys : 0);
         RidePose pose = motion.pose();
         if ((pose.state() == RidePose.State.JUMP || pose.state() == RidePose.State.MISSED)
@@ -196,7 +201,8 @@ final class RideServer {
     }
 
     private void sync(boolean end) {
-        PacketDistributor.sendToPlayer(owner, new RideStatus(token, kind, anchor, heading, motion.pose(), end));
+        PacketDistributor.sendToPlayer(owner, new RideStatus(token, kind, anchor, heading, motion.pose(), tick, reset, end));
+        reset = false;
     }
 
     void close(boolean notify, String reason) {
